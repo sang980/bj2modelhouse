@@ -1943,8 +1943,11 @@ await phase('거실을 꾸미는 중', 56);
   const tvw = std(0xf6f5f2, .3), mint = new THREE.MeshStandardMaterial({ color: 0xbfe0d8, roughness: .1, metalness: .1, transparent: true, opacity: .85, map: toTex((() => { const c = mkCanvas(1024, 128), x = c.getContext('2d'); x.fillStyle = '#e4e8e7'; x.fillRect(0, 0, 1024, 128); /* 11-21 소품 퀄리티업: 민트 유리문 — 은은한 사선 반사광 띠 + 가는 흰 테(문 2짝 가운데 줄눈) */
     for (const [u, w, a] of [[160, 60, .5], [250, 22, .35], [620, 80, .45], [720, 26, .3]]) { const g2 = x.createLinearGradient(u, 0, u + w, 0); g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(.5, `rgba(255,255,255,${a})`); g2.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g2; x.beginPath(); x.moveTo(u + 30, 0); x.lineTo(u + w + 30, 0); x.lineTo(u + w - 30, 128); x.lineTo(u - 30, 128); x.fill(); }
     x.strokeStyle = '#ffffff'; x.lineWidth = 6; x.strokeRect(3, 3, 1018, 122); return c; })()) });
-  pbox(x - .45, x - .03, .05, .42, 5.6, 7.95, tvw, g); pbox(x - .452, x - .45, .12, .36, 5.7, 7.85, mint, g, { cast: false });
-  pbox(x - .454, x - .452, .12, .36, 6.775 - .003, 6.775 + .003, std(0xe6e4df, .4), g, { cast: false });
+  /* 11-29 루프 소품 퀄리티업: 민트 유리 서랍 TV장 — 날카로운 흰 상자 + 통짜 유리 판 한 장 → 모서리 둥근 몸통(4mm) + 유리 서랍 앞판 2짝(6mm 틈, 각 둥근 모서리 2mm, 흰 테 그림이 짝마다) + 서랍마다 위 가장자리 가는 알루미늄 손잡이 봉(양끝 받침) + 짝 사이 그늘 틈 */
+  mesh(RB(.42, .37, 2.35, .004, 3), tvw, WX(x - .24), .235, WZ(6.775), g);
+  { const al = std(0xc9ccd0, .28, .85); for (const [z0, z1] of [[5.7, 6.772], [6.778, 7.85]]) { const zc = (z0 + z1) / 2, L = z1 - z0; mesh(RB(.006, .24, L, .002, 2), mint, WX(x - .453), .24, WZ(zc), g, { cast: false });
+      { const r = mesh(CY(.0045, .0045, L - .16, 16), al, WX(x - .468), .338, WZ(zc), g, { cast: false }); r.rotation.x = Math.PI / 2; } for (const e of [-1, 1]) mesh(RB(.016, .008, .01, .002, 1), al, WX(x - .461), .338, WZ(zc + e * (L / 2 - .08)), g, { cast: false }); } }
+  pbox(x - .454, x - .449, .12, .36, 6.775 - .003, 6.775 + .003, std(0x5a5c5e, .6), g, { cast: false });
   decorEnd(); /* 충돌은 TV장 묶음이 맡음(지우면 지나갈 수 있게) */
   // TV장 소품은 화분 함수들이 정의된 뒤(아래 '거실 소품(VR)')에서 배치
   // 우물천장(테두리 내림) + 숨은 간접등
