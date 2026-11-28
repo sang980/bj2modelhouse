@@ -1752,7 +1752,7 @@ decorStart('커튼'); { const cm = M.curtainGrey.clone(); cm.color.set(0xf1ebe0)
 pbox(2.85, 5.06, 2.3, H, 7.88, 8.11, M.ceil, fixed, { cast: false });
 ceilingPanel(3.65, 4.25, 6.3, 6.9, 1.0, 2.8);
 // 침실2 커튼 + VR: 흰 콤비(지브라) 블라인드 — 창 위쪽
-decorStart('커튼'); curtain(.15, .65, 8.02); curtain(2.2, 2.7, 8.02); decorEnd();
+decorStart('커튼'); curtain(.15, .65, 8.02); { const c0 = curtain(2.2, 2.7, 8.02), c1 = curtain(1.9, 2.4, 8.02); c0.userData.keep = c1.userData.keep = true; c1.visible = false; window.__cur13 = [c0, c1]; } decorEnd(); /* 11-29 루프(옵션 겹침 검사): 옵션 13(특화형 붙박이장, x 2.42~2.82)을 고르면 동쪽 커튼(2.2~2.7)이 장 안에 묻힘 → 그때는 30cm 서쪽 커튼으로 바꿈(applyOptions) */
 decorStart('블라인드'); { const zb = toTex((() => { const c = mkCanvas(8, 32), x = c.getContext('2d'); x.fillStyle = '#f4f3ef'; x.fillRect(0, 0, 8, 32); x.fillStyle = 'rgba(244,243,239,.55)'; x.fillRect(0, 16, 8, 16); return c; })(), { rep: [1, 9] });
   zebraBlind(.65, 2.26, 1.73, 2.27, 8.1, false, -1); } decorEnd(); /* 11-22: 줄무늬 판 → 앞·뒤 두 겹 천 + 카세트·무게 바·구슬 줄 */
 
@@ -3869,7 +3869,7 @@ function applyOptions() {
       // 책상: 기본은 동쪽 벽을 따라(의자가 서쪽), 침실2 장(11)이 동쪽 벽에 있거나 통합형(12)이면 창 앞
       place(desk2, 1.8, 7.78, Math.PI); } } /* VR: 책상은 창 앞(침대 옆) */ // 꺾음 시공이면 침실2 쪽으로 들어온 벽(면 x 2.30)에 붙임
   show('b2unit', s['12'] !== '12'); show('c2ward', s['11'] === '11' && s['12'] !== '12'); /* 침실2 붙박이장은 옵션 11 선택일 때만 */ show('c-photo', s.S1 !== '1-1'); show('c-bed1photo', !s['10']);  // 침실2 장(동쪽 벽)이 있으면 책상을 서쪽으로
-  show('o13', s['13'] === '13');
+  show('o13', s['13'] === '13'); if (window.__cur13) { const on = s['13'] === '13'; window.__cur13[0].visible = !on; window.__cur13[1].visible = on; }
   show('o14base', !s['14']); show('o14', s['14'] === '14');
   const ac = s['15'];
   show('ac-liv', !!ac); show('ac-bed1', !!ac); show('ac-merged', ac === '15-2'); show('ac-bed2', ac === '15-3'); show('ac-alpha', ac === '15-3');
