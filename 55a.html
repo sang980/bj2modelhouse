@@ -4542,11 +4542,18 @@ await yieldUI();
   mesh(RB(.06, .025, .006, .006, 2), std(0x1d1f22, .2), 0, .57, .1335, ap, { cast: false }); mesh(BX(.02, .006, .002), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x8fe8ff, emissiveIntensity: .7 }), 0, .57, .137, ap, { cast: false }); }
 { const gl = new THREE.Group(); gl.position.set(WX(7.43), .9, WZ(.58)); gl.rotation.y = Math.PI; fixed.add(gl); /* 11-23 루프 주방 소품: 개수대 오른쪽 앞쪽 상판에 겹쳐 눕혀 둔 분홍 고무장갑 한 켤레 — 손목 덮개(끝단 띠) + 손바닥 + 손가락 4(길이 다르게, 끝 둥근 캡슐) + 비스듬한 엄지, 위 장갑은 엄지가 반대쪽(뒤집힘) (로컬 +x = 손가락 쪽) */
   const rub = std(0xe8748e, .38), rub2 = std(0xd9627d, .42), cap = (L) => { const g = new THREE.CapsuleGeometry(.0105, L, 4, 10); g.rotateZ(Math.PI / 2); return g; };
+  /* 11-29 사용자: '고무장갑이 어색하다 — 중간중간 마디가 끊겨 있다' → 손목 상자·손바닥 상자·손가락 캡슐·엄지 캡슐을 따로 붙여 이음매가 끊겨 보이던 것을, 장갑 윤곽 한 장(손목에서 살짝 퍼지는 덮개 → 손바닥 → 끝이 둥근 손가락 4(길이 다르게, 사이 좁은 골) → 비스듬히 벌어진 엄지)으로 그려 둥근 모서리로 한 번에 돌출한 이음매 없는 장갑 + 손목 끝 말린 테 */
+  const GLV = (() => { const sh = new THREE.Shape(), fw = .0098, F = [[-.034, .055], [-.0115, .068], [.0115, .072], [.034, .06]], kx = .05;
+    sh.moveTo(-.175, -.058); sh.quadraticCurveTo(-.11, -.05, -.06, -.048); sh.quadraticCurveTo(-.01, -.0475, .03, -.0462); sh.quadraticCurveTo(.045, -.0458, kx, -.034 - fw);
+    F.forEach(([zc, L], i) => { const xt = kx + L - fw; sh.lineTo(xt, zc - fw); sh.absarc(xt, zc, fw, -Math.PI / 2, Math.PI / 2, false); const nx = i < 3 ? F[i + 1][0] : null; if (nx !== null) { sh.lineTo(kx + .012, zc + fw); sh.quadraticCurveTo(kx + .006, (zc + nx) / 2, kx + .012, nx - fw); } else sh.lineTo(kx, zc + fw); });
+    const B = [-.012, .047], d = [.765, .644], n = [-.644, .765], tl = .05, tr = .0108, T = [B[0] + d[0] * tl, B[1] + d[1] * tl];
+    sh.quadraticCurveTo(.035, .0466, .012, .0466); sh.lineTo(T[0] - n[0] * tr, T[1] - n[1] * tr); sh.absarc(T[0], T[1], tr, Math.atan2(-n[1], -n[0]), Math.atan2(n[1], n[0]), false);
+    sh.lineTo(B[0] + n[0] * tr - d[0] * .006, B[1] + n[1] * tr - d[1] * .006); sh.quadraticCurveTo(-.04, .0495, -.06, .0485); sh.quadraticCurveTo(-.11, .05, -.175, .058); sh.lineTo(-.175, -.058);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: .007, bevelEnabled: true, bevelThickness: .0035, bevelSize: .0042, bevelSegments: 4, curveSegments: 10 }); geo.rotateX(Math.PI / 2); geo.translate(0, .0105, 0); return geo; })();
   const glove = (ox, oy, oz, ry, flip) => { const g = new THREE.Group(); g.position.set(ox, oy, oz); g.rotation.y = ry; gl.add(g); const s = flip ? -1 : 1;
-    mesh(RB(.12, .013, .108, .006, 2), rub, -.11, .0065, 0, g, { cast: false }); mesh(RB(.012, .015, .112, .005, 1), rub2, -.172, .0075, 0, g, { cast: false }); mesh(RB(.1, .016, .094, .008, 2), rub, 0, .008, 0, g, { cast: false });
-    [[-.034, .055], [-.0115, .068], [.0115, .072], [.034, .06]].forEach(([z, L]) => { const f = mesh(cap(L), rub, .05 + L / 2 + .0105, .008, z * s, g, { cast: false }); f.scale.y = .72; });
-    { const t = mesh(cap(.045), rub, .01, .008, .058 * s, g, { cast: false }); t.scale.y = .72; t.rotation.y = -.65 * s; } };
-  glove(0, 0, 0, 0, false); glove(.018, .0145, -.008, .14, true); }
+    const m = mesh(GLV, rub, 0, 0, 0, g, { cast: false }); m.scale.z = s; /* 위 장갑은 거울상(엄지 반대쪽) */
+    { const c = mesh(new THREE.CapsuleGeometry(.0072, .104, 4, 12), rub2, -.1735, .0072, 0, g, { cast: false }); c.rotation.x = Math.PI / 2; c.scale.set(1, 1, .9); } };
+  glove(0, 0, 0, 0, false); glove(.018, .0142, -.008, .14, true); }
 { const vc = new THREE.Group(); vc.position.set(WX(5.3), 0, WZ(5.14)); vc.rotation.y = Math.PI / 2; fixed.add(vc); /* 11-23 루프 소품: 거실 서쪽 벽 북쪽 끝(TV장 북쪽 끝 옆) 빈 바닥에 무선 스틱 청소기 + 충전 거치대 — 짙은 회색 바닥판, 벽 쪽 흰 기둥·윗받침(충전 단자), 판 위 바닥 솔 헤드(검은 솔 롤러·샴페인 띠), 알루미늄 긴 관, 위 투명 먼지통(안 사이클론)·샴페인 모터·뒤 손잡이·배터리(초록 불), 기둥 옆 틈새 솔 (로컬 +z = 방 쪽) */
   const dk = std(0x34373c, .6), dk2 = std(0x24262a, .7), wt = std(0xeeeeec, .45), al = std(0xb9bcc0, .3, .65), cg = std(0xc9a97a, .35, .45);
   mesh(RB(.26, .018, .22, .008, 2), dk, 0, .009, 0, vc, { cast: false }); mesh(RB(.2, .004, .15, .004, 1), std(0x4a4e54, .55), 0, .02, .01, vc, { cast: false });
