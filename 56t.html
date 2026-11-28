@@ -468,10 +468,14 @@ function marbleCanvas() {
   x.fillStyle = '#efeeeb'; x.fillRect(0, 0, S, S);
   for (let v = 0; v < 26; v++) {
     x.strokeStyle = `rgba(110,110,115,${.05 + rnd() * .16})`; x.lineWidth = .5 + rnd() * 3;
-    x.beginPath(); let px = rnd() * S, py = -20; x.moveTo(px, py);
-    while (py < S + 20) { px += (rnd() - .4) * 70; py += 15 + rnd() * 45; x.lineTo(px, py); }
-    x.stroke();
+    x.beginPath(); let px = rnd() * S, py = -20, qx = px, qy = py; x.moveTo(px, py); /* 11-29 루프 마감 퀄리티업: 대리석 결 — 꺾인 직선 지그재그 → 같은 점(공용 rnd 호출 수 그대로)을 잇는 부드러운 곡선 */
+    while (py < S + 20) { px += (rnd() - .4) * 70; py += 15 + rnd() * 45; x.quadraticCurveTo(qx, qy, (qx + px) / 2, (qy + py) / 2); qx = px; qy = py; }
+    x.lineTo(qx, qy); x.stroke();
   }
+  { /* 11-29: 결정적 값만 쓴 덧그림 — 옅은 구름 얼룩 14 + 가는 실 결 36(굽이치는 곡선, 가지 하나씩) */ const hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, k = S / 512;
+    for (let i = 0; i < 14; i++) { const cx = hh(i, 31) * S, cy = hh(i, 32) * S, r = (40 + hh(i, 33) * 110) * k, g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, hh(i, 34) < .5 ? 'rgba(200,200,204,.10)' : 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2); }
+    for (let i = 0; i < 36; i++) { let px = hh(i, 41) * S, py = hh(i, 42) * S; const a0 = hh(i, 43) * 6.28, L = (60 + hh(i, 44) * 220) * k; x.strokeStyle = `rgba(120,120,126,${(.05 + hh(i, 45) * .09).toFixed(3)})`; x.lineWidth = (.4 + hh(i, 46) * .7) * k; x.beginPath(); x.moveTo(px, py);
+      for (let s2 = 1; s2 <= 12; s2++) { const a = a0 + Math.sin(s2 * .9 + hh(i, 47) * 6) * .6; px += Math.cos(a) * L / 12; py += Math.sin(a) * L / 12; x.lineTo(px, py); if (s2 === 6) { x.stroke(); x.beginPath(); x.moveTo(px, py); let bx = px, by = py; for (let t = 1; t <= 5; t++) { bx += Math.cos(a + .8) * L / 20; by += Math.sin(a + .8) * L / 20; x.lineTo(bx, by); } x.stroke(); x.beginPath(); x.moveTo(px, py); } } x.stroke(); } }
   speckle(x, S, S, 5000, .03);
   return c;
 }
