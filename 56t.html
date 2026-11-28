@@ -2042,13 +2042,18 @@ let _bLeaf = null, _bLeafM = null, _gBlade = null, _gBladeM = null; /* 11-22: �
     for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(0,0,0,${.02 + rnd() * .04})`; x.fillRect(rnd() * 64, rnd() * 128, 1, 2); } return c; })());
   const fiber = toTex((() => { const c = mkCanvas(256, 256), x = c.getContext('2d'); x.scale(4, 4); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 64); for (let i = 0; i < 420; i++) { x.fillStyle = `rgba(0,0,0,${.03 + rnd() * .07})`; x.fillRect(rnd() * 64, rnd() * 64, 1, 2); } return c; })());
   const terry = c => std(c, 1, 0, { map: fiber });
+  const towelDrape = (() => { const C = new Map(); return (w, L, th) => { const k = [w, L, th].join(); if (C.has(k)) return C.get(k); /* 11-29 루프 소품 퀄리티업: 걸린 수건 — 둥근 납작 상자 → 천처럼 처진 모양(가운데가 살짝 부풀고, 아래로 갈수록 폭이 조금 좁아지며 앞으로 늘어짐, 아랫단은 잔물결), 같은 크기는 형상 공유 */
+    const g = new THREE.BoxGeometry(w, L, th, 10, 14, 1), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), u = x / w + .5, v = y / L + .5, puff = Math.sin(Math.PI * u) * .006 * (.35 + .65 * v), hem = v < .1 ? Math.sin(u * 23 + 1.3) * .003 * (1 - v / .1) : 0, sway = (1 - v) * (1 - v) * .012;
+      p.setXYZ(i, x * (1 - (1 - v) * .02), y, z + puff + hem + sway); }
+    g.computeVertexNormals(); C.set(k, g); return g; }; })();
   const hangTowels = (cx, cz, nx, nz, w, y, accent) => { const t = new THREE.Group(); t.position.set(WX(cx), 0, WZ(cz)); t.rotation.y = Math.atan2(nx, nz); g.add(t);
     const bar = mesh(CY(.009, .009, w + .06, 12), M.chrome, 0, y, .055, t); bar.rotation.z = Math.PI / 2;
     for (const s of [-1, 1]) { mesh(CY(.018, .018, .012, 16), M.chrome, s * (w / 2 + .03), y, .006, t).rotation.x = Math.PI / 2; mesh(CY(.008, .008, .05, 10), M.chrome, s * (w / 2 + .03), y, .03, t).rotation.x = Math.PI / 2; }
     const wt = std(0xffffff, 1, 0, { map: towelTex }), L = .58;
-    for (const [z, k] of [[.042, 1], [.07, .96]]) { const tw = mesh(RB(w * .92, L * k, .014, .006, 2), wt, 0, y - L * k / 2 + .01, z, t); tw.rotation.x = z > .05 ? -.03 : .02; }
+    for (const [z, k] of [[.042, 1], [.07, .96]]) { const tw = mesh(towelDrape(w * .92, L * k, .014), wt, 0, y - L * k / 2 + .01, z, t); tw.rotation.x = z > .05 ? -.03 : .02; }
     mesh(CY(.016, .016, w * .92, 14), std(0xf4f3ef, 1), 0, y + .004, .056, t).rotation.z = Math.PI / 2;
-    if (accent) { const a = mesh(RB(w * .58, .3, .012, .005, 2), terry(accent), 0, y - .17, .082, t); a.rotation.x = -.04; mesh(CY(.012, .012, w * .58, 12), terry(accent), 0, y + .006, .062, t).rotation.z = Math.PI / 2; } };
+    if (accent) { const a = mesh(towelDrape(w * .58, .3, .012), terry(accent), 0, y - .17, .082, t); a.rotation.x = -.04; mesh(CY(.012, .012, w * .58, 12), terry(accent), 0, y + .006, .062, t).rotation.z = Math.PI / 2; } };
   const tissueRoll = (t, y, zf) => { const wht = std(0xf7f6f2, .95), r = mesh(CY(.05, .05, .1, 28), wht, 0, y, zf - .012, t); r.rotation.z = Math.PI / 2; const fg = new THREE.CylinderGeometry(.062, .062, .124, 24, 1, true, .45, 1.25); fg.rotateZ(Math.PI / 2); mesh(fg, std(0xd5d8db, .22, .9, { side: THREE.DoubleSide }), 0, y, zf - .012, t, { cast: false }); const c = mkCanvas(128, 112), x = c.getContext('2d'); x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, 128, 112); x.fillStyle = 'rgba(0,0,0,.05)'; for (let i = 4; i < 128; i += 8) for (let j = 4; j < 112; j += 8) { x.beginPath(); x.arc(i + (j / 8 % 2) * 4, j, 1.3, 0, 7); x.fill(); } x.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 2; i < 128; i += 7) x.fillRect(i, 96, 4, 1.5); mesh(new THREE.PlaneGeometry(.1, .085), std(0xffffff, .95, 0, { map: toTex(c), side: THREE.DoubleSide }), 0, y - .045, zf + .039, t, { cast: false }); }; /* 11-22 욕실 소품 퀄리티업: 휴지 — 롤(벽 속에서 4cm 나옴) + 위 앞을 덮는 스테인리스 덮개 + 앞으로 늘어진 한 칸(엠보 점·절취선) */
   const paperHolder = (cx, cz, nx, nz, y) => { const t = new THREE.Group(); t.position.set(WX(cx), 0, WZ(cz)); t.rotation.y = Math.atan2(nx, nz); g.add(t);
     mesh(BX(.15, .16, .006), M.chrome, 0, y, .003, t); mesh(BX(.12, .1, .004), std(0x2a2b2d, .5), 0, y + .01, .0065, t); mesh(BX(.12, .015, .02), M.chrome, 0, y - .055, .012, t); tissueRoll(t, y + .005, .006); };
