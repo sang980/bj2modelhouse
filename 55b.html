@@ -2213,7 +2213,9 @@ await phase('침실을 꾸미는 중', 66);
 /* ───────── movable furniture ───────── */
 await phase('가구를 들이는 중', 72);
 function knitThrowArm(s, col) { /* 11-23 루프 소품 퀄리티업: 팔걸이에 걸친 꽈배기 니트 담요 — 팔걸이 위 + 좌석 쪽·바깥쪽으로 늘어진 두 자락(둥근 접힘), 바깥 자락 끝단 술, 쿠션(뒤쪽) 피해 앞쪽 0.32m — 꽈배기·고무단 무늬는 결정적 그림(색만 타입별) */
-  const kc = mkCanvas(256, 256), kx = kc.getContext('2d'); kx.fillStyle = '#' + new THREE.Color(col).getHexString(); kx.fillRect(0, 0, 256, 256);
+  const kc = mkCanvas(1024, 1024), kx = kc.getContext('2d'); kx.scale(4, 4); kx.fillStyle = '#' + new THREE.Color(col).getHexString(); kx.fillRect(0, 0, 256, 256);
+  /* 11-29 루프 소품 퀄리티업: 니트 무늬 256 → 1024(같은 그림) + 바탕에 메리야스 V자 코 64×64(코마다 밝은 왼·오른 획 + 아래 그늘, 결정적 값) — 꽈배기·고무단은 그 위에 그대로 */
+  for (let r = 0; r < 64; r++) for (let q = 0; q < 64; q++) { const x = q * 4 + 2, y = r * 4; kx.strokeStyle = 'rgba(255,250,240,.16)'; kx.lineWidth = .7; kx.beginPath(); kx.moveTo(x - 1.6, y + .4); kx.lineTo(x, y + 3.2); kx.lineTo(x + 1.6, y + .4); kx.stroke(); kx.strokeStyle = 'rgba(60,45,30,.1)'; kx.lineWidth = .45; kx.beginPath(); kx.moveTo(x - 1.4, y + 1.2); kx.lineTo(x, y + 3.9); kx.lineTo(x + 1.4, y + 1.2); kx.stroke(); }
   for (let c = 0; c < 4; c++) { const x0 = 16 + c * 64; kx.fillStyle = 'rgba(70,55,40,.2)'; kx.fillRect(x0 - 3, 0, 3, 256); kx.fillRect(x0 + 35, 0, 3, 256);
     for (let y = 0; y < 256; y += 32) { kx.strokeStyle = 'rgba(255,250,240,.45)'; kx.lineWidth = 6; kx.beginPath(); kx.moveTo(x0 + 6, y); kx.bezierCurveTo(x0 + 6, y + 13, x0 + 26, y + 19, x0 + 26, y + 32); kx.stroke(); kx.strokeStyle = 'rgba(60,45,30,.3)'; kx.lineWidth = 2.5; kx.beginPath(); kx.moveTo(x0 + 26, y); kx.bezierCurveTo(x0 + 26, y + 13, x0 + 6, y + 19, x0 + 6, y + 32); kx.stroke(); }
     for (let y = 2; y < 256; y += 8) { kx.fillStyle = 'rgba(255,252,245,.22)'; kx.fillRect(x0 + 42, y, 16, 3); kx.fillStyle = 'rgba(60,45,30,.12)'; kx.fillRect(x0 + 42, y + 4, 16, 1); } }
