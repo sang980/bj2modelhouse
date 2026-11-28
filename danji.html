@@ -1482,12 +1482,12 @@ async function build() {
   { const u = [.5, .87], n = [-.87, .5], c = [74 + n[0] * 2.2, 48 + n[1] * 2.2], y0 = 112 - Y0 - .3, y1 = 121 - Y0 + 3.1, sb = new GB(), F = { gb: sb, uv: () => [0, 0, 1, 0, 1, 1, 0, 1] }; /* 한 면에 무늬 한 장(반복 없음) */
     obox(c[0], c[1], u[0], u[1], 6.2, 4.4, y0, y1, { front: F, back: F, left: F, right: F, top: { gb: sb } });
     const cv = cnv(256, 256), g = cv.getContext('2d'); noiseFill(g, 256, 256, '#b4b0a9', .03, 500); g.fillStyle = '#2b2a28'; for (const [x, y, w, h] of [[22, 30, 70, 92], [22, 132, 70, 104], [112, 40, 26, 196], [160, 46, 74, 84], [160, 140, 74, 80]]) g.fillRect(x, y, w, h); g.fillStyle = '#4a4642'; g.fillRect(0, 0, 256, 14); /* 11-16 모형 사진 1 확대: 밝은 회색 + 좌우 2단 큰 짙은 판 + 가운데 긴 홈, 짙은 갓 띠 */ /* 모형 사진 2 확대: 중간 회색 + 큰 짙은 판 2개 + 흰 갓 */
-    const t = tex(cv); const m2 = new THREE.Mesh(sb.build(), new THREE.MeshStandardMaterial({ map: t, roughness: .9 })); m2.castShadow = m2.receiveShadow = true; scene.add(m2); }
+    const t = tex(cv); const m2 = new THREE.Mesh(sb.build(), new THREE.MeshStandardMaterial({ map: t, roughness: .9 })); m2.castShadow = m2.receiveShadow = true; scene.add(m2); if (!LOW) copingRing(c[0], c[1], u[0], u[1], 6.2, 4.4, y1 + YOFF, '#d3d0ca'); }
   /* 동쪽 외부계단 5(모형): 근린공원 산책로로 내려가는 벽돌 계단탑 */
   { const sx = 143.4, sz = -27.6, gy = GEO.ok ? groundAt(sx + .868 * 7, sz - .496 * 7) : -4, top = levelAt(sx - .868 * 6, sz + .496 * 6) + 3.2, /* 11-16 사용자 지적·공사계획평면도: 동쪽 쪽문(엘리베이터·계단탑)은 근린공원 쪽 동쪽 경계 위 */ B2 = new GB(), F = { front: { gb: B2, uv: uvTile(7, 7) }, back: { gb: B2, uv: uvTile(7, 7) }, left: { gb: B2, uv: uvTile(4.5, 7) }, right: { gb: B2, uv: uvTile(4.5, 7) }, top: { gb: B2 } };
     obox(sx, sz, .496, .868, 6, 5.4, Math.min(gy, top - 4) - 1, top, F);
     const stc = cnv(256, 256), sg = stc.getContext('2d'); paintBrown(sg, 256, 256); for (const x of [60, 168]) { sg.fillStyle = '#2b2522'; sg.fillRect(x - 4, 0, 36, 256); glass(sg, x, 0, 28, 256, 4); } /* 11-16 모형 VE32: 세로 유리 띠는 푸른빛 없는 짙은 색 */ sg.fillStyle = 'rgba(0,0,0,.25)'; sg.fillRect(0, 0, 256, 4); /* 모형 VE32: 갈색 계단탑 + 세로 슬릿 창 */
-    const stt = tex(stc); const sm = new THREE.Mesh(B2.build(), new THREE.MeshStandardMaterial({ map: stt, roughness: .9 })); sm.castShadow = sm.receiveShadow = true; scene.add(sm);
+    const stt = tex(stc); const sm = new THREE.Mesh(B2.build(), new THREE.MeshStandardMaterial({ map: stt, roughness: .9 })); sm.castShadow = sm.receiveShadow = true; scene.add(sm); if (!LOW) copingRing(sx, sz, .496, .868, 6, 5.4, top + YOFF, '#5a4840');
     { /* 11-16 사용자 요청(동쪽 쪽문 디테일)·모형 VE31·VE32: 밝은 회색 갓 + 공원 쪽 유리 출입문·차양·문 앞 바닥 + 단지(데크) 쪽 출입문 */
       const u = [.496, .868], f = [-.868, .496], LG = new GB(), GL = new GB(), Fx = gb => ({ front: { gb }, back: { gb }, left: { gb }, right: { gb }, top: { gb } }), yb = Math.min(gy, top - 4) - 1;
       obox(sx, sz, u[0], u[1], 6.4, 5.8, top, top + .4, Fx(LG)); /* 갓 */
@@ -1663,6 +1663,8 @@ function paintTerrain(N, E) {
 }
 
 /* ---------- 단지 동 만들기 ---------- */
+function copingRing(cx, cz, ux, uz, L, D, y, col) { /* 11-29 루프 퀄리티업(데스크톱): 계단탑 꼭대기 둘레 갓(두겁) — 폭 28cm·높이 16cm, 바깥으로 4cm 내밈 */ const g = new THREE.Group(); g.position.set(cx, y, cz); g.rotation.y = Math.atan2(-uz, ux); const m = new THREE.MeshStandardMaterial({ color: col, roughness: .85 });
+  for (const [x, z, w, d] of [[0, D / 2 - .1, L + .08, .28], [0, -D / 2 + .1, L + .08, .28], [L / 2 - .1, 0, .28, D - .48], [-L / 2 + .1, 0, .28, D - .48]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, .16, d), m); b.position.set(x, .08, z); b.castShadow = true; b.receiveShadow = true; g.add(b); } scene.add(g); }
 const CORT = []; function buildCoreTops() { /* 11-29 루프 퀄리티업(데스크톱): 태양광 없는 동(109~116) 코어 옥탑 윗면 — 민 흰 판 → 둘레 갓(25cm 폭·15cm 높이, 밝은 회색) + 옥상 점검구(사각 턱·짙은 회색 뚜껑) + 버섯 모양 통기관 2 + 모서리 피뢰침 */
   const cp = new THREE.MeshStandardMaterial({ color: '#d4d2cc', roughness: .8 }), dk = new THREE.MeshStandardMaterial({ color: '#5d6064', roughness: .6, metalness: .3 }), ch = new THREE.MeshStandardMaterial({ color: '#c9ccd0', roughness: .25, metalness: .9 });
   for (const [cx, cz, ux, uz, W, D, y] of CORT) { const g = new THREE.Group(); g.position.set(cx, y, cz); g.rotation.y = Math.atan2(-uz, ux); scene.add(g); const add = (geo, m, x, yy, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, yy, z); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
@@ -2452,7 +2454,7 @@ function buildEntrance() {
   { const A = [-71.3, 16.2], wd = [.501, .865], n0 = [-ENT.d[0], -ENT.d[1]], c = [A[0] + wd[0] * 25.9 + n0[0] * 2.6, A[1] + wd[1] * 25.9 + n0[1] * 2.6], /* 11-16 공사계획평면도: 지하주차장 입구 바로 남쪽 */ sb = new GB(), F = { gb: sb, uv: () => [0, 0, 1, 0, 1, 1, 0, 1] }; /* 한 면에 무늬 한 장 */
     obox(c[0], c[1], wd[0], wd[1], 6.5, 4.6, Yp - .3, 121 - Y0 + 3.4, { front: F, back: F, left: F, right: F, top: { gb: sb } });
     const cv = cnv(256, 256), g = cv.getContext('2d'); noiseFill(g, 256, 256, '#b4b0a9', .03, 500); g.fillStyle = '#2b2a28'; for (const [x, y, w, h] of [[22, 34, 70, 92], [22, 136, 70, 100], [112, 40, 26, 196], [160, 34, 74, 102], [160, 146, 74, 78]]) g.fillRect(x, y, w, h); g.fillStyle = '#e4e2dd'; g.fillRect(0, 0, 256, 10); g.fillStyle = '#4a4642'; g.fillRect(0, 10, 256, 12); /* 11-16 모형 VE09 확대: 외부계단3과 같은 무늬 — 밝은 회색 + 큰 짙은 판 + 흰 갓 아래 짙은 띠 */
-    const sm = new THREE.Mesh(sb.build(), new THREE.MeshStandardMaterial({ map: tex(cv), roughness: .9 })); sm.castShadow = sm.receiveShadow = true; scene.add(sm); }
+    const sm = new THREE.Mesh(sb.build(), new THREE.MeshStandardMaterial({ map: tex(cv), roughness: .9 })); sm.castShadow = sm.receiveShadow = true; scene.add(sm); if (!LOW) copingRing(c[0], c[1], wd[0], wd[1], 6.5, 4.6, 121 - Y0 + 3.4 + YOFF, '#e4e2dd'); }
   /* 11-16 360 사진 WG3·WG4: 근린생활시설과 남동쪽 길 사이 — 연석 두른 높은 직사각형 화단(관목 빽빽) + 북쪽 끝 밝은 포장 네모 */
   { const R = ENT.R, v = [ENT.sse[0] - R[0], ENT.sse[1] - R[1]], vl = Math.hypot(v[0], v[1]), u = [v[0] / vl, v[1] / vl], w = [-u[1], u[0]], sd = polyDist([[-107.38, 71.67], [-95.5, 64.84], [-80.0, 91.8], [-91.87, 98.63]], R[0] + u[0] * 16 + w[0] * 7, R[1] + u[1] * 16 + w[1] * 7) < polyDist([[-107.38, 71.67], [-95.5, 64.84], [-80.0, 91.8], [-91.87, 98.63]], R[0] + u[0] * 16 - w[0] * 7, R[1] + u[1] * 16 - w[1] * 7) ? 1 : -1;
     const at = (t, o) => [R[0] + u[0] * t + w[0] * o * sd, R[1] + u[1] * t + w[1] * o * sd], rect = (t0, t1, o0, o1) => [at(t0, o0), at(t1, o0), at(t1, o1), at(t0, o1)], c = at(18, 7.2);
