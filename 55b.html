@@ -3026,7 +3026,9 @@ await yieldUI();
   decorEnd(); decorStart('창가 펜던트'); { const px = 2.95, pz = 10.75, py = 1.72; /* VR: 창가 흰 원반 펜던트(검정 줄, 아래 빛) */
     mesh(CY(.04, .04, .025), M.white, WX(px), H - .0125, WZ(pz), g, { cast: false }); mesh(CY(.003, .003, H - py - .07), M.black, WX(px), (H + py + .07) / 2, WZ(pz), g, { cast: false });
     mesh(new THREE.LatheGeometry([[0, 0], [.19, 0], [.205, .012], [.18, .04], [.09, .07], [.02, .078], [0, .078]].map(([a, b]) => new THREE.Vector2(a, b)), 48), std(0xf6f5f2, .55), WX(px), py, WZ(pz), g);
-    mesh(CY(.17, .17, .003, 40), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff1d8, emissiveIntensity: 1.4 }), WX(px), py - .002, WZ(pz), g, { cast: false }); }
+    mesh(CY(.17, .17, .003, 40), (M.pendDisc = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff1d8, emissiveIntensity: 1.4 })), WX(px), py - .002, WZ(pz), g, { cast: false });
+    /* 11-29 루프 소품 퀄리티업: 창가 원반 펜던트 — 갓 가장자리 은색 테(아래에서 보면 흰 갓과 빛 판 사이 경계) + 갓 꼭대기 줄 고정 꼭지(크롬) + 저녁엔 확산판이 더 밝게(setTime) */
+    { const t = mesh(new THREE.TorusGeometry(.2, .0045, 8, 64), std(0xcfd2d6, .25, .85), WX(px), py + .006, WZ(pz), g, { cast: false }); t.rotation.x = Math.PI / 2; } mesh(CY(.012, .016, .03, 16), M.chrome, WX(px), py + .093, WZ(pz), g, { cast: false }); }
   decorEnd(); ceilingPanel(3.0, 3.78, 9.0, 9.8, 1.0, 2.8); ceilingPanel(3.86, 4.64, 9.0, 9.8, 1.0, 2.8); pbox(2.95, 4.69, H - .045, H - .04, 8.95, 9.85, M.ledWarm, ceilingGroup, { cast: false });
 }
 function nestTables(x, z) { // 원형 2단 네스팅 테이블(베이지 우드 상판 + 원통 받침)
@@ -3803,6 +3805,7 @@ function setTime(eve) {
   M.downlight.emissiveIntensity = eve ? 3.5 : .6;
   M.ledStrip.emissiveIntensity = eve ? 4 : 2.2;
   M.globe.emissiveIntensity = eve ? 3 : 1.2;
+  if (M.pendDisc) M.pendDisc.emissiveIntensity = eve ? 2.8 : 1.4; /* 11-29: 창가 원반 펜던트 */
   envBoost = eve ? .75 : .85;
   setEnvIntensity();
   renderer.toneMappingExposure = BASE_EXPOSURE * (eve ? 1.1 : 1.0);
