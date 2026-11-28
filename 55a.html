@@ -2133,14 +2133,19 @@ const callBell = (cx, cz, nx, nz, y, par) => { const t = new THREE.Group(); t.po
   mesh(RB(.075, .115, .012, .006, 2), std(0xf5f4f0, .4), 0, y, .006, t, { cast: false }); mesh(CY(.021, .021, .004, 24), std(0xd9d9d6, .35, .3), 0, y + .015, .0135, t, { cast: false }).rotation.x = Math.PI / 2; mesh(CY(.016, .017, .009, 24), std(0xd2312b, .35), 0, y + .015, .019, t, { cast: false }).rotation.x = Math.PI / 2; mesh(BX(.04, .009, .002), std(0x8a8d91, .6), 0, y - .03, .0125, t, { cast: false }); };
 callBell(10.655, 2.66, -1, 0, 1.05, fixed); callBell(.62, 4.93, 0, -1, 1.0, fixed); /* + 욕실1: 북쪽 벽 변기와 세면기 사이, 돌 선반 아래 */
 pbox(10.655, 10.67, .6, .82, 2.54, 2.78, M.chrome, fixed); pbox(10.654, 10.656, .64, .79, 2.565, 2.755, std(0x2a2b2d, .5), fixed, { cast: false }); { const tissueRoll = (t, y, zf) => { const wht = std(0xf7f6f2, .95), r = mesh(CY(.05, .05, .1, 28), wht, 0, y, zf - .012, t); r.rotation.z = Math.PI / 2; const fg = new THREE.CylinderGeometry(.062, .062, .124, 24, 1, true, .45, 1.25); fg.rotateZ(Math.PI / 2); mesh(fg, std(0xd5d8db, .22, .9, { side: THREE.DoubleSide }), 0, y, zf - .012, t, { cast: false }); const c = mkCanvas(128, 112), x = c.getContext('2d'); x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, 128, 112); x.fillStyle = 'rgba(0,0,0,.05)'; for (let i = 4; i < 128; i += 8) for (let j = 4; j < 112; j += 8) { x.beginPath(); x.arc(i + (j / 8 % 2) * 4, j, 1.3, 0, 7); x.fill(); } x.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 2; i < 128; i += 7) x.fillRect(i, 96, 4, 1.5); mesh(new THREE.PlaneGeometry(.1, .085), std(0xffffff, .95, 0, { map: toTex(c), side: THREE.DoubleSide }), 0, y - .045, zf + .039, t, { cast: false }); }; /* 11-22 욕실 소품 퀄리티업: 휴지 — 롤(벽 속에서 4cm 나옴) + 위 앞을 덮는 스테인리스 덮개 + 앞으로 늘어진 한 칸(엠보 점·절취선) */ const t = new THREE.Group(); t.position.set(WX(10.655), 0, WZ(2.66)); t.rotation.y = -Math.PI / 2; fixed.add(t); tissueRoll(t, .72, .0); }
+const towelDrape = (() => { const C = new Map(); return (w, L, th) => { const k = [w, L, th].join(); if (C.has(k)) return C.get(k); /* 11-29 루프 소품 퀄리티업(55B·56T와 같게): 걸린 수건 — 둥근 납작 상자 → 천처럼 처진 모양(가운데가 살짝 부풀고, 아래로 갈수록 폭이 조금 좁아지며 앞으로 늘어짐, 아랫단은 잔물결), 같은 크기는 형상 공유 */
+  const g = new THREE.BoxGeometry(w, L, th, 10, 14, 1), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), u = x / w + .5, v = y / L + .5, puff = Math.sin(Math.PI * u) * .006 * (.35 + .65 * v), hem = v < .1 ? Math.sin(u * 23 + 1.3) * .003 * (1 - v / .1) : 0, sway = (1 - v) * (1 - v) * .012;
+    p.setXYZ(i, x * (1 - (1 - v) * .02), y, z + puff + hem + sway); }
+  g.computeVertexNormals(); C.set(k, g); return g; }; })();
 { /* 욕실2 남쪽 벽 수건걸이: 뒤 검정 긴 수건 + 흰 수건(둥글게 접어 건 윗단) + 앞 파랑 작은 수건 — 색은 그대로, 납작한 판 대신 결 있는 둥근 수건 */
   const t = new THREE.Group(); t.position.set(WX(9.925), 0, WZ(3.92)); t.rotation.y = Math.PI; fixed.add(t); const w = .5, y = 1.2;
   const bar = mesh(CY(.009, .009, w + .06, 12), M.chrome, 0, y, .055, t); bar.rotation.z = Math.PI / 2;
   for (const s of [-1, 1]) { mesh(CY(.018, .018, .012, 16), M.chrome, s * (w / 2 + .03), y, .006, t).rotation.x = Math.PI / 2; mesh(CY(.008, .008, .05, 10), M.chrome, s * (w / 2 + .03), y, .03, t).rotation.x = Math.PI / 2; }
   const bk = towelMat(0x1c1c1e), wh = towelMat(0xf4f4f2), bl = towelMat(0x2f6fc0);
-  mesh(RB(w * .9, .45, .014, .006, 2), bk, 0, y - .215, .042, t).rotation.x = .02; mesh(CY(.016, .016, w * .9, 14), bk, 0, y + .004, .056, t).rotation.z = Math.PI / 2;
-  mesh(RB(w * .82, .26, .013, .006, 2), wh, 0, y - .12, .07, t).rotation.x = -.03; mesh(CY(.014, .014, w * .82, 14), wh, 0, y + .012, .062, t).rotation.z = Math.PI / 2;
-  mesh(RB(w * .5, .3, .012, .005, 2), bl, 0, y - .19, .086, t).rotation.x = -.05; mesh(CY(.012, .012, w * .5, 12), bl, 0, y + .016, .068, t).rotation.z = Math.PI / 2; }
+  mesh(towelDrape(w * .9, .45, .014), bk, 0, y - .215, .042, t).rotation.x = .02; mesh(CY(.016, .016, w * .9, 14), bk, 0, y + .004, .056, t).rotation.z = Math.PI / 2;
+  mesh(towelDrape(w * .82, .26, .013), wh, 0, y - .12, .07, t).rotation.x = -.03; mesh(CY(.014, .014, w * .82, 14), wh, 0, y + .012, .062, t).rotation.z = Math.PI / 2;
+  mesh(towelDrape(w * .5, .3, .012), bl, 0, y - .19, .086, t).rotation.x = -.05; mesh(CY(.012, .012, w * .5, 12), bl, 0, y + .016, .068, t).rotation.z = Math.PI / 2; }
 /* 11-23 루프: 예전 회색 판 바닥 매트(세면기 앞) 삭제 — 아래 새 발매트와 겹쳐 가장자리가 두 겹으로 보이고 슬리퍼 밑창을 덮던 것 */
 ceilingPanel(9.75, 10.25, 3.0, 3.5, .8, 2.2);
 
@@ -2251,9 +2256,9 @@ ceilingPanel(4.3, 4.7, 1.2, 1.6, .7, 2.0);
   { const t = new THREE.Group(); t.position.set(WX(1.35), 0, WZ(2.6)); g.add(t); const w = .44, y = 1.42;
     const bar = mesh(CY(.009, .009, w + .06, 12), M.chrome, 0, y, .055, t); bar.rotation.z = Math.PI / 2;
     for (const s of [-1, 1]) { mesh(CY(.018, .018, .012, 16), M.chrome, s * (w / 2 + .03), y, .006, t).rotation.x = Math.PI / 2; mesh(CY(.008, .008, .05, 10), M.chrome, s * (w / 2 + .03), y, .03, t).rotation.x = Math.PI / 2; }
-    const wt = std(0xffffff, 1, 0, { map: towelTex }); for (const [zz, k] of [[.042, 1], [.07, .96]]) { const tw = mesh(RB(w * .92, .58 * k, .014, .006, 2), wt, 0, y - .29 * k + .01, zz, t); tw.rotation.x = zz > .05 ? -.03 : .02; }
+    const wt = std(0xffffff, 1, 0, { map: towelTex }); for (const [zz, k] of [[.042, 1], [.07, .96]]) { const tw = mesh(towelDrape(w * .92, .58 * k, .014), wt, 0, y - .29 * k + .01, zz, t); tw.rotation.x = zz > .05 ? -.03 : .02; }
     mesh(CY(.016, .016, w * .92, 14), std(0xf4f3ef, 1), 0, y + .004, .056, t).rotation.z = Math.PI / 2;
-    const nv = std(0x34507a, 1, 0, { map: fiber }); mesh(RB(w * .58, .3, .012, .005, 2), nv, 0, y - .17, .082, t).rotation.x = -.04; mesh(CY(.012, .012, w * .58, 12), nv, 0, y + .006, .062, t).rotation.z = Math.PI / 2; }
+    const nv = std(0x34507a, 1, 0, { map: fiber }); mesh(towelDrape(w * .58, .3, .012), nv, 0, y - .17, .082, t).rotation.x = -.04; mesh(CY(.012, .012, w * .58, 12), nv, 0, y + .006, .062, t).rotation.z = Math.PI / 2; }
   // 욕실1 세면대 상판(높이 .855) 양끝: 왼쪽 디스펜서 2, 오른쪽 작은 풀 화분
   const pumpBottle = (x, y, z, col, h = .15, r = .03, ry = 0, glass = false, label = false) => { const b = new THREE.Group(); b.position.set(WX(x), y, WZ(z)); b.rotation.y = ry; g.add(b); /* 펌프병: 어깨 있는 병 + 칼라 + 펌프 머리 + 노즐 */
     mesh(new THREE.LatheGeometry([[0, 0], [r * .9, 0], [r, .008], [r, h * .7], [r * .86, h * .79], [r * .42, h * .85], [r * .4, h * .9], [0, h * .9]].map(([a, c]) => new THREE.Vector2(a, c)), 28), glass ? std(col, .1, 0, { transparent: true, opacity: .88 }) : std(col, .35, .05), 0, 0, 0, b);
