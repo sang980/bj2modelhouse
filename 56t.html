@@ -2438,13 +2438,13 @@ function kitchenProps(k) {
     for (const [ux, uz] of [[-.1, -.105], [.1, -.105], [-.1, .055], [.1, .055]]) at(CY(.003, .003, .04, 6), chrome, cx + ux, T + .325, cz + uz);
     at(BX(.235, .012, .27), chrome, cx, T + .006, cz + .01); /* 바닥 크롬 띠 */
     for (const s of [-1, 1]) at(CY(.035, .035, .012, 20), blk, cx + s * .06, T + .325, cz - .02);  // 위에 올린 컵
-    at(CY(.04, .045, .05, 24), chrome, cx, T + .2, cz + .14);                                       // 그룹헤드
-    const pf = at(CY(.008, .008, .12, 10), blk, cx + .08, T + .18, cz + .18); pf.rotation.z = Math.PI / 2.4; // 포터필터 손잡이
+    at(lathe([[0, 0], [.045, 0], [.046, .004], [.046, .034], [.042, .042], [.04, .05], [0, .05]], 32), chrome, cx, T + .175, cz + .14); /* 그룹헤드 — 11-29 루프 소품 퀄리티업: 민 원통 → 아래 모따기·위 어깨 돌림판 */
+    { /* 11-29 루프 소품 퀄리티업: 포터필터 손잡이 — 가는 검은 막대 → 크롬 목(가늘어짐) + 손에 잡히게 굵어졌다 끝이 둥근 검은 손잡이(돌림판), 바스켓 테에서 비스듬히 아래로 */ const V = THREE.Vector3, S0 = new V(WX(cx + .034), T + .166, WZ(cz + .148)), E0 = new V(WX(cx + .15), T + .142, WZ(cz + .19)), d = E0.clone().sub(S0), Ld = d.length(); d.normalize(); const q = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), d); const nk = mesh(CY(.0085, .0072, Ld * .28, 14).translate(0, Ld * .14, 0), chrome, S0.x, S0.y, S0.z, k, { cast: false }); nk.quaternion.copy(q); const G0 = S0.clone().addScaledVector(d, Ld * .26), gl = Ld * .74, gp = mesh(lathe([[0, 0], [.0088, 0], [.0098, .012], [.0118, .045], [.0122, gl - .016], [.0095, gl - .004], [.0045, gl], [0, gl]], 22), blk, G0.x, G0.y, G0.z, k); gp.quaternion.copy(q); }
     at(RB(.2, .015, .09, .005), chrome, cx, T + .01, cz + .17);                                      // 물받이
     at(CY(.03, .03, .012, 24), chrome, cx - .065, T + .25, cz + .128).rotation.x = Math.PI / 2;     // 압력계
     at(CY(.024, .024, .004, 24), std(0xf7f5ef, .4), cx - .065, T + .25, cz + .135).rotation.x = Math.PI / 2; { const nd = at(BX(.002, .02, .002), blk, cx - .06, T + .253, cz + .138); nd.rotation.z = -.7; } /* 문자판 + 바늘 */
     { const w = at(CY(.005, .005, .17, 8), chrome, cx + .135, T + .12, cz + .07); w.rotation.x = .25; at(CY(.016, .016, .02, 14), blk, cx + .13, T + .235, cz + .03).rotation.z = Math.PI / 2; } /* 오른쪽 스팀 노즐 + 손잡이 */
-    at(CY(.036, .03, .03, 20), chrome, cx, T + .162, cz + .14); /* 포터필터 바스켓 */
+    at(lathe([[0, 0], [.028, 0], [.031, .003], [.035, .024], [.037, .027], [.037, .03], [0, .03]], 32), chrome, cx, T + .147, cz + .14); /* 포터필터 바스켓 — 11-29: 민 원통 → 아래로 좁아지는 컵 + 위 테 + 양쪽 잠금 귀 + 밑 이중 추출구 */ for (const s of [-1, 1]) at(RB(.012, .008, .016, .002, 1), chrome, cx + s * .041, T + .171, cz + .14); at(RB(.022, .012, .016, .003, 2), chrome, cx, T + .141, cz + .14); for (const s of [-1, 1]) at(CY(.0035, .0045, .012, 10), chrome, cx + s * .008, T + .131, cz + .14);
     at(CY(.014, .014, .02, 16), chrome, cx + .07, T + .25, cz + .13).rotation.x = Math.PI / 2;      // 다이얼
     at(CY(.032, .028, .07, 20), std(0xffffff, .2), cx, T + .05, cz + .17); }                        // 에스프레소 잔
   // 블랙 펠트 받침 + 전기주전자 (x 6.45)
