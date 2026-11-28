@@ -1163,8 +1163,12 @@ function toPhys(m, o = {}) { if (LOW || !m || m.isMeshPhysicalMaterial) return m
   else return m; for (const k in o) ph[k] = o[k]; ph.needsUpdate = true; return ph; }
 function ccFrom(rt) { const src = rt.image, c = cnv(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) { const v = a[i] < 100 ? 255 : 0; a[i] = a[i + 1] = a[i + 2] = v; } g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = rt.wrapS; t.wrapT = rt.wrapT; t.anisotropy = ANISO; return t; } /* 외벽 그림의 유리 칸(거칠기 맵이 낮은 곳)만 맑은 코팅 반사 */
 const GLASS_P = { ior: 1.52, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: .03, roughness: .05 }, PAINT_P = { ior: 1.5, specularIntensity: .5 };
-function texCore() { const c = cnv(512, 256), g = c.getContext('2d'); noiseFill(g, 512, 256, '#d2cdc6', .04, 900); /* 11-16 모형 VN12·VE23: 코어 벽 157~169 */ /* 모형: 코어는 밝은 회색 벽 + 계단실 작은 창 */
+function texCore() { const SC = LOW ? 1 : 2, c = cnv(512 * SC, 256 * SC), g = c.getContext('2d'); g.scale(SC, SC); noiseFill(g, 512, 256, '#d2cdc6', .04, 900); /* 11-16 모형 VN12·VE23: 코어 벽 157~169 */ /* 모형: 코어는 밝은 회색 벽 + 계단실 작은 창 */
   g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, 250, 512, 6); g.fillStyle = '#e2e0da'; g.fillRect(226, 80, 60, 96); glass(g, 232, 86, 48, 84, 4); /* 11-16: 계단실 창도 푸른빛 없는 짙은 유리(모형) */
+  if (!LOW) { /* 11-29 루프 퀄리티업(데스크톱): 동 계단 코어 벽 그림 512 → 1024(같은 그림·난수 순서 그대로) + 계단실 창 짙은 알루미늄 틀(가운데 세로 살·위 가로 살) + 창턱 물끊기 밝은 선·그늘 + 도장 잔 반점(hash2, 창 밖만) */
+    g.fillStyle = 'rgba(58,60,64,.85)'; g.fillRect(232, 86, 48, 1.2); g.fillRect(232, 168.8, 48, 1.2); g.fillRect(232, 86, 1.2, 84); g.fillRect(278.8, 86, 1.2, 84); g.fillRect(255.4, 86, 1.2, 84); g.fillRect(232, 113, 48, 1); g.fillStyle = 'rgba(230,232,235,.25)'; g.fillRect(233.2, 87.2, .5, 81);
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(224, 176, 64, 1.2); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(224, 177.2, 64, 2.6);
+    for (let i = 0; i < 14000; i++) { const x = hash2(i, 2412) * 512, y = hash2(i, 2413) * 256; if (x > 224 && x < 288 && y > 78 && y < 180) continue; const v = hash2(i, 2411); g.fillStyle = v < .5 ? 'rgba(80,76,70,' + (.04 + v * .1).toFixed(3) + ')' : 'rgba(255,255,255,' + (.06 + (v - .5) * .16).toFixed(3) + ')'; g.fillRect(x, y, .45, .45); } }
   return tex(c); }
 function texRoofHD() { /* 11-29 루프 퀄리티업(데스크톱): 옥상 태양광 판 — 512 흐린 격자 → 1024 고해상도(8m 한 장에 1×2m 모듈 8×4, 은색 알루미늄 틀·모듈 사이 틈, 모듈마다 6×12 셀(셀 경계·가는 버스바), 모듈마다 살짝 다른 회청색 — 모형의 회청 슬레이트 색 유지, 결정적 hash2만 써서 rand 순서 그대로) */
   const c = cnv(1024, 1024), g = c.getContext('2d'); g.fillStyle = '#3c4146'; g.fillRect(0, 0, 1024, 1024);
