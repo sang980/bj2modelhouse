@@ -2164,7 +2164,7 @@ await phase('침실을 꾸미는 중', 66);
     mesh(RB(x1 - x0, .025, .19, .008, 2), ym, WX((x0 + x1) / 2), y + .0125, WZ(.205), fixed); const d = mesh(CY(.11, .11, .012, 40), ym, WX(dx), y - .02, WZ(.117), fixed); d.rotation.x = Math.PI / 2; } } decorEnd(); }
 // 알파룸(VR): 창 양옆 회색 암막 커튼(서쪽 벽, 천장까지) + 커튼박스, 남쪽 벽 타이포그래피 포스터
 { const grey = std(0x77746f, 1, 0, { map: M.curtainGrey.map }); grey.side = THREE.DoubleSide;
-  decorStart('커튼'); for (const [z0, z1] of [[2.8, 3.2], [4.21, 4.61]]) { const w = z1 - z0, c = curtain(0, w, 0, 2.3, fixed, grey, 8, .05); c.rotation.y = Math.PI / 2; c.position.set(WX(1.38), c.position.y, WZ((z0 + z1) / 2)); } decorEnd();
+  decorStart('커튼'); for (const [z0, z1] of [[2.8, 3.2], [4.21, 4.61]]) { const w = z1 - z0, c = curtain(0, w, 0, 2.3, fixed, grey, 8, .05); c.rotation.y = Math.PI / 2; c.position.set(WX(1.38), c.position.y, WZ((z0 + z1) / 2)); if (z0 < 3) { c.userData.keep = true; window.__alphaCur = c; } } decorEnd(); /* 11-29 루프(옵션 겹침 검사): 알파룸 특화형 붙박이장(옵션 11, z 2.8~3.3) 자리의 커튼은 그 옵션을 고르면 장 안에 묻힘 → 숨김(applyOptions) */
   pbox(1.31, 1.5, 2.3, H, 2.82, 4.68, M.ceil, fixed, { cast: false });
   const poster = toTex((() => { const c = mkCanvas(1280, 900), x = c.getContext('2d'); x.scale(2.5, 2.5); x.fillStyle = '#f7f7f5'; /* 2.5배 해상도 */ x.fillRect(0, 0, 512, 360); x.fillStyle = '#1b1b1b'; x.font = 'bold 46px sans-serif'; /* VR: 큰 흰 아크릴 판 타이포그래피 포스터(바우하우스 알파벳) */
     const L = ['abcdefghi', 'jklmnopqr', 'stuvwxyz']; L.forEach((t, i) => x.fillText(t, 26, 64 + i * 54));
@@ -2185,8 +2185,8 @@ await phase('침실을 꾸미는 중', 66);
     for (let i = 0; i < 10; i++) mesh(RB(.05, .78, .194, .022, 3), fab, WX(x + .045), .85, WZ(8.6 + .2 * (i + .5)), g); }
   pbox(x, x + .1, 1.25, 1.28, 8.6, 10.6, std(0xf2f1ee, .4), g); pbox(x + .02, x + .08, 1.245, 1.25, 8.65, 10.55, M.ledWarm, g, { cast: false });
   ledRectWall(x + .12, 1.5, 9.6, 1.9, .6, 1, 0, 0xffd9a8, .3, .9); decorEnd();
-  decorStart('커튼'); curtain(6.0, 6.55, 11.0, 2.27, fixed, M.sheer); curtain(8.25, 8.8, 11.0, 2.27, fixed, M.sheer);
-  curtain(6.0, 6.4, 10.92, 2.27, fixed, M.curtainGrey, 9, .045); curtain(8.4, 8.8, 10.92, 2.27, fixed, M.curtainGrey, 9, .045); decorEnd();
+  decorStart('커튼'); curtain(6.0, 6.55, 11.0, 2.27, fixed, M.sheer); curtain(8.11, 8.66, 11.0, 2.27, fixed, M.sheer); /* 11-29 루프(옵션 겹침 검사): 동쪽 커튼이 침실1 붙박이장(옵션 8, 앞면 x 8.69) 몸통 안으로 11cm 파고들던 것 → 14cm 서쪽으로 */
+  curtain(6.0, 6.4, 10.92, 2.27, fixed, M.curtainGrey, 9, .045); curtain(8.26, 8.66, 10.92, 2.27, fixed, M.curtainGrey, 9, .045); decorEnd();
   pbox(5.98, 8.82, 2.3, H, 10.85, 11.14, M.ceil, fixed, { cast: false });
   ceilingPanel(7.2, 7.9, 9.0, 9.7, 1.0, 2.8);
 }
@@ -3686,7 +3686,7 @@ function applyOptions() {
   show('b6', s['6'] === '6'); if (b6door) b6door.disabled = s['6'] !== '6';
   show('b7', s['7'] === '7');
   show('b8-1', s['8'] === '8-1'); show('b8-2', s['8'] === '8-2'); if (OG['b8-2st']) OG['b8-2st'].visible = s['8'] === '8-2';
-  show('b9', s['9'] === '9'); show('b10', s['10'] === '10'); show('b11', s['11'] === '11');
+  show('b9', s['9'] === '9'); show('b10', s['10'] === '10'); show('b11', s['11'] === '11'); if (window.__alphaCur) window.__alphaCur.visible = s['11'] !== '11';
   show('b-book', s['11'] !== '11' && !s.S1); // 백라이트 책장: 침실2·알파룸 분리(기본)일 때만 — 1-1 통합·1-2 꺾음이면 없앰
   show('b-rabbit', s.S1 !== '1-1'); // 침실2 남쪽 벽 토끼 그림: 통합형이면 벽이 없어짐
   show('b12base', !s['12']); show('b12', s['12'] === '12');
