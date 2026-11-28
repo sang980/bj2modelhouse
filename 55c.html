@@ -2211,8 +2211,16 @@ washer(4.33, '세탁기', 0xf4f4f2); washer(5.0, '건조기', 0xe6e1d9);
     { const zw = -.196, ze = z - R; const hp = mesh(CY(.045, .045, ze - zw + .03, 24), wf, x, y1 + R, (ze + zw - .03) / 2, g); hp.rotation.x = Math.PI / 2; const fl = mesh(CY(.075, .075, .012, 28), std(0xe8e8e5, .4), x, y1 + R, zw + .003, g, { cast: false }); fl.rotation.x = Math.PI / 2; } }
   }
 { const g = fixed; /* 2단 알루미늄 선반 + 세제통·섬유유연제·개어 둔 수건·화분 — 11-21 퀄리티업 */
-  for (const x of [4.6, 5.22]) pbox(x - .012, x + .012, 1.28, 1.86, .11, .14, std(0xbfc3c6, .3, .7), g);
-  for (const y of [1.32, 1.72]) pbox(4.58, 5.24, y, y + .02, .11, .36, std(0xe8e5df, .5), g);
+  { /* 11-29 루프 퀄리티업: 세탁실 2단 선반 — 네모 막대 기둥 2 위에 날카로운 판이 받침 없이 떠 있던 것 → 앞 모서리 둥근 선반판(4mm) + 벽에 나사 3개로 고정한 이중 슬롯 레일(앞면 세로 구멍 두 줄, 2.5cm 간격 그림) + 칸마다 끝으로 가늘어지는 곡선 삼각 받침대 2(모서리 모따기) — 55B와 같은 짜임 */
+    const sm = std(0xe8e5df, .5), mt = std(0xbfc3c6, .3, .7);
+    for (const y of [1.32, 1.72]) mesh(RB(.66, .02, .25, .004, 2), sm, WX(4.91), y + .01, WZ(.235), g);
+    const sc = mkCanvas(32, 368), sx = sc.getContext('2d'); sx.fillStyle = '#bfc3c6'; sx.fillRect(0, 0, 32, 368); sx.fillStyle = 'rgba(255,255,255,.3)'; sx.fillRect(0, 0, 2, 368); sx.fillRect(30, 0, 2, 368); sx.fillStyle = '#2a2c2f'; for (let y = 3; y < 360; y += 16) for (const x of [7, 21]) sx.fillRect(x, y, 4, 10);
+    const slotM = std(0xffffff, .3, .7, { map: toTex(sc) });
+    const bs = new THREE.Shape(); bs.moveTo(0, 0); bs.lineTo(.2, 0); bs.lineTo(.2, -.012); bs.quadraticCurveTo(.1, -.022, .03, -.065); bs.lineTo(0, -.065); bs.lineTo(0, 0);
+    const bg = new THREE.ExtrudeGeometry(bs, { depth: .016, bevelEnabled: true, bevelThickness: .002, bevelSize: .002, bevelSegments: 2, curveSegments: 8 }); bg.translate(0, -.002, -.008);
+    for (const x of [4.6, 5.22]) { mesh(RB(.024, .58, .028, .003, 2), mt, WX(x), 1.57, WZ(.124), g); mesh(new THREE.PlaneGeometry(.024, .575), slotM, WX(x), 1.57, WZ(.1385), g, { cast: false });
+      for (const yy of [1.3, 1.53, 1.84]) { const sw = mesh(CY(.0045, .0045, .003, 12), std(0x5a5d61, .3, .8), WX(x), yy, WZ(.1395), g, { cast: false }); sw.rotation.x = Math.PI / 2; }
+      for (const y of [1.32, 1.72]) { const b = mesh(bg, mt, WX(x), y, WZ(.1405), g); b.rotation.y = -Math.PI / 2; } } }
   { const jl = (() => { const c = mkCanvas(256, 320), x = c.getContext('2d'); x.fillStyle = '#2f6fb3'; x.fillRect(0, 0, 256, 320); x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(128, 170, 104, 92, 0, 0, 7); x.fill(); x.fillStyle = '#2f6fb3'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 40px sans-serif'; x.fillText('세탁', 128, 150); x.font = 'bold 30px sans-serif'; x.fillText('세제', 128, 196); x.fillStyle = '#8fd3ff'; for (let i = 0; i < 5; i++) { x.beginPath(); x.arc(40 + i * 44, 290, 9, 0, 7); x.fill(); } return toTex(c); })();
     const p = new THREE.Group(); p.position.set(WX(4.95), 1.74, WZ(.22)); g.add(p); /* 11-22 세탁실 선반 소품 퀄리티업(55B·56T와 같은 통): 둥근 상자 + 고리 → 옆모습 실루엣 통(어깨 경사, 손 넣는 구멍 뚫린 손잡이, 둥근 모서리) + 주둥이 목 테 + 반투명 하늘색 계량 뚜껑(눈금 줄) + 남색 라벨 판 */
     { const b = .008, sh = new THREE.Shape(), r = .014; sh.moveTo(-.062 + r, b); sh.lineTo(.062 - r, b); sh.quadraticCurveTo(.062, b, .062, b + r); sh.lineTo(.062, .222); sh.quadraticCurveTo(.062, .237, .047, .237); sh.lineTo(.012, .237); sh.quadraticCurveTo(-.002, .237, -.006, .224); sh.lineTo(-.01, .205); sh.lineTo(-.05, .197); sh.quadraticCurveTo(-.062, .193, -.062, .178); sh.lineTo(-.062, b + r); sh.quadraticCurveTo(-.062, b, -.062 + r, b);
