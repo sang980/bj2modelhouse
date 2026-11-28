@@ -1513,7 +1513,7 @@ async function build() {
     const MP = { vent: { metalness: .5, roughness: .45 }, grille: { metalness: .6, roughness: .35 }, tdeck: PAINT_P, tdeckL: PAINT_P, rail: { ...GLASS_P, roughness: .1 }, roof: { ...PAINT_P, bumpMap: MAT.roof && MAT.roof.map, bumpScale: .03 }, white: { ...PAINT_P, clearcoat: .15, clearcoatRoughness: .3 }, fin: { metalness: .4, roughness: .45 }, brick: { specularIntensity: .4, roughness: .95 }, roofSlab: PAINT_P, glassBox: { ...GLASS_P, metalness: .1, envMapIntensity: 1.1 } };
     for (const k in MP) if (MAT[k]) MAT[k] = toPhys(MAT[k], MP[k]); }
   const G = {}; for (const k of ['sideTop', 'vent', 'sideB', 'sideT', 'path', 'grille', 'sideP', 'podium', 'podiumL', 'terr', 'tdeck', 'tdeckL', 'rail', 'front', 'frontDk', 'frontLt', 'back', 'side', 'bfront', 'bback', 'bside', 'core', 'roof', 'white', 'fin', 'green', 'brick', 'roofSlab']) G[k] = new GB();
-  for (const D of DONG) buildDong(D, G, MAT); if (!LOW && ENTR.length) buildEntr(); if (!LOW && ROOFB.length) buildRoofB(); if (!LOW && NSR.length) buildNSRoof();
+  for (const D of DONG) buildDong(D, G, MAT); if (!LOW && ENTR.length) buildEntr(); if (!LOW && ROOFB.length) buildRoofB(); if (!LOW && NSR.length) buildNSRoof(); if (!LOW && CORT.length) buildCoreTops();
   if (!LOW && WALKS.length) { /* 11-29 루프 퀄리티업(데스크톱): 동 뒤 보행로 경계석 — 보도블록 판 가장자리가 잔디와 바로 맞닿던 것 → 잔디 쪽 가장자리에만(배치도 색으로 판정, 포장·모래 쪽은 비움) 폭 12cm·길 면보다 3cm 높은 밝은 화강석 경계석(아래 25cm는 흙에 묻힘), 구간마다 한 개(인스턴스 한 번 그리기) */
     const isLawn = (x, z) => { const px = Math.round((x / S + OX) / PK), py = Math.round((z / S + OY) / PK); if (px < 0 || py < 0 || px >= PW || py >= PH) return false; const k4 = (py * PW + px) * 4, r = planData[k4], g = planData[k4 + 1], b = planData[k4 + 2], lum = .299 * r + .587 * g + .114 * b, mx = Math.max(r, g, b), mn = Math.min(r, g, b); return !(lum > 150 && lum < 250 && mx - mn < 34 && g - Math.max(r, b) < 6) && !(r > g + 10 && lum > 150); };
     const cm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#aeaaa2', roughness: .9 }), WALKS.length * 2), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), YA = new THREE.Vector3(0, 1, 0), SC = new THREE.Vector3(), V = new THREE.Vector3(); let ci = 0;
@@ -1663,6 +1663,13 @@ function paintTerrain(N, E) {
 }
 
 /* ---------- 단지 동 만들기 ---------- */
+const CORT = []; function buildCoreTops() { /* 11-29 루프 퀄리티업(데스크톱): 태양광 없는 동(109~116) 코어 옥탑 윗면 — 민 흰 판 → 둘레 갓(25cm 폭·15cm 높이, 밝은 회색) + 옥상 점검구(사각 턱·짙은 회색 뚜껑) + 버섯 모양 통기관 2 + 모서리 피뢰침 */
+  const cp = new THREE.MeshStandardMaterial({ color: '#d4d2cc', roughness: .8 }), dk = new THREE.MeshStandardMaterial({ color: '#5d6064', roughness: .6, metalness: .3 }), ch = new THREE.MeshStandardMaterial({ color: '#c9ccd0', roughness: .25, metalness: .9 });
+  for (const [cx, cz, ux, uz, W, D, y] of CORT) { const g = new THREE.Group(); g.position.set(cx, y, cz); g.rotation.y = Math.atan2(-uz, ux); scene.add(g); const add = (geo, m, x, yy, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, yy, z); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
+    for (const [x, z, w, d] of [[0, D / 2 - .125, W, .25], [0, -D / 2 + .125, W, .25], [W / 2 - .125, 0, .25, D - .5], [-W / 2 + .125, 0, .25, D - .5]]) add(new THREE.BoxGeometry(w, .15, d), cp, x, .075, z);
+    add(new THREE.BoxGeometry(.95, .3, .95), cp, -W * .18, .15, 0); add(new THREE.BoxGeometry(.85, .06, .85), dk, -W * .18, .33, 0);
+    for (const [x, z] of [[W * .2, -D * .18], [W * .28, D * .2]]) { add(new THREE.CylinderGeometry(.05, .05, .55, 10), ch, x, .275, z); add(new THREE.SphereGeometry(.11, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), ch, x, .55, z); }
+    add(new THREE.CylinderGeometry(.015, .02, 1.8, 6), ch, W / 2 - .3, .9, D / 2 - .3); } }
 const NSR = []; function buildNSRoof() { /* 11-29 루프 퀄리티업(데스크톱): 태양광 없는 동(109~116) 밝은 평지붕 — 민 흰 판 → 그대로 밝은 회색 우레탄 방수 마감(3m 신축줄눈·가장자리 배수구·옅은 물얼룩, 결정적 hash2) + 네 모서리 피뢰침 */
   const c = cnv(512, 512), g = c.getContext('2d'); g.fillStyle = '#dcdcd6'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 2200; i++) { const v = hash2(i, 1301); g.fillStyle = v < .5 ? `rgba(255,255,255,${.04 + v * .08})` : `rgba(110,110,100,${.02 + (v - .5) * .06})`; g.fillRect(hash2(i, 1303) * 512, hash2(i, 1305) * 512, 2, 2); }
   for (let i = 0; i < 9; i++) { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, 'rgba(120,118,108,.10)'); gr.addColorStop(1, 'rgba(120,118,108,0)'); g.save(); g.translate(hash2(i, 1307) * 512, hash2(i, 1309) * 512); g.scale(30 + hash2(i, 1311) * 60, 18 + hash2(i, 1313) * 40); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); }
@@ -1746,7 +1753,7 @@ function buildDong(D, G, MAT) {
     /* 코어(계단·엘리베이터) — 뒤쪽, 옥상 기계실까지 */
     const cores = D.w.length > 1 ? (wi === 0 ? [.5] : []) : (n === 4 ? [.25, .75] : [.5]);
     for (const t of cores) { const s = t * L - L / 2, ccx = cx + ux * s - fx * (DEP / 2 + CORE_D / 2 - .4), ccz = cz + uz * s - fz * (DEP / 2 + CORE_D / 2 - .4), ch = H + (NOSOLAR.has(D.d) ? 2.2 : .5);
-      obox(ccx, ccz, ux, uz, CORE_W, CORE_D, yLowR, ch, { front: { gb: G.core, uv: uvTile(CORE_W, FH) }, back: { gb: G.core, uv: uvTile(CORE_W, FH) }, left: { gb: G.core, uv: uvTile(CORE_D, FH) }, right: { gb: G.core, uv: uvTile(CORE_D, FH) }, top: { gb: NOSOLAR.has(D.d) ? G.white : G.fin } }); /* 태양광 동은 코어를 캐노피 높이 아래로(모형: 옥상에 흰 상자 안 보임) */
+      obox(ccx, ccz, ux, uz, CORE_W, CORE_D, yLowR, ch, { front: { gb: G.core, uv: uvTile(CORE_W, FH) }, back: { gb: G.core, uv: uvTile(CORE_W, FH) }, left: { gb: G.core, uv: uvTile(CORE_D, FH) }, right: { gb: G.core, uv: uvTile(CORE_D, FH) }, top: { gb: NOSOLAR.has(D.d) ? G.white : G.fin } }); /* 태양광 동은 코어를 캐노피 높이 아래로(모형: 옥상에 흰 상자 안 보임) */ if (!LOW && NOSOLAR.has(D.d)) CORT.push([ccx, ccz, ux, uz, CORE_W, CORE_D, ch + YOFF]);
       /* (모형: 옥탑 기계실이 태양광 캐노피 뒤에 낮게 숨어 보이지 않음) */
       /* 공동현관: 코어 뒤쪽 캐노피 + 유리문 */
       const ex = ccx - fx * (CORE_D / 2 + 1.1), ez = ccz - fz * (CORE_D / 2 + 1.1);
@@ -1786,7 +1793,7 @@ function buildDong(D, G, MAT) {
   /* ㄱ자 동: 꺾이는 곳 코어 */
   if (wings.length > 1) { const a = wings[0], b = wings[1], jx = (a.B[0] + b.A[0]) / 2, jz = (a.B[1] + b.A[1]) / 2, H = Math.max(a.f, b.f) * FH + 3.9;
     const fx = -a.uz, fz = a.ux, ccx = jx - fx * 3.5, ccz = jz - fz * 3.5; YOFF = (FLV[D.d] || 121) - Y0;
-    obox(ccx, ccz, a.ux, a.uz, CORE_W + 1, CORE_D + 2, -(D.t || 0) * FH - 6, H, { front: { gb: G.core, uv: uvTile(CORE_W, FH) }, back: { gb: G.core, uv: uvTile(CORE_W, FH) }, left: { gb: G.core, uv: uvTile(CORE_D, FH) }, right: { gb: G.core, uv: uvTile(CORE_D, FH) }, top: { gb: G.white } }); }
+    obox(ccx, ccz, a.ux, a.uz, CORE_W + 1, CORE_D + 2, -(D.t || 0) * FH - 6, H, { front: { gb: G.core, uv: uvTile(CORE_W, FH) }, back: { gb: G.core, uv: uvTile(CORE_W, FH) }, left: { gb: G.core, uv: uvTile(CORE_D, FH) }, right: { gb: G.core, uv: uvTile(CORE_D, FH) }, top: { gb: G.white } }); if (!LOW) CORT.push([ccx, ccz, a.ux, a.uz, CORE_W + 1, CORE_D + 2, H + YOFF]); /* 11-29: 꺾이는 곳 코어 옥탑 윗면도 갓·점검구·통기관 */ }
   YOFF = 0;
   const cx = cxs / wsum, cz = czs / wsum;
   BLD[D.d] = { D, pieces, cx, cz, top: topY };
