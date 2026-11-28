@@ -2103,7 +2103,10 @@ function buildYard() {
   }
   for (const [k, c] of [['r', '#d9533b'], ['y', '#f0c33c'], ['b', '#3d7fc1'], ['w', '#f1f0ec'], ['k', '#3a4150']]) { if (!PL[k].p.length) continue; const m = new THREE.Mesh(PL[k].build(), new THREE.MeshStandardMaterial({ color: c, roughness: .6 })); m.castShadow = true; scene.add(m); }
   /* 주차1(모형·위성사진 '주차장용지'): 진입광장 옹벽 아래, 공원로와 성남여중 사이 — 짙은 아스팔트 + 흰 주차칸(8m 한 장 = 2.5m 칸 × 5m + 3m 통로) */
-  if (GEO.ok) { const c = cnv(256, 256), g = c.getContext('2d'); g.fillStyle = '#45474a'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2500; i++) { const v = (rand() - .5) * .12; g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(0,0,0,${-v})`; g.fillRect(rand() * 256, rand() * 256, 2, 2); }
+  if (GEO.ok) { const SL = LOW ? 1 : 4, c = cnv(256 * SL, 256 * SL), g = c.getContext('2d'); g.scale(SL, SL); g.fillStyle = '#45474a'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2500; i++) { const v = (rand() - .5) * .12; g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(0,0,0,${-v})`; g.fillRect(rand() * 256, rand() * 256, 2, 2); }
+    if (!LOW) { /* 11-29 루프 퀄리티업(데스크톱): 주차1 짙은 아스팔트(모형대로 주차칸 선 없음) — 256 → 같은 그림 4배(1024) 캔버스(난수 순서 그대로) + hash2만 쓴 골재 잔점(밝은·어두운 알갱이) — 보수 자리·얼룩은 그림이 짧게 반복돼 격자로 보여 넣지 않음 */
+      for (let i = 0; i < 22000; i++) { const v = hash2(i, 1911); g.fillStyle = v < .5 ? 'rgba(20,20,22,' + (.15 + v * .3).toFixed(3) + ')' : 'rgba(200,198,192,' + (.08 + (v - .5) * .3).toFixed(3) + ')'; g.fillRect(hash2(i, 1912) * 256, hash2(i, 1913) * 256, .25 + hash2(i, 1914) * .35, .25 + hash2(i, 1915) * .35); }
+      }
     /* 모형 VE02: 주차1은 주차칸 선 없이 고른 짙은 회색 판 */
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO;
     drapePoly(LOT1.p, new THREE.MeshLambertMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), .25); } { const wg = new GB(), P = LOT1.p, yL = LOT1.h - Y0 + .25, NB = [[-107.38, 71.67], [-95.5, 64.84], [-80.0, 91.8], [-91.87, 98.63]]; /* 11-17: 주차1 바닥(100.2)과 바깥 보도 쪽 땅의 높이 차 — 지형 비탈 조각 대신 반듯한 낮은 옹벽 */
