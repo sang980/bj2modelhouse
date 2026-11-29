@@ -3809,10 +3809,14 @@ const wrVar = (g, z1, nLong, nShort) => { for (const [arr, z0, n] of [[wrLong, 4
   cab(g, 1.68, 1.76, .25, .37, z0, z0 + .012, wp); for (const y of [.285, .335]) mesh(CY(.012, .012, .004, 16), std(0xe6e6e3, .5), WX(1.72), y, WZ(z0 + .014), g, { cast: false }).rotation.x = Math.PI / 2; }
   // 침대 뒤 하늘색 벽판(서쪽 벽, 허리 높이)
   { const g = item('b2unit', '침실2 하늘색 벽판', false); /* 11-28 루프 소품 퀄리티업: 모서리 날카로운 평판 → 둥근 모서리 하늘색 패브릭 벽판(잔 직조 결 텍스처, 결정적 값) + 세로 홈 5줄 + 위 원목 턱 선반(둥근 모서리) */
-    const hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, fc = mkCanvas(256, 256), fx = fc.getContext('2d'); fx.fillStyle = '#a9c0d2'; fx.fillRect(0, 0, 256, 256);
+    const hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, FPS = LOWMEM ? 2 : 4, fc = mkCanvas(256 * FPS, 256 * FPS), fx = fc.getContext('2d'); fx.scale(FPS, FPS); fx.fillStyle = '#a9c0d2'; fx.fillRect(0, 0, 256, 256);
     for (let y = 0; y < 256; y += 2) for (let x = 0; x < 256; x += 2) { const v = (hh(x * 3 + 11, y * 5 + 7) - .5) * .11 + (((x >> 1) + (y >> 1)) % 2 ? .025 : -.025); fx.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(20,40,60,${-v})`; fx.fillRect(x, y, 2, 2); }
     for (let k = 0; k < 90; k++) { fx.fillStyle = `rgba(255,255,255,${.04 + hh(k, 71) * .05})`; fx.fillRect(hh(k, 73) * 256, 0, 1, 256); }
-    const pm = std(0xffffff, .88, 0, { map: toTex(fc, { rep: [6, 2.4] }) }), oak = std(0xd9c4a2, .55), grv = std(0x7f97a8, .8);
+    /* 11-29 루프 소품 퀄리티업: 침실2 하늘색 패브릭 벽판 — 256 → 1024(폰 512) + 같은 무늬 요철: 같은 직조 칸 위에 가는 날실·씨실 줄(0.5칸마다, 한 줄 걸러 빛·그늘), 굵게 뭉친 실 마디 160, 잔 보풀 3천(결정적 값) */
+    for (let k = 0; k < 256; k += .5) { fx.fillStyle = (k * 2) % 2 ? 'rgba(255,255,255,.05)' : 'rgba(20,40,60,.05)'; fx.fillRect(0, k, 256, .22); fx.fillStyle = (k * 2) % 2 ? 'rgba(20,40,60,.04)' : 'rgba(255,255,255,.04)'; fx.fillRect(k, 0, .22, 256); }
+    for (let k = 0; k < 160; k++) { const y0 = hh(k, 81) * 256, x0 = hh(k, 83) * 256, Ls = 3 + hh(k, 85) * 9; fx.fillStyle = hh(k, 87) < .6 ? 'rgba(255,255,255,.14)' : 'rgba(30,50,70,.1)'; fx.fillRect(x0, y0, Ls, .7); }
+    for (let k = 0; k < 3000; k++) { fx.fillStyle = hh(k, 91) < .5 ? 'rgba(255,255,255,.18)' : 'rgba(20,40,60,.12)'; fx.fillRect(hh(k, 93) * 256, hh(k, 95) * 256, .25, .25); }
+    const pm = std(0xffffff, .88, 0, { map: toTex(fc, { rep: [6, 2.4] }), bumpMap: toTex(fc, { srgb: false, rep: [6, 2.4] }), bumpScale: .5 }), oak = std(0xd9c4a2, .55), grv = std(0x7f97a8, .8);
     mesh(RB(.018, .85, 2.2, .007, 4), pm, WX(.118), .525, WZ(7.0), g);
     for (let k = 1; k <= 5; k++) pbox(.1268, .1282, .14, .91, 5.9 + k * 2.2 / 6 - .002, 5.9 + k * 2.2 / 6 + .002, grv, g, { cast: false });
     mesh(RB(.055, .02, 2.26, .006, 3), oak, WX(.1375), .962, WZ(7.0), g); decorGroup('하늘색 벽판', g.children.slice()); } /* 11-21 사용자: 지울 수 있게 */ // 충돌 없음(붙박이장 충돌 상자가 침대 쪽으로 늘어나지 않게)
