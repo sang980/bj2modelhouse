@@ -1259,9 +1259,13 @@ const OV = .004;
 floorRect(.11, 1.65, 2.6, 4.93, OV, M.bathFloor, 1.2);
 floorRect(8.47, 10.69, 2.28, 3.94, OV, M.bathFloor, 1.2);
 /* VR 55A: 현관 바닥 흰 테라조(작은 회색·검정·베이지 알갱이) 타일 + 바깥 끝 검정 문턱 띠 */
-{ const c = mkCanvas(256, 256), x = c.getContext('2d'); x.fillStyle = '#ecebe7'; x.fillRect(0, 0, 256, 256); const cl = ['#9a9893', '#56544f', '#c9bfae', '#2c2b29', '#b4b1aa'];
+{ const TZ = LOWMEM ? 2 : 4, tq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, c = mkCanvas(256 * TZ, 256 * TZ), x = c.getContext('2d'); x.scale(TZ, TZ); x.fillStyle = '#ecebe7'; x.fillRect(0, 0, 256, 256); const cl = ['#9a9893', '#56544f', '#c9bfae', '#2c2b29', '#b4b1aa'];
   for (let i = 0; i < 4200; i++) { x.fillStyle = cl[(rnd() * cl.length) | 0]; x.globalAlpha = .3 + rnd() * .4; const r = .35 + rnd() * .8; x.beginPath(); x.ellipse(rnd() * 256, rnd() * 256, r, r * (.6 + rnd() * .4), rnd() * 3, 0, 7); x.fill(); } x.globalAlpha = 1;
-  x.fillStyle = 'rgba(120,118,112,.5)'; x.fillRect(0, 127, 256, 2); x.fillRect(127, 0, 2, 256);
+  /* 11-29 루프 마감 퀄리티업: 현관 바닥 흰 테라조 — 256 → 1024(폰 512), 같은 알갱이(공용 난수 순서 그대로) 위에: 고운 돌가루 9천(회·베이지·검정), 모난 대리석 잔조각 60(3~8mm 흰·회색 다각형, 테두리 그늘), 연마 광 얼룩, 줄눈 양옆 가는 그늘선·모서리 잔 깨짐(결정적 값) */
+  for (let i = 0; i < 9000; i++) { x.fillStyle = cl[Math.floor(tq(i, 1) * cl.length)]; x.globalAlpha = .18 + tq(i, 2) * .35; x.beginPath(); x.arc(tq(i, 3) * 256, tq(i, 4) * 256, .1 + tq(i, 5) * .22, 0, 7); x.fill(); } x.globalAlpha = 1;
+  for (let i = 0; i < 60; i++) { const px = tq(i, 11) * 256, py = tq(i, 12) * 256, R = .7 + tq(i, 13) * .9, n = 5 + Math.floor(tq(i, 14) * 3); x.beginPath(); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + tq(i * 9 + k, 15) * .6, rr = R * (.6 + tq(i * 9 + k, 16) * .5); k ? x.lineTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr) : x.moveTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr); } x.closePath(); x.fillStyle = tq(i, 17) < .55 ? '#f7f6f2' : tq(i, 17) < .85 ? '#a9a69f' : '#3b3a37'; x.fill(); x.strokeStyle = 'rgba(80,78,72,.35)'; x.lineWidth = .18; x.stroke(); }
+  for (let i = 0; i < 10; i++) { const px = tq(i, 21) * 256, py = tq(i, 22) * 256, g = x.createRadialGradient(px, py, 0, px, py, 30 + tq(i, 23) * 40); g.addColorStop(0, 'rgba(255,255,255,.07)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }
+  x.fillStyle = 'rgba(120,118,112,.5)'; x.fillRect(0, 127, 256, 2); x.fillRect(127, 0, 2, 256); x.fillStyle = 'rgba(90,88,82,.25)'; for (const v of [126.6, 129.1]) { x.fillRect(0, v, 256, .3); x.fillRect(v, 0, .3, 256); } x.fillStyle = 'rgba(150,147,140,.5)'; for (let i = 0; i < 24; i++) { const t = tq(i, 31) * 256, hz = tq(i, 32) < .5; x.beginPath(); x.ellipse(hz ? t : 128 + (tq(i, 33) - .5) * 2.6, hz ? 128 + (tq(i, 33) - .5) * 2.6 : t, .5 + tq(i, 34) * .7, .35, 0, 0, 7); x.fill(); }
   floorRect(1.77, 3.34, 2.41, 3.63, OV, std(0xffffff, .4, 0, { map: toTex(c) }), 1.2);
   pbox(1.77, 3.34, OV, OV + .006, 3.6, 3.64, std(0x18191b, .45), fixed, { cast: false }); } /* 평면도: 현관 바닥은 신발장 끝(z 3.6)까지 */
 floorRect(3.46, 4.66, 2.41, 3.64, OV, M.stone, 1.2, tagGroup('storage'));
