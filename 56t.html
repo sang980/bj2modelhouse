@@ -963,7 +963,7 @@ function pipeOn(o, mat) { if (!o.geometry.boundingBox) o.geometry.computeBoundin
 const _af = {};
 function afShadowTex() { if (_af.sh) return _af.sh; const S = 128, c = mkCanvas(S, S), x = c.getContext('2d'); x.filter = 'blur(10px)'; x.fillStyle = '#000'; x.fillRect(24, 22, S - 48, S - 44); x.filter = 'none'; const t = toTex(c, { srgb: false }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return (_af.sh = t); }
 function afArtTex(art, iw, ih, mat, matColor, fit = 'cover') { /* 매트 + 그림을 고해상도 한 장으로(그림은 비율 유지하며 창에 맞춤) */
-  const src = art && art.isTexture ? art.image : art, ppm = Math.min(1600, (LOWMEM ? 560 : 1100) / Math.max(iw, ih)), W = Math.max(8, Math.round(iw * ppm)), H = Math.max(8, Math.round(ih * ppm));
+  const src = art && art.isTexture ? art.image : art, ppm = Math.min(1600, (LOWMEM ? 560 : 2048) / Math.max(iw, ih)) /* 11-29 루프: 액자 그림 한 장 데스크톱 1100 → 2048px(원본을 고해상도로 그려도 여기서 줄어 흐렸음) */, W = Math.max(8, Math.round(iw * ppm)), H = Math.max(8, Math.round(ih * ppm));
   const c = mkCanvas(W, H), x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; let s = 97; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const m = Math.round(mat * ppm), ax = m, ay = m, aw = W - 2 * m, ah = H - 2 * m;
   if (m > 0) { x.fillStyle = matColor; x.fillRect(0, 0, W, H); for (let i = 0; i < W * H / 60; i++) { const v = r() < .5 ? 255 : 0; x.fillStyle = `rgba(${v},${v},${v},${.02 + r() * .035})`; x.fillRect(r() * W, r() * H, 1, 1 + r()); } }
