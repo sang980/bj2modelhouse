@@ -1491,7 +1491,7 @@ await phase('주방을 꾸미는 중', 50);
 /* ═════════ 모델하우스 사진 기준 연출 ═════════ */
 // 공통 재질
 M.woodPanel = std(0xffffff, .62, 0, { map: toTex(woodCanvas([214, 206, 194], 6)) });
-M.marbleW = std(0xffffff, .2, 0, { map: toTex(marbleCanvas()) });
+M.marbleW = std(0xffffff, .2, 0, { map: toTex(marbleCanvas()) }); function meterUV(o, S) { /* 11-30 루프 마감 검사: 흰 대리석 판(욕실 돌 선반) — 상자 면마다 그림 한 장(0~1)이라 2.65m TV장 윗면·1.4m 선반에서 결이 가로로 10배 넘게 늘어 민 흰 판처럼 보이던 것 → 면마다 미터 단위 상자 투영 UV(그림 한 장 S m, 판끼리 결 이어짐) — 휴대폰 포함 */ const g = o.geometry, p = g.attributes.position, uv = g.attributes.uv, ix = g.index, v = new THREE.Vector3(); if (!uv || g.groups.length !== 6) return o; g.groups.forEach((gr, k) => { const ax = k >> 1; for (let j = gr.start; j < gr.start + gr.count; j++) { const i = ix ? ix.getX(j) : j; v.fromBufferAttribute(p, i).add(o.position); if (ax === 0) uv.setXY(i, v.z / S, v.y / S); else if (ax === 1) uv.setXY(i, v.x / S, v.z / S); else uv.setXY(i, v.x / S, v.y / S); } }); uv.needsUpdate = true; return o; }
 M.curtainGrey = new THREE.MeshStandardMaterial({ color: 0xe6e0d4, // 56T(VR): 밝은 미색 커튼
   roughness: 1, side: THREE.DoubleSide, map: toTex(noiseCanvas([255, 255, 255], 22), { rep: [6, 3] }) });
 M.ledWarm = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd9a8, emissiveIntensity: 5 });
@@ -2115,7 +2115,7 @@ toiletBrush(.65, 5.1); toiletBrush(11.45, 2.3); /* 휴지통 앞 */
 // ── 욕실1(공용): 북쪽 벽 따라 욕조, 서쪽 벽에 반다리 세면기·변기 + 거울장·돌 선반 ──
 { const g = fixed;
   roundBasin(.52, 4.0, Math.PI / 2); toilet(.61, 4.75, Math.PI / 2); /* 서쪽 벽(0.27)을 따라 0.16 */ // VR: 둥근 반다리 세면기
-  pbox(.27, .4, 1.22, 1.25, 3.7, 5.2, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), g); // VR: 긴 돌 선반
+  meterUV(pbox(.27, .4, 1.22, 1.25, 3.7, 5.2, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), g), 1.6); // VR: 긴 돌 선반
   pbox(.27, .41, 1.42, 2.08, 3.7, 5.2, std(0xdedcd7, .5), g); pbox(.41, .415, 1.43, 2.07, 3.71, 4.445, M.mirrorBath1, g, { cast: false }); pbox(.41, .415, 1.43, 2.07, 4.455, 5.19, M.mirrorBath1, g, { cast: false }); // VR: 세면대·변기 위로 긴 거울장
   const tub = piece('욕조', 1.01, 3.3, Math.PI / 2, { movable: false }); /* 평면도: 벽 사이(0.27~1.75) 길이 1.46 */
   hollowTub(tub, .76, .55, 1.46, .08, .4, 0, 0, 0, M.white, 0, null, 4.5, -1, .015, 4, .5); /* 욕조: 둥근 모서리 + 바닥에서 벽으로 완만하게 휘는 유선형 */ // 테두리 8cm + 안쪽 깊이 40cm(위가 막히지 않게)
@@ -2161,7 +2161,7 @@ toiletBrush(.65, 5.1); toiletBrush(11.45, 2.3); /* 휴지통 앞 */
     const hose = new THREE.CatmullRomCurve3([new V3(X + .05, 1.0, WZ(z0 + .06)), new V3(X + .09, .72, WZ(z0 + .09)), new V3(X + .06, .66, WZ(z0 + .1)), new V3(X + .03, .9, WZ(z0 + .085)), new V3(X + .018, 1.36, WZ(z0 + .08))]); mesh(new THREE.TubeGeometry(hose, 40, .0065, 8, false), std(0xcfd2d5, .25, .85), 0, 0, 0, g); }
   // 세면기·변기(동쪽 벽) + 거울장 + 돌 선반
   basin(11.55, 1.95, -Math.PI / 2); toilet(11.5, 2.58, -Math.PI / 2);
-  pbox(x1 - .12, x1, 1.25, 1.28, 1.6, 2.88, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), g); // VR: 긴 돌 선반
+  meterUV(pbox(x1 - .12, x1, 1.25, 1.28, 1.6, 2.88, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), g), 1.6); // VR: 긴 돌 선반
   pbox(x1 - .14, x1, 1.45, 2.1, 1.62, 2.88, std(0xdedcd7, .5), g); pbox(x1 - .145, x1 - .14, 1.46, 2.09, 1.63, 2.245, M.mirrorBath2, g, { cast: false }); pbox(x1 - .145, x1 - .14, 1.46, 2.09, 2.255, 2.87, M.mirrorBath2, g, { cast: false }); // VR: 세면대·변기 위로 긴 거울장
   ceilingPanel(10.75, 11.25, 1.9, 2.4, .8, 2.2);
 }
