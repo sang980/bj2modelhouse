@@ -550,7 +550,11 @@ function paintSkyOne(evening, cv, ti) {
       if (evening) { if (rnd() < .35) { x.fillStyle = `rgba(255,${200 + rnd() * 40 | 0},140,${.5 + rnd() * .5})`; for (const o of offs) x.fillRect(wx + o, wy, 2.5, 3); } }
       else if (rnd() < .5) { x.fillStyle = 'rgba(90,110,130,.18)'; for (const o of offs) x.fillRect(wx + o, wy, 2.5, 3); }
     }
+    { /* 11-29 루프 퀄리티업: 창밖 먼 아파트 — 점 창만 → 층마다 밝은 발코니 줄 + 아래 슬래브 그늘 줄, 옥상 테 밝은 선, 해 받는 왼쪽 모서리 밝은 선 (난수 안 씀 — 공용 rnd 순서 그대로) */
+      const sl = evening ? 'rgba(255,220,170,.07)' : 'rgba(255,255,255,.24)', sd = evening ? 'rgba(0,0,0,.16)' : 'rgba(70,85,100,.13)';
+      for (const o of offs) { x.fillStyle = sl; for (let fy = by + 5.5; fy < hz; fy += 6) x.fillRect(cx + o, fy, bw * .7, .9); x.fillStyle = sd; for (let fy = by + 6.4; fy < hz; fy += 6) x.fillRect(cx + o, fy, bw, .5); x.fillStyle = evening ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.38)'; x.fillRect(cx + o, by, bw, 1.6); x.fillRect(cx + o, by, 1.2, bh); } }
   }
+  { /* 11-29: 먼 건물 아랫부분 옅은 대기 안개(멀어 보이게, 결정적) */ const hg = x.createLinearGradient(0, hz - 260, 0, hz + 8); hg.addColorStop(0, 'rgba(230,236,242,0)'); hg.addColorStop(1, evening ? 'rgba(90,80,110,.2)' : 'rgba(226,233,239,.3)'); x.fillStyle = hg; x.fillRect(0, hz - 260, w, 268); }
   // tree band & ground
   const gg = x.createLinearGradient(0, hz, 0, h);
   if (evening) { gg.addColorStop(0, '#1f2a26'); gg.addColorStop(1, '#141a1a'); } else { gg.addColorStop(0, '#6f8f63'); gg.addColorStop(.4, '#7f9a6c'); gg.addColorStop(1, '#a7ad98'); }
@@ -560,6 +564,11 @@ function paintSkyOne(evening, cv, ti) {
     x.fillStyle = evening ? `rgba(20,${35 + rnd() * 20 | 0},30,.7)` : `rgba(${60 + rnd() * 40 | 0},${100 + rnd() * 40 | 0},${55 + rnd() * 30 | 0},.75)`;
     for (const o of (tx < r ? [0, w] : tx > w - r ? [0, -w] : [0])) { x.beginPath(); x.arc(tx + o, ty, r, 0, 7); x.fill(); }
   }
+  { /* 11-29 루프 퀄리티업: 창밖 나무 띠 — 큰 동그라미 덩어리만 → 띠 윗선에 둥근 나무 머리 줄(세 덩이씩, 아래 그늘·위 햇빛) + 잔 잎 점 2만(짙고 밝은 초록, 결정적 값)으로 잎결 */ const hq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, n = lite ? 5000 : 20000;
+    for (let k = 0; k < (lite ? 260 : 620); k++) { const tx = hq(k, 51) * w, r = 5 + hq(k, 52) * 11, ty = hz + 5 - r * (.1 + hq(k, 53) * .9), v = hq(k, 54);
+      for (const o of (tx < r * 2 ? [0, w] : tx > w - r * 2 ? [0, -w] : [0])) for (const [ax, ay, ar, sh] of [[0, 0, 1, 0], [-.55, .25, .75, 1], [.55, .3, .7, 1], [-.15, -.3, .55, 2]]) {
+        x.fillStyle = evening ? `rgba(${14 + sh * 4},${26 + v * 14 + sh * 4 | 0},22,.8)` : sh === 2 ? `rgba(${120 + v * 30 | 0},${152 + v * 25 | 0},${88 + v * 20 | 0},.55)` : `rgba(${58 + v * 30 - sh * 8 | 0},${92 + v * 34 - sh * 10 | 0},${52 + v * 20 | 0},.85)`; x.beginPath(); x.arc(tx + o + ax * r, ty + ay * r, ar * r, 0, 7); x.fill(); } }
+    for (let i = 0; i < n; i++) { const tx = hq(i, 41) * w, ty = hz + 1 + hq(i, 42) * h * .2, r = .8 + hq(i, 43) * 1.8, v = hq(i, 44); x.fillStyle = evening ? `rgba(10,${20 + v * 25 | 0},18,.55)` : (v < .45 ? `rgba(40,${70 + v * 40 | 0},35,.55)` : `rgba(${110 + v * 40 | 0},${150 + v * 30 | 0},${80 + v * 20 | 0},.5)`); x.beginPath(); x.arc(tx, ty, r, 0, 7); x.fill(); } }
   // roads
   x.strokeStyle = evening ? 'rgba(255,200,120,.35)' : 'rgba(200,200,195,.8)'; x.lineWidth = 6;
   for (let i = 0; i < 6; i++) { x.beginPath(); const y0 = hz + h * (.22 + i * .05); x.moveTo(0, y0); x.bezierCurveTo(w * .3, y0 + 30, w * .7, y0 - 30, w, y0); x.stroke(); } /* 양 끝 기울기가 같아 이음매에서 꺾이지 않게 */
