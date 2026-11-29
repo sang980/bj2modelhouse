@@ -1536,6 +1536,7 @@ kInner(5.61, 8.44, 2.3, H, .11, .5, M.white);
 kInner(5.61, 6.6, .9, 1.5, .11, .125, M.splash); kInner(7.6, 8.44, .9, 1.5, .11, .125, M.splash);
 kInner(6.6, 7.6, .9, .98, .11, .125, M.splash); kInner(6.6, 7.6, 1.45, 1.5, .11, .125, M.splash);
 kInner(5.6, 5.615, .9, 1.5, .46, 2.12, M.splash);
+{ /* 11-30 루프 마감 검사: 주방 상판 위 벽 타일(흰 30×15cm 타일) — 상자 면마다 그림 한 장(0~1)이라 구간마다 타일 크기가 제각각(8cm 띠에 4줄이 눌리고 넓은 면은 가로로 늘어남)이던 것 → 면마다 미터 단위 상자 투영 UV(줄눈 높이는 상판 위 0.9m부터, 구간끼리 이어짐) — 휴대폰 포함 */ const S = 1.2, v = new THREE.Vector3(); k.children.forEach(o => { if (!o.isMesh || o.material !== M.splash || o.userData.suv) return; o.userData.suv = 1; const g2 = o.geometry, p = g2.attributes.position, uv = g2.attributes.uv, ix = g2.index; if (!uv || g2.groups.length !== 6) return; g2.groups.forEach((gr, k2) => { const ax = k2 >> 1; for (let j = gr.start; j < gr.start + gr.count; j++) { const i = ix ? ix.getX(j) : j; v.fromBufferAttribute(p, i).add(o.position); if (ax === 0) uv.setXY(i, v.z / S, (v.y - .9) / S); else if (ax === 1) uv.setXY(i, v.x / S, v.z / S); else uv.setXY(i, v.x / S, (v.y - .9) / S); } }); uv.needsUpdate = true; }); }
 // 후드(쿡탑 위, 슬림 블랙)
 // 사진: 슬림 후드 — 스테인리스 몸체(앞으로 갈수록 얇아짐) + 앞면 블랙 글라스 띠, 파란 표시창, 하부 LED
 { const ss = std(0xc8cacc, .3, .85);
