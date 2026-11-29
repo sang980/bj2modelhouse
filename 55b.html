@@ -304,12 +304,12 @@ await phase('화면을 준비하는 중', 3);
 /* 우리 집 들어가기(?home=108-301): 3D 조감도를 숨은 iframe(danji.html?cap=…)으로 열어 그 세대 거실 쪽 눈높이에서 6면을 찍어 옴 — 창밖 배경으로 씀 */
 const HOME = (() => { const h = new URLSearchParams(location.search).get('home'); return h && /^1\d\d-T?\d{3,4}$/i.test(h) ? h.toUpperCase() : null; })();
 const HOME_NEAR = false && !!HOME && /-T/.test(HOME); /* 테라스 세대: 거실 밖으로 나갈 수 있어 가까운 주변(반경 45~60m)은 진짜 3D로 받아 옴 */
-const homeCap = !HOME ? null : (async () => { let DV = ''; try { const r = await fetch('danji.html', { method: 'HEAD', cache: 'no-cache' }); DV = (r.headers.get('etag') || r.headers.get('last-modified') || '').replace(/[^\w]/g, '').slice(-24); } catch (e) {} const CK = 'homecap:' + HOME + ':' + DV; /* 11-28 사용자: 3D 단지가 바뀌면 거실 뷰도 다시 — 조감도 파일 버전(ETag·수정 시각)을 저장 키·iframe 주소에 넣어, 바뀐 뒤엔 예전 사진을 쓰지 않고 새로 찍음 */ if (!HOME_NEAR && DV) try { const c = sessionStorage.getItem(CK); if (c) { const j = JSON.parse(c); if (j.info && j.info.eyeRel && j.info.hz) return Promise.resolve(j); } } catch (e) {}
+const SKYBAKE = 'sky/55b/'; /* 11-29 사용자(거실 뷰가 장난감 같음 → 창밖 스카이돔을 최고 화질로): 기본 거실(우리 집 미선택)도 그린 하늘 원통 대신 조감도 최고 화질 촬영(한 면 4096px·AO·실제 낮빛)으로 미리 구워 둔 6면 사진 — 폰은 1536px */ const homeCap = !HOME ? (async () => { try { const r = await fetch(SKYBAKE + 'info.json', { cache: 'no-cache' }); if (!r.ok) return null; const j = await r.json(), mob = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 560; return { faces: [0, 1, 2, 3, 4, 5].map(i => SKYBAKE + (mob ? 'm' : 'f') + i + '.jpg?v=' + j.v), info: j.info, baked: true }; } catch (e) { return null; } })() : (async () => { let DV = ''; try { const r = await fetch('danji.html', { method: 'HEAD', cache: 'no-cache' }); DV = (r.headers.get('etag') || r.headers.get('last-modified') || '').replace(/[^\w]/g, '').slice(-24); } catch (e) {} const CK = 'homecap:' + HOME + ':' + DV; /* 11-28 사용자: 3D 단지가 바뀌면 거실 뷰도 다시 — 조감도 파일 버전(ETag·수정 시각)을 저장 키·iframe 주소에 넣어, 바뀐 뒤엔 예전 사진을 쓰지 않고 새로 찍음 */ if (!HOME_NEAR && DV && self.caches) try { const C = await caches.open('homecap'), r = await C.match('homecap/' + encodeURIComponent(CK)); if (r) { const j = await r.json(); if (j.info && j.info.eyeRel && j.info.hz) return j; } } catch (e) {} /* 최고 화질 사진(한 집 약 10MB)은 세션 저장소에 안 들어가 브라우저 캐시 저장소에 둠 */ if (!HOME_NEAR && DV) try { const c = sessionStorage.getItem(CK); if (c) { const j = JSON.parse(c); if (j.info && j.info.eyeRel && j.info.hz) return Promise.resolve(j); } } catch (e) {}
   return new Promise(res => { const fr = document.createElement('iframe'); fr.src = 'danji.html?cap=' + encodeURIComponent(HOME) + (HOME_NEAR ? '&near=1' : '') + (DV ? '&dv=' + DV : ''); fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
     fr.style.cssText = 'position:fixed;left:-3000px;top:0;width:600px;height:600px;border:0;opacity:0;pointer-events:none';
     let fin = false; const done = d => { if (fin) return; fin = true; removeEventListener('message', on); fr.remove(); res(d); };
-    const on = e => { if (e.source !== fr.contentWindow || !e.data || e.data.type !== 'danji-cap') return; if (e.data.faces && !e.data.near) { const K = CK, V = JSON.stringify(e.data); try { Object.keys(sessionStorage).filter(k => k.startsWith('homecap:' + HOME + ':') && k !== K).forEach(k => sessionStorage.removeItem(k)); if (DV) sessionStorage.setItem(K, V); } catch (er) { try { Object.keys(sessionStorage).filter(k => k.startsWith('homecap:')).forEach(k => sessionStorage.removeItem(k)); sessionStorage.setItem(K, V); } catch (er2) {} } } /* 2배 사진(한 집 약 3MB)은 저장소에 한두 집만 들어가므로 넘치면 예전 집을 지우고 지금 집을 남김 */ done(e.data); };
-    addEventListener('message', on); setTimeout(() => done({ err: 'timeout' }), 120000); document.body.appendChild(fr); }); })();
+    const on = e => { if (e.source !== fr.contentWindow || !e.data || e.data.type !== 'danji-cap') return; if (e.data.faces && !e.data.near) { const K = CK, V = JSON.stringify(e.data); try { Object.keys(sessionStorage).filter(k => k.startsWith('homecap:')).forEach(k => sessionStorage.removeItem(k)); } catch (er) {} if (DV && self.caches) caches.open('homecap').then(async C => { const pre = 'homecap/' + encodeURIComponent('homecap:' + HOME + ':'); for (const q of await C.keys()) if (q.url.indexOf(pre) >= 0) await C.delete(q); await C.put('homecap/' + encodeURIComponent(K), new Response(V, { headers: { 'content-type': 'application/json' } })); }).catch(() => {}); } /* 2배 사진(한 집 약 3MB)은 저장소에 한두 집만 들어가므로 넘치면 예전 집을 지우고 지금 집을 남김 */ done(e.data); };
+    addEventListener('message', on); setTimeout(() => done({ err: 'timeout' }), 240000); document.body.appendChild(fr); }); })();
 
 /* ───────── renderer / scene ───────── */
 const canvas = document.getElementById('gl');
@@ -582,19 +582,19 @@ sky.position.y = -1; scene.add(sky);
 const skyFloor = new THREE.Mesh(new THREE.CircleGeometry(70, 48), new THREE.MeshBasicMaterial({ color: 0x8a9a7c, toneMapped: false }));
 skyFloor.rotation.x = -Math.PI / 2; skyFloor.position.y = -46; scene.add(skyFloor);
 if (homeCap) { /* 우리 집: 그린 하늘 원통 대신 조감도에서 찍은 실제 창밖 6면 상자(거실 창 바깥 = +z 를 실제 거실 방향으로 돌려 찍음) */
-  await phase('우리 집 창밖 풍경을 3D 조감도에서 찍는 중', 8); const cap = await homeCap;
-  const [hd, hh] = HOME.split('-'), bb = document.querySelector('.brand b'), bs = document.querySelector('.brand small');
+  await phase(HOME ? '우리 집 창밖 풍경을 3D 조감도에서 찍는 중' : '창밖 풍경을 불러오는 중', 8); const cap = await homeCap;
+  const [hd, hh] = HOME ? HOME.split('-') : ['', ''], bb = document.querySelector('.brand b'), bs = document.querySelector('.brand small');
   if (cap && cap.faces && cap.faces.length === 6) {
     const FACES = [[1, 0, 0, 0, 1, 0], [-1, 0, 0, 0, 1, 0], [0, 0, 1, 0, 1, 0], [0, 0, -1, 0, 1, 0], [0, 1, 0, 0, 0, -1], [0, -1, 0, 0, 0, 1]], D = 110, homeSky = new THREE.Group();
     cap.faces.forEach((src, i) => { const F = FACES[i], d = new THREE.Vector3(F[0], F[1], F[2]), u = new THREE.Vector3(F[3], F[4], F[5]), r = new THREE.Vector3().crossVectors(d, u);
-      const img = new Image(), t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; img.onload = () => { t.needsUpdate = true; }; img.src = src;
+      const img = new Image(), t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); img.onload = () => { t.needsUpdate = true; if (++homeSky.userData.n === 6) { homeSky.visible = true; skyParts.forEach(m => { m.material.visible = false; }); skyFloor.material.visible = false; } }; img.src = src;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * D, 2 * D), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, fog: false, depthWrite: false }));
       m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, u, d.clone().negate())); m.position.copy(d).multiplyScalar(D); m.renderOrder = -10; m.frustumCulled = false; homeSky.add(m); });
     const ER = (cap.info && cap.info.eyeRel) || null; window.__homeEye = ER ? new THREE.Vector3(ER[0], ER[1], WZ(11.25) + ER[2]) : null; window.__homeNear = cap.near || null;
-    if (ER) homeSky.position.set(window.__homeEye.x, window.__homeEye.y + 1, window.__homeEye.z); else homeSky.position.set(WX(3.875), 1.53 + 1, WZ(11.25 - 2.5)); sky.add(homeSky); window.__homeSky = homeSky; window.__homeInfo = cap.info || null; skyParts.forEach(m => { m.material.visible = false; }); skyFloor.material.visible = false; /* 하늘 원통의 자식이라 전체 보기에서 함께 숨음 */
-    const I = cap.info || {}; if (bb) bb.textContent = hd + '동 ' + hh + '호 · ' + bb.textContent.replace(/^신혼희망타운\s*/, '');
-    if (bs) bs.textContent = (I.fl > 0 ? I.fl + '층' : '테라스층') + (I.f ? '(최고 ' + I.f + '층)' : '') + (I.facing ? ' · 거실 ' + I.facing : '') + ' · 창밖은 3D 조감도의 실제 풍경';
-  } else if (bs) bs.textContent = hd + '동 ' + hh + '호 — 창밖 풍경을 불러오지 못해 기본 하늘로 보여 줍니다';
+    if (ER) homeSky.position.set(window.__homeEye.x, window.__homeEye.y + 1, window.__homeEye.z); else homeSky.position.set(WX(3.875), 1.53 + 1, WZ(11.25 - 2.5)); sky.add(homeSky); window.__homeSky = homeSky; window.__homeInfo = cap.info || null; homeSky.visible = false; homeSky.userData.n = 0; /* 6면 사진이 다 들어오면 그린 하늘을 숨기고 바꿔 보여 줌(받는 동안 창밖이 검게 비지 않게) — 하늘 원통의 자식이라 전체 보기에서 함께 숨음 */
+    const I = cap.info || {}; if (HOME && bb) bb.textContent = hd + '동 ' + hh + '호 · ' + bb.textContent.replace(/^신혼희망타운\s*/, '');
+    if (HOME && bs) bs.textContent = (I.fl > 0 ? I.fl + '층' : '테라스층') + (I.f ? '(최고 ' + I.f + '층)' : '') + (I.facing ? ' · 거실 ' + I.facing : '') + ' · 창밖은 3D 조감도의 실제 풍경';
+  } else if (HOME && bs) bs.textContent = hd + '동 ' + hh + '호 — 창밖 풍경을 불러오지 못해 기본 하늘로 보여 줍니다';
 }
 
 /* ───────── materials ───────── */
