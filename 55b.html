@@ -2436,8 +2436,13 @@ decorStart('TV·TV장', true, [], true); { const g = fixed, x = 5.61, top = .452
   const vase = new THREE.LatheGeometry([[0, 0], [.07, 0], [.1, .06], [.112, .14], [.095, .235], [.055, .3], [.044, .318], [.05, .33], [.043, .33]].map(([a, b]) => new THREE.Vector2(a, b)), 40);
   mesh(vase, ceramic, WX(x - .22), top, WZ(10.62), g); fernPlant(g, WX(x - .22), top + .32, WZ(10.62));
   { const jx = WX(x - .2), jz = WZ(10.36), L = pts => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 40), hq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; /* 11-22 소품 퀄리티업: 흰 공 같던 뚜껑 항아리 → 철점 박힌 무광 백자 유약(결정적 점무늬) + 몸통·뚜껑 이음선, 둥근 뚜껑 + 작은 꼭지, 유약 안 묻은 굽 */
-    const c = mkCanvas(256, 256), q = c.getContext('2d'); q.fillStyle = '#f2efe8'; q.fillRect(0, 0, 256, 256);
+    const JQ = LOWMEM ? 2 : 4, c = mkCanvas(256 * JQ, 256 * JQ), q = c.getContext('2d'); q.scale(JQ, JQ); q.fillStyle = '#f2efe8'; q.fillRect(0, 0, 256, 256);
+    /* 11-29 루프 소품 퀄리티업: 55B 뚜껑 백자 항아리 — 256 → 1024(폰 512): 같은 철점 아래 유약 두께 얼룩(옅은 푸른 회색·상아), 철점마다 번진 갈색 테, 유약 잔금(빙렬) 가는 선 그물, 바늘구멍 400(결정적 값) */
+    for (let i = 0; i < 26; i++) { const cx = hq(i, 21) * 256, cy = hq(i, 23) * 256, rr = 20 + hq(i, 25) * 40, g2 = q.createRadialGradient(cx, cy, 0, cx, cy, rr); g2.addColorStop(0, hq(i, 27) < .5 ? 'rgba(220,226,228,.25)' : 'rgba(250,244,226,.3)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = g2; q.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
+    for (let i = 0; i < 520; i++) { const r = .6 + hq(i, 3) * (hq(i, 5) < .1 ? 2.2 : 1); q.fillStyle = 'rgba(150,110,70,.12)'; q.beginPath(); q.arc(hq(i, 1) * 256, hq(i, 2) * 256, r * 2.2, 0, Math.PI * 2); q.fill(); }
     for (let i = 0; i < 520; i++) { const r = .6 + hq(i, 3) * (hq(i, 5) < .1 ? 2.2 : 1); q.fillStyle = `rgba(${70 + (hq(i, 7) * 40) | 0},${58 + (hq(i, 7) * 30) | 0},${46 + (hq(i, 7) * 24) | 0},${.35 + hq(i, 9) * .45})`; q.beginPath(); q.arc(hq(i, 1) * 256, hq(i, 2) * 256, r, 0, Math.PI * 2); q.fill(); }
+    q.strokeStyle = 'rgba(120,112,100,.14)'; q.lineWidth = .18; for (let i = 0; i < 160; i++) { let px = hq(i, 31) * 256, py = hq(i, 33) * 256; q.beginPath(); q.moveTo(px, py); for (let k = 0; k < 4; k++) { const a = hq(i * 5 + k, 35) * 6.28, L = 3 + hq(i * 5 + k, 37) * 9; px += Math.cos(a) * L; py += Math.sin(a) * L; q.lineTo(px, py); } q.stroke(); }
+    for (let i = 0; i < 400; i++) { q.fillStyle = 'rgba(90,85,78,.35)'; q.beginPath(); q.arc(hq(i, 41) * 256, hq(i, 43) * 256, .18 + hq(i, 45) * .2, 0, 7); q.fill(); }
     const spk = std(0xffffff, .5, 0, { map: toTex(c, { rep: [2, 1] }) });
     mesh(L([[0, .004], [.05, .004], [.056, .009], [.078, .042], [.085, .07], [.079, .096], [.067, .105], [.064, .107], [0, .107]]), spk, jx, top, jz, g);
     mesh(new THREE.CylinderGeometry(.0505, .048, .0045, 40, 1, true), std(0xc9b293, .95), jx, top + .0023, jz, g, { cast: false });
