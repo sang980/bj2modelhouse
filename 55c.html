@@ -1669,7 +1669,7 @@ wallBoxes.push({ minX: WX(5.45), maxX: WX(8.32), minZ: WZ(0), maxZ: WZ(.74) }, {
 const diningPendant = new THREE.Group(); fixed.add(diningPendant);
 { const p = diningPendant;
   mesh(CY(.003, .003, .82), M.black, 0, H - .41, 0, p, { cast: false });
-  mesh(CY(.24, .25, .03, 40), M.whiteGloss, 0, 1.52, 0, p); mesh(CY(.22, .22, .004, 40), M.ledWarm, 0, 1.505, 0, p, { cast: false });
+  if (LOWMEM) mesh(CY(.24, .25, .03, 40), M.whiteGloss, 0, 1.52, 0, p); else mesh(new THREE.LatheGeometry([[0, 0], [.22, 0], [.235, .0015], [.245, .005], [.25, .012], [.25, .018], [.247, .025], [.24, .03], [0, .03]].map(([a, b]) => new THREE.Vector2(a, b)), 96), M.whiteGloss, 0, 1.505, 0, p); mesh(CY(.22, .22, .004, LOWMEM ? 40 : 96), M.ledWarm, 0, 1.505, 0, p, { cast: false }); /* 11-30 루프 소품 퀄리티업(데스크톱): 식탁 원판 펜던트 — 각진 40각 원통 → 둘레가 둥글게 말린 테(돌림판 단면 8점)·둘레 96칸 매끈한 원판 + 96칸 빛 판 */
   const rl = new THREE.RectAreaLight(0xffe3c0, 0, .3, .3); rl.position.set(0, 1.49, 0); rl.lookAt(0, -1, 0); p.add(rl); ledLights.push({ light: rl, day: .7, eve: 1.8 }); }
 decorDirect('식탁 펜던트', diningPendant); /* 11-21: 선택·삭제 가능(식탁 옵션이 바뀌면 제자리도 같이) */
 linearLight(6.0, 7.6, .95); linearLight(6.3, 7.9, 2.0);
