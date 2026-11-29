@@ -2255,8 +2255,8 @@ ceilingPanel(9.75, 10.25, 3.0, 3.5, .8, 2.2);
 pbox(3.95, 5.34, 0, .08, .11, .98, M.balc, fixed); pbox(3.95, 5.34, .08, .085, .9, .98, std(0xb7b2a8, .6), fixed); // 세탁기 받침(턱)
 /* 11-21 사용자: 세탁기·보일러·세탁실 선반 소품 퀄리티업 */
 const WF_C = {}; function washerFace(tint, dryer) { const key = tint + (dryer ? 'd' : 'w'); if (WF_C[key]) return WF_C[key]; /* 앞면 그림(1px = 1mm, 600×820): 세제 서랍·조작부 화면·문 둘레 그늘·아래 덮개 */
-  const c = mkCanvas(600, 820), x = c.getContext('2d'), col = '#' + new THREE.Color(tint).getHexString(), rr = (a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); };
-  { const g = x.createLinearGradient(0, 0, 0, 820); g.addColorStop(0, col); g.addColorStop(1, '#' + new THREE.Color(tint).multiplyScalar(.93).getHexString()); x.fillStyle = g; x.fillRect(0, 0, 600, 820); }
+  const WFS = LOWMEM ? 1 : 2, c = mkCanvas(600 * WFS, 820 * WFS), x = c.getContext('2d'), col = '#' + new THREE.Color(tint).getHexString(), rr = (a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); };
+  x.scale(WFS, WFS); { const g = x.createLinearGradient(0, 0, 0, 820); g.addColorStop(0, col); g.addColorStop(1, '#' + new THREE.Color(tint).multiplyScalar(.93).getHexString()); x.fillStyle = g; x.fillRect(0, 0, 600, 820); }
   x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(0, 118, 600, 3); x.fillStyle = 'rgba(255,255,255,.6)'; x.fillRect(0, 121, 600, 2);
   if (!dryer) { x.strokeStyle = 'rgba(0,0,0,.16)'; x.lineWidth = 3; rr(18, 16, 190, 90, 8); x.stroke(); x.fillStyle = 'rgba(0,0,0,.28)'; rr(70, 82, 86, 12, 6); x.fill(); } /* 세제 서랍 + 손잡이 홈 */
   else { x.fillStyle = 'rgba(0,0,0,.1)'; for (let i = 0; i < 6; i++) rr(30 + i * 28, 40, 16, 50, 4), x.fill(); } /* 건조기: 물통 쪽 틈 무늬 */
@@ -2265,6 +2265,25 @@ const WF_C = {}; function washerFace(tint, dryer) { const key = tint + (dryer ? 
   x.fillStyle = 'rgba(0,0,0,.4)'; x.font = '15px sans-serif'; x.textAlign = 'right'; x.fillText(dryer ? '건조 20kg' : '세탁 25kg', 585, 140);
   { const g = x.createRadialGradient(300, 470, 210, 300, 470, 290); g.addColorStop(0, 'rgba(0,0,0,.12)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.beginPath(); x.arc(300, 470, 290, 0, 7); x.fill(); } /* 문 둘레 그늘 */
   x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(0, 770, 600, 3); x.strokeStyle = 'rgba(0,0,0,.14)'; x.lineWidth = 2; rr(470, 782, 100, 26, 4); x.stroke(); /* 아래 덮개 + 배수 필터 문 */
+  if (!LOWMEM) { /* 11-30 루프 소품 퀄리티업(다용도실): 세탁기·건조기 앞면 그림 600×820 → 1200×1640 — 무광 도장 잔 알갱이·가는 가로 결, 양옆 휘는 면 그늘·위 모서리 빛, 세제 서랍(건조기는 틈) 빛·그늘 테, 조작부 유리 반사·숫자 빛 번짐·작은 무선·잠금 아이콘, 다이얼 둘레 코스 눈금, 전원·시작 버튼, 문 둘레 눌린 테(위 빛·아래 그늘), 아래 덮개 빛 선·필터 문 손가락 홈(결정적 값) */
+    const fq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (let i = 0; i < 14000; i++) { const v = fq(i, 31); x.fillStyle = v < .5 ? 'rgba(0,0,0,' + (.025 + v * .05).toFixed(3) + ')' : 'rgba(255,255,255,' + (.04 + (v - .5) * .1).toFixed(3) + ')'; x.fillRect(fq(i, 32) * 600, fq(i, 33) * 820, .6, .6); }
+    for (let y = 2; y < 820; y += 2.5) { x.fillStyle = 'rgba(0,0,0,' + (.006 + fq(y * 7, 34) * .014).toFixed(3) + ')'; x.fillRect(0, y, 600, .5); }
+    for (const [x0, x1] of [[0, 26], [600, 574]]) { const g = x.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(0,0,0,.07)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(Math.min(x0, x1), 0, 26, 820); }
+    { const g = x.createLinearGradient(0, 0, 0, 24); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 600, 24); }
+    if (!dryer) { x.fillStyle = 'rgba(255,255,255,.7)'; x.fillRect(26, 17.6, 174, 1.2); x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(26, 103, 174, 1.4); x.fillStyle = 'rgba(255,255,255,.6)'; x.fillRect(76, 94.6, 74, 1.2); x.fillStyle = 'rgba(0,0,0,.2)'; x.fillRect(76, 82.4, 74, 1.4); }
+    else for (let i = 0; i < 6; i++) { x.fillStyle = 'rgba(0,0,0,.15)'; x.fillRect(32 + i * 28, 41, 12, 2); x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(31 + i * 28, 90.4, 14, 1); }
+    x.save(); rr(232, 22, 190, 78, 10); x.clip(); { const g = x.createLinearGradient(232, 22, 300, 100); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(.5, 'rgba(255,255,255,.04)'); g.addColorStop(.51, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(232, 22, 190, 78); }
+    x.shadowColor = 'rgba(143,211,255,.85)'; x.shadowBlur = 14; x.fillStyle = '#8fd3ff'; x.font = 'bold 44px sans-serif'; x.fillText(dryer ? '0:58' : '1:25', 327, 56); x.shadowBlur = 0;
+    x.strokeStyle = 'rgba(143,211,255,.7)'; x.lineWidth = 1.6; for (const r of [4, 8, 12]) { x.beginPath(); x.arc(250, 46, r, -2.36, -.79); x.stroke(); } x.fillStyle = 'rgba(143,211,255,.7)'; x.beginPath(); x.arc(250, 46, 1.6, 0, 7); x.fill();
+    x.fillRect(401, 39, 10, 8); x.beginPath(); x.arc(406, 39, 3.4, Math.PI, 0); x.stroke(); x.restore();
+    for (let k = 0; k < 12; k++) { const a = -Math.PI / 2 + (k - 5.5) * .4, px = 470 + Math.cos(a) * 52, py = 60 + Math.sin(a) * 52; if (px < 430 || py < 5 || py > 114) continue; x.fillStyle = k === 4 ? '#5fd17a' : 'rgba(0,0,0,.3)'; x.beginPath(); x.arc(px, py, k === 4 ? 2.6 : 2, 0, 7); x.fill(); }
+    for (const [by, kind] of [[36, 0], [82, 1]]) { x.strokeStyle = 'rgba(0,0,0,.26)'; x.lineWidth = 1.6; x.beginPath(); x.arc(560, by, 13, 0, 7); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 1; x.beginPath(); x.arc(560, by + .8, 13.6, Math.PI * 1.1, Math.PI * 1.9); x.stroke();
+      x.strokeStyle = 'rgba(0,0,0,.4)'; x.fillStyle = 'rgba(0,0,0,.4)'; x.lineWidth = 1.8; if (kind === 0) { x.beginPath(); x.arc(560, by + 1, 6, -Math.PI / 2 + .75, Math.PI * 1.5 - .75); x.stroke(); x.beginPath(); x.moveTo(560, by - 7); x.lineTo(560, by + 1); x.stroke(); }
+      else { x.beginPath(); x.moveTo(552, by - 6); x.lineTo(552, by + 6); x.lineTo(559, by); x.closePath(); x.fill(); x.fillRect(562, by - 6, 2.2, 12); x.fillRect(566.5, by - 6, 2.2, 12); } }
+    x.lineWidth = 1.6; x.strokeStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.arc(300, 470, 279, Math.PI * 1.02, Math.PI * 1.98); x.stroke(); x.strokeStyle = 'rgba(0,0,0,.13)'; x.beginPath(); x.arc(300, 470, 281.5, Math.PI * .02, Math.PI * .98); x.stroke();
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(0, 773, 600, 1.2); x.fillStyle = 'rgba(0,0,0,.18)'; rr(505, 801, 30, 4, 2); x.fill();
+    { const g = x.createLinearGradient(0, 796, 0, 820); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.07)'); x.fillStyle = g; x.fillRect(0, 796, 600, 24); } x.restore(); }
   x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.beginPath(); x.arc(300, 470, 207, 0, 7); x.fill(); x.globalCompositeOperation = 'source-over'; /* 11-22: 문 자리는 뚫어 드럼이 보이게 */
   const t = toTex(c); return (WF_C[key] = std(0xffffff, .35, 0, { map: t, alphaTest: .5 })); }
 let DW_M = null; function washerShell(g, W, Hh, cy, dr, mat) { /* 11-22 세탁기·건조기 퀄리티업: 통짜 몸통이라 볼록 유리 너머로 앞면 색만 보이던 것 → 앞판에 둥근 구멍(두께 27cm) + 안쪽 깊이 있는 드럼(타공 스테인리스 벽·뒤판 그림·리프터 3), 뒤 몸통은 따로 */
