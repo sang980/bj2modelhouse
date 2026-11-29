@@ -3223,9 +3223,15 @@ function garment(parent, kind, color, x, y, z, rotY) {
 }
 /* 드레스룸 소품 공용: 실크 스카프 재질·리본 띠, 퀼팅 가죽, 금색 체인 */
 let _scarfM = null, _quiltM = null;
-function scarfMat() { if (_scarfM) return _scarfM; const c = mkCanvas(64, 256), x = c.getContext('2d'); x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, 64, 256);
+function scarfMat() { if (_scarfM) return _scarfM; const SS = LOWMEM ? 2 : 4, c = mkCanvas(64 * SS, 256 * SS), x = c.getContext('2d'), sq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; x.scale(SS, SS); x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, 64, 256);
   for (let i = 0; i < 256; i += 24) { x.fillStyle = '#23468f'; x.beginPath(); x.ellipse(32, i + 9, 14, 7, .6, 0, 7); x.fill(); x.fillStyle = '#e7c24a'; x.beginPath(); x.arc(32, i + 9, 3.5, 0, 7); x.fill(); x.fillStyle = '#8a2432'; x.fillRect(16, i + 19, 32, 2); }
   x.fillStyle = '#1f8a3e'; x.fillRect(0, 0, 10, 256); x.fillRect(54, 0, 10, 256); x.fillStyle = '#1d3f8a'; x.fillRect(10, 0, 4, 256); x.fillRect(50, 0, 4, 256);
+  /* 11-29 루프 소품 퀄리티업: 실크 스카프 — 64×256 → 256×1024(폰 128×512), 같은 무늬 자리: 남색 무늬마다 흰 테두리 선·안쪽 작은 잎 3·노란 점 둘레 고리, 빨간 띠 끝 술 장식 점, 바탕에 작은 꽃 점, 초록 테두리 안 금색 가는 선, 실크 능직 사선 결(빛 반사), 가장자리 말아박기 바늘땀(결정적 값) */
+  for (let i = 0; i < 256; i += 24) { x.save(); x.translate(32, i + 9); x.rotate(.6); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = .5; x.beginPath(); x.ellipse(0, 0, 12.6, 5.8, 0, 0, 7); x.stroke(); x.fillStyle = '#5f86c9'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * 7.5, 0, 2.6, 1.2, s * .4, 0, 7); x.fill(); } x.beginPath(); x.ellipse(0, -3.6, 1.2, 2.2, 0, 0, 7); x.fill(); x.restore(); x.strokeStyle = '#8a2432'; x.lineWidth = .6; x.beginPath(); x.arc(32, i + 9, 4.6, 0, 7); x.stroke(); x.fillStyle = '#8a2432'; for (const ex of [16, 48]) { x.beginPath(); x.arc(ex, i + 20, 1.2, 0, 7); x.fill(); } }
+  for (let i = 0; i < 70; i++) { const px = 16 + sq(i, 1) * 32, py = sq(i, 2) * 256; if (((py % 24) + 24) % 24 < 18 && Math.abs(px - 32) < 15) continue; x.fillStyle = sq(i, 3) < .5 ? '#d1a33a' : '#8a2432'; for (let k = 0; k < 4; k++) { const a = k * 1.57; x.beginPath(); x.arc(px + Math.cos(a) * .9, py + Math.sin(a) * .9, .6, 0, 7); x.fill(); } }
+  x.fillStyle = '#c9a43c'; x.fillRect(7.5, 0, .5, 256); x.fillRect(56, 0, .5, 256);
+  x.lineWidth = .18; x.strokeStyle = 'rgba(255,255,255,.14)'; x.beginPath(); for (let k = -256; k < 64; k += 1.1) { x.moveTo(k, 0); x.lineTo(k + 256, 256); } x.stroke(); x.strokeStyle = 'rgba(0,0,0,.05)'; x.beginPath(); for (let k = -255.5; k < 64; k += 1.1) { x.moveTo(k, 0); x.lineTo(k + 256, 256); } x.stroke();
+  x.fillStyle = 'rgba(30,60,30,.6)'; for (let y = 0; y < 256; y += 1.6) { x.fillRect(1, y, .25, .9); x.fillRect(62.75, y, .25, .9); }
   return (_scarfM = new THREE.MeshStandardMaterial({ roughness: .38, side: THREE.DoubleSide, map: toTex(c, { rep: [1, 1] }) })); }
 function ribbonGeo(pts, w, tw, ref = new THREE.Vector3(1, 0, 0)) { const cv = new THREE.CatmullRomCurve3(pts.map(a => new THREE.Vector3(...a))), N = 44, pos = [], uv = [], idx = [];
   for (let i = 0; i <= N; i++) { const t = i / N, p = cv.getPointAt(t), T = cv.getTangentAt(t), s = ref.clone().addScaledVector(T, -T.dot(ref)).normalize().applyAxisAngle(T, tw * Math.sin(t * Math.PI * 1.4)), ww = w * (.8 + .2 * Math.sin(t * 11 + w * 40));
