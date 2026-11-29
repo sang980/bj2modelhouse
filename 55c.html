@@ -2879,8 +2879,11 @@ function dresser(x, z, rot) {
   [[.8, lin(0xd8c2ab), .44, -.16], [.52, wl, .42, -.12], [.24, wl, .42, -.15], [-.05, std(0xdcc0ae, .6, 0, { map: velvetTex(), bumpMap: velvetTex(), bumpScale: .3 }), .4, -.12], [-.36, fur, .46, -.15]].forEach(([px, m, sz, pz], i) => {
     const p = mesh(sqPillowG(sz, sz * .92, .18), m, px, .64, pz, s); p.rotation.set(-.22, (i - 2) * .06, (i % 2 ? .06 : -.05)); if (m !== fur) sqPipe(p, sz, sz * .92, m); }); } /* 모서리 뾰족한 사각 쿠션 */
 // VR: 거실 회색 샤기 러그(긴 털) — 털 결 무늬 + 같은 무늬로 강한 요철, 두께 3cm
-M.shagGrey = (() => { const c = mkCanvas(256, 256), x = c.getContext('2d'); x.fillStyle = '#9c9b98'; x.fillRect(0, 0, 256, 256); x.lineCap = 'round';
+M.shagGrey = (() => { const SG = LOWMEM ? 2 : 4, sq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, c = mkCanvas(256 * SG, 256 * SG), x = c.getContext('2d'); x.scale(SG, SG); x.fillStyle = '#9c9b98'; x.fillRect(0, 0, 256, 256); x.lineCap = 'round';
   for (let i = 0; i < 2400; i++) { const px = rnd() * 256, py = rnd() * 256, a = rnd() * 6.28, l = 5 + rnd() * 10, v = 120 + rnd() * 105 | 0; x.strokeStyle = `rgb(${v},${v},${Math.max(0, v - 3)})`; x.lineWidth = 1.4 + rnd() * 1.8; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a + 1) * l * .6, py + Math.sin(a + 1) * l * .6, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
+  /* 11-29 루프 소품 퀄리티업: 거실 회색 샤기 러그 — 256 → 1024(폰 512), 같은 털 뭉치(공용 난수 순서 그대로) 위에: 가는 털 가닥 6천(뭉치 방향 따라 휘고 끝은 밝게), 털 사이 깊은 그늘 점 2천 — 요철에도 같이 씀(결정적 값) */
+  for (let i = 0; i < 6000; i++) { const px = sq(i, 1) * 256, py = sq(i, 2) * 256, a = sq(i, 3) * 6.28, l = 3 + sq(i, 4) * 7, v = 110 + sq(i, 5) * 125 | 0; x.strokeStyle = `rgba(${v},${v},${Math.max(0, v - 4)},.7)`; x.lineWidth = .35 + sq(i, 6) * .45; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a + .8) * l * .5, py + Math.sin(a + .8) * l * .5, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); x.fillStyle = 'rgba(235,234,230,.5)'; x.fillRect(px + Math.cos(a) * l - .3, py + Math.sin(a) * l - .3, .6, .6); }
+  for (let i = 0; i < 2000; i++) { x.fillStyle = 'rgba(40,40,40,.13)'; x.beginPath(); x.arc(sq(i, 11) * 256, sq(i, 13) * 256, .5 + sq(i, 17) * .9, 0, 7); x.fill(); }
   return std(0xffffff, 1, 0, { map: toTex(c, { rep: [3, 4] }), bumpMap: toTex(c, { srgb: false, rep: [3, 4] }), bumpScale: 5 }); })();
 rug(6.79, 6.6, 0, M.shagGrey, 1.7, 0xadaca8); /* 11-22: 재질·높이를 인자로(털 테두리는 따로 색) */
 coffeeTable(6.84, 6.65, 0); /* 55A와 같은 커피테이블 */
