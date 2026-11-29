@@ -1394,7 +1394,7 @@ await phase('주방을 꾸미는 중', 50);
 /* ═════════ 모델하우스 사진 기준 연출 ═════════ */
 // 공통 재질
 M.woodPanel = std(0xffffff, .62, 0, { map: toTex(woodCanvas([214, 206, 194], 6)) });
-M.marbleW = std(0xffffff, .2, 0, { map: toTex(marbleCanvas()) });
+M.marbleW = std(0xffffff, .2, 0, { map: toTex(marbleCanvas()) }); function meterUV(o, S) { /* 11-30 루프 마감 검사: 흰 대리석 판(TV장·돌 선반) — 상자 면마다 그림 한 장(0~1)이라 2.65m TV장 윗면·1.4m 선반에서 결이 가로로 10배 넘게 늘어 민 흰 판처럼 보이던 것 → 면마다 미터 단위 상자 투영 UV(그림 한 장 S m, 판끼리 결 이어짐) — 휴대폰 포함 */ const g = o.geometry, p = g.attributes.position, uv = g.attributes.uv, ix = g.index, v = new THREE.Vector3(); if (!uv || g.groups.length !== 6) return o; g.groups.forEach((gr, k) => { const ax = k >> 1; for (let j = gr.start; j < gr.start + gr.count; j++) { const i = ix ? ix.getX(j) : j; v.fromBufferAttribute(p, i).add(o.position); if (ax === 0) uv.setXY(i, v.z / S, v.y / S); else if (ax === 1) uv.setXY(i, v.x / S, v.z / S); else uv.setXY(i, v.x / S, v.y / S); } }); uv.needsUpdate = true; return o; }
 M.curtainGrey = (() => { /* 11-29 루프 소품 퀄리티업: 회색 암막 커튼 천 — 잡티 그림만(공용 rnd 호출 수 그대로) → 리넨 짜임 줄(가로·세로 올) + 군데군데 굵은 올 140(결정적 값) + 같은 그림 요철 */ const c = linenOn(noiseCanvas([255, 255, 255], 22)), x = c.getContext('2d'), S = c.width, hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 140; i++) { x.fillStyle = 'rgba(' + (hh(i, 3) < .5 ? '255,255,255' : '0,0,0') + ',' + (.05 + hh(i, 5) * .06).toFixed(3) + ')'; x.fillRect(hh(i, 7) * S, Math.floor(hh(i, 9) * S), 6 + hh(i, 11) * 30, 1); } return new THREE.MeshStandardMaterial({ color: 0x9a968f, roughness: 1, side: THREE.DoubleSide, map: toTex(c, { rep: [6, 3] }), bumpMap: toTex(c, { srgb: false, rep: [6, 3] }), bumpScale: .4 }); })();
 M.ledWarm = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd9a8, emissiveIntensity: 5 });
 M.panelLED = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf4f7ff, emissiveIntensity: 3 }); M.panelRev = std(0x9fa2a6, .6); /* 11-21: 평판등 패널 둘레 회색 줄눈 */
@@ -1682,7 +1682,7 @@ await phase('거실을 꾸미는 중', 56);
   for (let i = 0; i < N; i++) { const gq = RB(.017, H - .002, w - .003, .002, 2), uv = gq.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setX(k, (i + uv.getX(k)) / N); mesh(gq, M.woodPanel, WX(8.7485), H / 2, WZ(5.16 + w * (i + .5)), fixed); } }
 decorStart('TV·TV장', true); /* 11-21: TV·콘솔·화병 한 묶음으로 선택·삭제 */
 tvBody(fixed, 8.695, 8.74, 1.0, 1.75, 6.25, 7.55); tvScreen(fixed, WX(8.6925), 1.375, WZ(6.9), 1.29, .74);
-pbox(8.34, 8.74, .2, .42, 5.35, 8.0, M.marbleW, fixed); for (let k = 1; k < 4; k++) { const zc = 5.35 + 2.65 * k / 4; pbox(8.338, 8.342, .214, .406, zc - .0015, zc + .0015, seamMat, fixed, { cast: false }); } pbox(8.338, 8.342, .392, .395, 5.37, 7.98, seamMat, fixed, { cast: false }); /* 11-22 소품 퀄리티업: 통짜 대리석 상자이던 TV장 앞면 — 푸시 도어 4짝 줄눈 + 위 손가락 홈 띠 */ for (let k = 0; k < 4; k++) { const za = 5.35 + 2.65 * k / 4 + .002, zb = 5.35 + 2.65 * (k + 1) / 4 - .002; mesh(RB(.018, .186, zb - za, .003, 2), M.marbleW, WX(8.34 - .009), .295, WZ((za + zb) / 2), fixed); if (k) pbox(8.324, 8.34, .202, .388, za - .004, za, seamMat, fixed, { cast: false }); } /* 11-28 루프: 푸시 도어 4짝을 18mm 대리석 판(둥근 모서리 3mm)으로, 틈은 어두운 줄 */
+meterUV(pbox(8.34, 8.74, .2, .42, 5.35, 8.0, M.marbleW, fixed), 1.6); for (let k = 1; k < 4; k++) { const zc = 5.35 + 2.65 * k / 4; pbox(8.338, 8.342, .214, .406, zc - .0015, zc + .0015, seamMat, fixed, { cast: false }); } pbox(8.338, 8.342, .392, .395, 5.37, 7.98, seamMat, fixed, { cast: false }); /* 11-22 소품 퀄리티업: 통짜 대리석 상자이던 TV장 앞면 — 푸시 도어 4짝 줄눈 + 위 손가락 홈 띠 */ for (let k = 0; k < 4; k++) { const za = 5.35 + 2.65 * k / 4 + .002, zb = 5.35 + 2.65 * (k + 1) / 4 - .002; meterUV(mesh(RB(.018, .186, zb - za, .003, 2), M.marbleW, WX(8.34 - .009), .295, WZ((za + zb) / 2), fixed), 1.6); if (k) pbox(8.324, 8.34, .202, .388, za - .004, za, seamMat, fixed, { cast: false }); } /* 11-28 루프: 푸시 도어 4짝을 18mm 대리석 판(둥근 모서리 3mm)으로, 틈은 어두운 줄 */
 pbox(8.36, 8.72, .185, .2, 5.37, 7.98, M.ledWarm, fixed, { cast: false });
 ledRect(8.36, 8.69, 5.45, 7.9, .17, -1, 0xffd9a8, 1.6, 3.2);
 decorEnd(); /* 충돌은 이제 TV장 묶음이 맡음(지우면 지나갈 수 있게) */
@@ -2143,7 +2143,7 @@ toilet(.36, 4.55, Math.PI / 2); /* VR 55C: 수건 없음 */
   mesh(RB(.3, .03, .1, .012), M.whiteGloss, 0, .8595, -.19, g); mesh(CY(.02, .02, .003, 20), M.chrome, 0, .777, .03, g, { cast: false });
   mesh(RB(.24, .34, .16, .06), M.whiteGloss, 0, .58, -.1, g);
   { const zc = -.15, ze = -.04, V3 = THREE.Vector3; /* 11-22 욕실 수전 퀄리티업: 기둥 + 가로 막대 꼭지 → 원홀 수전(둥근 받침 + 위로 살짝 좁아지는 몸통 + 휘어 내려오는 꼭지 끝 거품기 + 위 조이스틱 레버) */ mesh(CY(.024, .026, .008, 24), M.chrome, 0, .879, zc, g, { cast: false }); mesh(new THREE.LatheGeometry([[0, 0], [.018, 0], [.018, .005], [.0158, .014], [.0152, .15], [.0162, .17], [0, .17]].map(([a, b]) => new THREE.Vector2(a, b)), 24), M.chrome, 0, .875, zc, g); mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(0, 1.022, zc + .01), new V3(0, 1.036, (zc + ze) / 2 + .012), new V3(0, 1.012, ze)), 14, .0105, 12, false), M.chrome, 0, 0, 0, g); mesh(CY(.0118, .0118, .012, 16), M.chrome, 0, 1.005, ze, g); mesh(CY(.009, .009, .002, 16), std(0x3a3d40, .6), 0, .9985, ze, g, { cast: false }); mesh(CY(.012, .013, .02, 16), M.chrome, 0, 1.055, zc, g); { const lv = mesh(RB(.012, .008, .075, .003, 2), M.chrome, 0, 1.071, zc - .03, g); lv.rotation.x = .25; } mesh(new THREE.SphereGeometry(.0062, 12, 8), M.chrome, 0, 1.08, zc - .066, g, { cast: false }); } }
-pbox(.2, 1.61, 1.22, 1.25, 4.8, 4.93, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), fixed);
+meterUV(pbox(.2, 1.61, 1.22, 1.25, 4.8, 4.93, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), fixed), 1.6);
 pbox(.2, 1.61, 1.42, 2.08, 4.79, 4.93, std(0xdedcd7, .5), fixed); pbox(.21, .9, 1.43, 2.07, 4.785, 4.79, M.mirrorBath1, fixed, { cast: false }); pbox(.91, 1.6, 1.43, 2.07, 4.785, 4.79, M.mirrorBath1, fixed, { cast: false });
 await phase('욕실과 발코니를 꾸미는 중', 66);
 // ── 욕실2 (사진): 안쪽 벽에 변기 + 벽걸이 세면기, 돌 선반 니치, 슬라이딩 거울장, 오른쪽 샤워 유리 ──
@@ -2217,7 +2217,7 @@ function toiletBrush(cx, cz) { const t = new THREE.Group(); t.position.set(WX(cx
   mesh(new THREE.LatheGeometry([[0, 0], [.04, 0], [.046, .01], [.05, .12], [.052, .135], [.048, .138], [.045, .128], [0, .125]].map(([a, b]) => new THREE.Vector2(a, b)), 28), std(0xf6f5f1, .25), 0, 0, 0, t);
   mesh(CY(.0065, .0075, .26, 10), std(0xf2f1ec, .35), .004, .25, 0, t, { cast: false }).rotation.z = -.04; mesh(new THREE.SphereGeometry(.013, 14, 10), M.chrome, .0092, .385, 0, t, { cast: false }); }
 toiletBrush(10.57, 2.86); toiletBrush(.62, 4.86); /* 휴지통 앞 */
-pbox(9.5, 10.67, 1.25, 1.28, 2.3, 2.42, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), fixed);   // 돌 선반
+meterUV(pbox(9.5, 10.67, 1.25, 1.28, 2.3, 2.42, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), fixed), 1.6);   // 돌 선반
 pbox(9.55, 10.62, 1.45, 2.1, 2.3, 2.44, std(0xdedcd7, .5), fixed);                               // 거울장 몸체
 pbox(9.56, 10.085, 1.46, 2.09, 2.44, 2.445, M.mirrorBath2, fixed, { cast: false }); pbox(10.095, 10.61, 1.46, 2.09, 2.445, 2.45, M.mirrorBath2, fixed, { cast: false });
 /* 디스펜서는 아래 욕실 소품 블록(pumpBottle) */

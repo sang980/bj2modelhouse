@@ -1443,7 +1443,7 @@ await phase('주방을 꾸미는 중', 50);
 /* ═════════ 모델하우스 사진 기준 연출 ═════════ */
 // 공통 재질
 M.woodPanel = std(0xffffff, .62, 0, { map: toTex(woodCanvas([214, 206, 194], 6)) });
-M.marbleW = std(0xffffff, .2, 0, { map: toTex(marbleCanvas()) });
+M.marbleW = std(0xffffff, .2, 0, { map: toTex(marbleCanvas()) }); function meterUV(o, S) { /* 11-30 루프 마감 검사: 흰 대리석 판(TV장·돌 선반) — 상자 면마다 그림 한 장(0~1)이라 2.65m TV장 윗면·1.4m 선반에서 결이 가로로 10배 넘게 늘어 민 흰 판처럼 보이던 것 → 면마다 미터 단위 상자 투영 UV(그림 한 장 S m, 판끼리 결 이어짐) — 휴대폰 포함 */ const g = o.geometry, p = g.attributes.position, uv = g.attributes.uv, ix = g.index, v = new THREE.Vector3(); if (!uv || g.groups.length !== 6) return o; g.groups.forEach((gr, k) => { const ax = k >> 1; for (let j = gr.start; j < gr.start + gr.count; j++) { const i = ix ? ix.getX(j) : j; v.fromBufferAttribute(p, i).add(o.position); if (ax === 0) uv.setXY(i, v.z / S, v.y / S); else if (ax === 1) uv.setXY(i, v.x / S, v.z / S); else uv.setXY(i, v.x / S, v.y / S); } }); uv.needsUpdate = true; return o; }
 M.curtainGrey = (() => { /* 11-29 루프 소품 퀄리티업: 회색 암막 커튼 천 — 잡티 그림만(공용 rnd 호출 수 그대로) → 리넨 짜임 줄(가로·세로 올) + 군데군데 굵은 올 140(결정적 값) + 같은 그림 요철 */ const c = linenOn(noiseCanvas([255, 255, 255], 22)), x = c.getContext('2d'), S = c.width, hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 140; i++) { x.fillStyle = 'rgba(' + (hh(i, 3) < .5 ? '255,255,255' : '0,0,0') + ',' + (.05 + hh(i, 5) * .06).toFixed(3) + ')'; x.fillRect(hh(i, 7) * S, Math.floor(hh(i, 9) * S), 6 + hh(i, 11) * 30, 1); } return new THREE.MeshStandardMaterial({ color: 0x9a968f, roughness: 1, side: THREE.DoubleSide, map: toTex(c, { rep: [6, 3] }), bumpMap: toTex(c, { srgb: false, rep: [6, 3] }), bumpScale: .4 }); })();
 M.ledWarm = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd9a8, emissiveIntensity: 5 });
 M.panelLED = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf4f7ff, emissiveIntensity: 3 }); M.panelRev = std(0x9fa2a6, .6); /* 11-21: 평판등 패널 둘레 회색 줄눈 */
@@ -2073,7 +2073,7 @@ toiletBrush(5.24, .62); toiletBrush(6.1, 6.25); /* 휴지통 앞 */
 // ── 욕실1(공용): 북쪽 벽에 변기·반다리 세면기, 위에 거울장 + 돌 선반, 동쪽 벽 따라 욕조 ──
 { const g = fixed;
   toilet(4.9, .45, 0, towelMat(0, 'geo')); /* VR: 회색·검정 무늬 수건 */ roundBasin(5.6, .36, 0); // VR: 욕실1은 둥근 반다리 세면기
-  pbox(4.58, 6.08, 1.22, 1.25, .11, .24, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), g);
+  meterUV(pbox(4.58, 6.08, 1.22, 1.25, .11, .24, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), g), 1.6);
   pbox(4.58, 6.08, 1.42, 2.08, .11, .25, std(0xdedcd7, .5), g); pbox(4.59, 5.325, 1.43, 2.07, .25, .255, M.mirrorBath1, g, { cast: false }); pbox(5.335, 6.07, 1.43, 2.07, .25, .255, M.mirrorBath1, g, { cast: false }); // VR: 변기~욕조 앞까지 긴 거울장
   const tub = piece('욕조', 6.4, .87, 0, { movable: false });
   hollowTub(tub, .76, .55, 1.5, .08, .4, 0, 0, 0, M.white, 0, null, 4.5, -1, .015, 4, .5); /* 욕조: 둥근 모서리 + 바닥에서 벽으로 완만하게 휘는 유선형 */ // 테두리 8cm + 안쪽 깊이 40cm(위가 막히지 않게)
