@@ -1362,7 +1362,7 @@ await phase('주방을 꾸미는 중', 50);
 // 공통 재질
 M.woodPanel = std(0xffffff, .62, 0, { map: toTex(woodCanvas([214, 206, 194], 6)) });
 M.marbleW = std(0xffffff, .2, 0, { map: toTex(marbleCanvas()) });
-M.curtainGrey = new THREE.MeshStandardMaterial({ color: 0x9a968f, roughness: 1, side: THREE.DoubleSide, map: toTex(noiseCanvas([255, 255, 255], 22), { rep: [6, 3] }) });
+M.curtainGrey = (() => { /* 11-29 루프 소품 퀄리티업: 회색 암막 커튼 천 — 잡티 그림만(공용 rnd 호출 수 그대로) → 리넨 짜임 줄(가로·세로 올) + 군데군데 굵은 올 140(결정적 값) + 같은 그림 요철 */ const c = linenOn(noiseCanvas([255, 255, 255], 22)), x = c.getContext('2d'), S = c.width, hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 140; i++) { x.fillStyle = 'rgba(' + (hh(i, 3) < .5 ? '255,255,255' : '0,0,0') + ',' + (.05 + hh(i, 5) * .06).toFixed(3) + ')'; x.fillRect(hh(i, 7) * S, Math.floor(hh(i, 9) * S), 6 + hh(i, 11) * 30, 1); } return new THREE.MeshStandardMaterial({ color: 0x9a968f, roughness: 1, side: THREE.DoubleSide, map: toTex(c, { rep: [6, 3] }), bumpMap: toTex(c, { srgb: false, rep: [6, 3] }), bumpScale: .4 }); })();
 M.ledWarm = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd9a8, emissiveIntensity: 5 });
 M.panelLED = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf4f7ff, emissiveIntensity: 3 }); M.panelRev = std(0x9fa2a6, .6); /* 11-21: 평판등 패널 둘레 회색 줄눈 */
 M.whiteGloss = std(0xf6f5f2, .3);
