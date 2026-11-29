@@ -2745,8 +2745,10 @@ await yieldUI(); // 가구 단계도 나눠서(로딩 화면 멈춤 방지)
   mesh(BX(.21, .165, .014), std(0x1b1c1e, .4), 0, .0825, 0, pf); mesh(BX(.19, .145, .002), std(0xf6f5f2, .8), 0, .0825, .0075, pf, { cast: false }); mesh(BX(.15, .11, .002), std(0xffffff, .9, 0, { map: bw }), 0, .0825, .0085, pf, { cast: false });
 }
 // VR: 거실 흰 샤기 러그(긴 털) — 짧은 털 결을 수천 개 그린 무늬 + 같은 무늬로 강한 요철, 두께 3cm
-M.shag = (() => { const c = mkCanvas(256, 256), x = c.getContext('2d'); x.fillStyle = '#e6e5e1'; x.fillRect(0, 0, 256, 256); x.lineCap = 'round';
+M.shag = (() => { const SG = LOWMEM ? 2 : 4, c = mkCanvas(256 * SG, 256 * SG), x = c.getContext('2d'); x.scale(SG, SG); x.fillStyle = '#e6e5e1'; x.fillRect(0, 0, 256, 256); x.lineCap = 'round'; /* 11-29 루프 소품 퀄리티업: 56T 거실 흰 샤기 러그 — 256 → 1024(폰 512): 같은 굵은 털 결(공용 rnd 순서 그대로) 위에 가는 곱슬 잔털 1만6천(밝고 어두운 올, 끝이 휘는 곡선) + 털끝 빛 점 6천(결정적 hh) — 같은 그림 요철 */
   for (let i = 0; i < 2400; i++) { const px = rnd() * 256, py = rnd() * 256, a = rnd() * 6.28, l = 5 + rnd() * 10, v = 178 + rnd() * 77 | 0; x.strokeStyle = `rgb(${v},${v},${Math.max(0, v - 4)})`; x.lineWidth = 1.4 + rnd() * 1.8; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a + 1) * l * .6, py + Math.sin(a + 1) * l * .6, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
+  { const sq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 16000; i++) { const px = sq(i, 1) * 256, py = sq(i, 2) * 256, a = sq(i, 3) * 6.28, l = 2.5 + sq(i, 4) * 5, v = 165 + sq(i, 5) * 90 | 0, bend = (sq(i, 6) - .5) * 2.2; x.strokeStyle = `rgba(${v},${v},${Math.max(0, v - 4)},.85)`; x.lineWidth = .35 + sq(i, 7) * .5; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a + bend) * l * .6, py + Math.sin(a + bend) * l * .6, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
+    for (let i = 0; i < 6000; i++) { x.fillStyle = `rgba(255,255,253,${(.35 + sq(i, 9) * .5).toFixed(3)})`; x.beginPath(); x.arc(sq(i, 10) * 256, sq(i, 11) * 256, .3 + sq(i, 12) * .45, 0, 7); x.fill(); } }
   return std(0xffffff, 1, 0, { map: toTex(c, { rep: [3, 4] }), bumpMap: toTex(c, { srgb: false, rep: [3, 4] }), bumpScale: 5 }); })();
 rug(6.85, 6.8, 0, M.shag, 1.7, 0xe4e3df); /* 11-22: 재질·높이를 인자로(털 테두리는 따로 색) */
 // (56T: 커피테이블은 아래 흰 타원형)
