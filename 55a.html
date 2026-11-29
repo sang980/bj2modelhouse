@@ -3589,7 +3589,7 @@ function pantryGoods(g, lv, y) {
   [.08, .46, .84, 1.22, 1.6, 1.98].forEach((y, lv) => {
     cab(g, 3.98, 4.6, y, y + .022, 2.41, 2.75, shelfMat);
     cab(g, 4.6, PAN.x1, y, y + .022, 2.41, 3.62, shelfMat);
-    const c = mesh(new THREE.CylinderGeometry(.24, .24, .022, 24, 1, false, Math.PI * 1.5, Math.PI / 2), shelfMat, WX(4.6), y + .011, WZ(2.75), g); c.castShadow = true;
+    const c = mesh(new THREE.CylinderGeometry(.24, .24, .022, LOWMEM ? 24 : 96, 1, false, Math.PI * 1.5, Math.PI / 2), shelfMat, WX(4.6), y + .011, WZ(2.75), g); c.castShadow = true; /* 11-30 루프: 팬트리 모서리 1/4 원 선반 — 둘레 6칸이라 모난 곡선 → 데스크톱 24칸 매끈한 곡선 */
     // 물품(겹치지 않게)
     const top = y + .025;
     pantryGoods(g, lv, top); /* VR: 칸마다 실제 물건 */
