@@ -1998,11 +1998,13 @@ function towelMat(col, kind = '') { const key = col + kind; if (_twC[key]) retur
   return (_twC[key] = std(kind ? 0xffffff : col, 1, 0, { map: toTex(c, { rep: [2, 2] }) })); }
 let _leafTw = null; function leafTowelMat() { if (_leafTw) return _leafTw; /* VR 55C: 연두 바탕에 밝은 잎 무늬 수건(무늬 난수는 따로 — 다른 소품 배치에 영향 없게) */
   let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const c = mkCanvas(128, 128), x = c.getContext('2d'); x.fillStyle = '#93bf3e'; x.fillRect(0, 0, 128, 128);
+  const LS = LOWMEM ? 2 : 4, c = mkCanvas(128 * LS, 128 * LS), x = c.getContext('2d'), lq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; x.scale(LS, LS); x.fillStyle = '#93bf3e'; x.fillRect(0, 0, 128, 128); /* 11-29 루프 소품 퀄리티업: 55C 연두 잎무늬 수건 — 128 → 512(폰 256): 같은 잎(가장자리 옅게·잎맥 곁가지 6쌍) + 수건 고리 짜임(작은 고리 9천, 짙고 밝은 올) + 같은 그림 요철(결정적 값) */
   for (let i = 0; i < 16; i++) { const cx = (i % 4) * 32 + (Math.floor(i / 4) % 2) * 16 + 8, cy = Math.floor(i / 4) * 32 + 16, a = .4 + (i * 1.3) % 2.4; x.save(); x.translate(cx, cy); x.rotate(a);
-    x.fillStyle = 'rgba(216,236,156,.9)'; x.beginPath(); x.ellipse(0, 0, 11, 4.5, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(118,158,48,.85)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-10, 0); x.lineTo(10, 0); x.stroke(); x.restore(); }
+    x.fillStyle = 'rgba(216,236,156,.9)'; x.beginPath(); x.ellipse(0, 0, 11, 4.5, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(150,190,80,.25)'; x.beginPath(); x.ellipse(0, 0, 11, 4.5, 0, 0, 7); x.ellipse(0, 0, 9.8, 3.4, 0, 0, 7); x.fill('evenodd'); x.strokeStyle = 'rgba(118,158,48,.85)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-10, 0); x.lineTo(10, 0); x.stroke();
+    x.lineWidth = .4; x.strokeStyle = 'rgba(118,158,48,.55)'; x.beginPath(); for (let k = -3; k <= 2; k++) { const px = k * 2.8 + 1; x.moveTo(px, 0); x.lineTo(px + 2.4, -3.3); x.moveTo(px, 0); x.lineTo(px + 2.4, 3.3); } x.stroke(); x.restore(); }
   for (let i = 0; i < 700; i++) { x.fillStyle = `rgba(0,0,0,${.03 + r() * .06})`; x.fillRect(r() * 128, r() * 128, 1, 2); }
-  return (_leafTw = std(0xffffff, 1, 0, { map: toTex(c) })); }
+  x.lineWidth = .22; for (let i = 0; i < 9000; i++) { const px = lq(i, 1) * 128, py = lq(i, 2) * 128, rr = .3 + lq(i, 3) * .35; x.strokeStyle = lq(i, 4) < .5 ? 'rgba(40,60,10,.28)' : 'rgba(255,255,230,.32)'; x.beginPath(); x.arc(px, py, rr, Math.PI * .15, Math.PI * 1.85); x.stroke(); }
+  return (_leafTw = std(0xffffff, 1, 0, { map: toTex(c), bumpMap: toTex(c, { srgb: false }), bumpScale: .7 })); }
 function cookPot(g, x, z, y) { /* VR: 쿡탑 위 스테인리스 냄비(뚜껑·검정 꼭지·양옆 손잡이) */
   const st = std(0xcfd2d4, .22, .9), L = pts => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 36), p = new THREE.Group(); p.position.set(WX(x), y, WZ(z)); p.scale.setScalar(1.25); /* VR 55C: 지름 약 23cm 큰 냄비 */ g.add(p);
   mesh(L([[0, 0], [.084, 0], [.092, .008], [.092, .1], [.096, .105], [.088, .105], [0, .105]]), st, 0, 0, 0, p);
