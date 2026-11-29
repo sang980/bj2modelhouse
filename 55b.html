@@ -1280,9 +1280,12 @@ floorRect(4.56, 6.81, .11, 1.65, OV, M.bathFloor, 1.2);          // 욕실1
 floorRect(5.9, 7.54, 4.7, 6.91, OV, M.bathFloor, 1.2);         // 욕실2
 floorRect(5.85, 6.9, 1.77, 2.97, OV, M.stone, 1.2);              // 현관창고
 /* VR 55B: 현관 바닥 흰 테라조(작은 회색·검정·베이지 알갱이) 타일 + 바깥 끝 검정 문턱 띠 */
-{ const c = mkCanvas(256, 256), x = c.getContext('2d'); x.fillStyle = '#ecebe7'; x.fillRect(0, 0, 256, 256); const cl = ['#9a9893', '#56544f', '#c9bfae', '#2c2b29', '#b4b1aa'];
+{ const TZ = LOWMEM ? 2 : 4, c = mkCanvas(256 * TZ, 256 * TZ), x = c.getContext('2d'), tq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; x.scale(TZ, TZ); x.fillStyle = '#ecebe7'; x.fillRect(0, 0, 256, 256); const cl = ['#9a9893', '#56544f', '#c9bfae', '#2c2b29', '#b4b1aa']; /* 11-29 루프 마감 퀄리티업: 55B 현관 흰 테라조 — 256 → 1024(폰 512): 같은 알갱이(공용 rnd 순서 그대로)를 선명하게 + 잔 석재 가루 1만6천, 각진 큰 돌 조각 60(회색·검정·베이지, 조각마다 밝은 면), 은은한 연마 광택 얼룩, 줄눈 양옆 모서리 빛·그늘(결정적 값) */
+  { const gl = x.createRadialGradient(80, 70, 10, 80, 70, 170); gl.addColorStop(0, 'rgba(255,255,255,.12)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gl; x.fillRect(0, 0, 256, 256); }
   for (let i = 0; i < 4200; i++) { x.fillStyle = cl[(rnd() * cl.length) | 0]; x.globalAlpha = .3 + rnd() * .4; const r = .35 + rnd() * .8; x.beginPath(); x.ellipse(rnd() * 256, rnd() * 256, r, r * (.6 + rnd() * .4), rnd() * 3, 0, 7); x.fill(); } x.globalAlpha = 1;
-  x.fillStyle = 'rgba(120,118,112,.5)'; x.fillRect(0, 127, 256, 2); x.fillRect(127, 0, 2, 256);
+  for (let i = 0; i < 16000; i++) { const v = tq(i, 1); x.fillStyle = v < .45 ? 'rgba(90,88,82,' + (.12 + v * .4).toFixed(3) + ')' : v < .8 ? 'rgba(200,190,175,' + (.15 + (v - .45) * .5).toFixed(3) + ')' : 'rgba(255,255,255,.5)'; const r0 = .12 + tq(i, 2) * .22; x.fillRect(tq(i, 3) * 256, tq(i, 4) * 256, r0, r0); }
+  for (let i = 0; i < 60; i++) { const px = tq(i, 11) * 256, py = tq(i, 12) * 256, R0 = 1.1 + tq(i, 13) * 1.6, n = 5 + (tq(i, 14) * 3 | 0), a0 = tq(i, 15) * 6.28; x.fillStyle = cl[(tq(i, 16) * cl.length) | 0]; x.beginPath(); for (let k = 0; k < n; k++) { const a = a0 + k / n * 6.28, rr = R0 * (.65 + tq(i * 7 + k, 17) * .45); k ? x.lineTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr) : x.moveTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr); } x.closePath(); x.fill(); x.fillStyle = 'rgba(255,255,255,.22)'; x.beginPath(); x.arc(px - R0 * .25, py - R0 * .25, R0 * .35, 0, 7); x.fill(); }
+  x.fillStyle = 'rgba(120,118,112,.5)'; x.fillRect(0, 127, 256, 2); x.fillRect(127, 0, 2, 256); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(0, 129, 256, .5); x.fillRect(129, 0, .5, 256); x.fillStyle = 'rgba(60,58,54,.2)'; x.fillRect(0, 126.5, 256, .5); x.fillRect(126.5, 0, .5, 256);
   floorRect(5.73, 6.9, 3.08, 4.3, OV, std(0xffffff, .4, 0, { map: toTex(c) }), 1.2);
   pbox(5.73, 5.77, OV, OV + .006, 3.22, 4.3, std(0x18191b, .45), fixed, { cast: false }); }
 floorRect(.11, 1.87, 7.54, 9.63, OV, M.balc, 1.2);               // 다용도실
