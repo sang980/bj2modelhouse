@@ -2688,8 +2688,9 @@ function diningChair(parent, cx, cz, rot) { /* VR(56T): 밝은 원목 프레임 
   for (const [lx, lz] of [[-.19, .18], [.19, .18]]) { mesh(G.fl, w, lx, .225, lz, c); mesh(G.gl, G.fm, lx, .0025, lz, c, { cast: false }); } /* 앞다리 */
   for (const lx of [-.19, .19]) { const p = mesh(G.bl, w, lx, .445, -.19, c); p.rotation.x = -.05; mesh(G.gl, G.fm, lx, .0025, -.168, c, { cast: false }); mesh(G.st, w, lx, .15, .0, c); } mesh(G.sb, w, 0, .15, -.175, c); /* 뒷다리 = 등받이 기둥, 옆·뒤 가로대 */
   for (const lz of [-.19, .18]) mesh(G.sx, w, 0, .42, lz, c); for (const lx of [-.19, .19]) mesh(G.sz, w, lx, .42, 0, c); /* 좌석 틀 */
-  rrPipe(mesh(RB(.43, .07, .43, .025, 3), cu, 0, .47, .0, c), .422, .422, .028, 'xz', .029, cu); /* 좌석 쿠션 + 윗모서리 웰트 */
-  const b = mesh(RB(.36, .26, .045, .02, 3), cu, 0, .72, -.205, c); b.rotation.x = -.05; rrPipe(b, .352, .252, .022, 'xy', .0165, cu); /* 넓은 등받이 쿠션 + 앞모서리 웰트 */
+  const cushB = (g, ax, amp, hw, hh) => { if (LOWMEM) return g; const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), u = X / hw, v = (ax === 'y' ? Z : Y) / hh, f = Math.max(0, 1 - u * u) * Math.max(0, 1 - v * v); if (ax === 'y' && Y > .015) p.setY(i, Y + amp * f); else if (ax === 'z' && Z > .01) p.setZ(i, Z + amp * f); } g.computeVertexNormals(); return g; }; /* 11-30 루프 소품 퀄리티업(데스크톱): 식탁 의자 쿠션 — 납작한 둥근 상자 → 좌석 윗면 가운데 1.4cm·등받이 앞면 가운데 0.9cm 부푼 속 채운 쿠션(가장자리 웰트 선은 그대로, 면 나눔 6) */
+  rrPipe(mesh(cushB(RB(.43, .07, .43, .025, LOWMEM ? 3 : 6), 'y', .014, .215, .215), cu, 0, .47, .0, c), .422, .422, .028, 'xz', .029, cu); /* 좌석 쿠션 + 윗모서리 웰트 */
+  const b = mesh(cushB(RB(.36, .26, .045, .02, LOWMEM ? 3 : 6), 'z', .009, .18, .13), cu, 0, .72, -.205, c); b.rotation.x = -.05; rrPipe(b, .352, .252, .022, 'xy', .0165, cu); /* 넓은 등받이 쿠션 + 앞모서리 웰트 */
   const t = mesh(G.top, w, 0, .87, -.215, c); t.rotation.x = -.05; /* 위 가로대 */
   return c;
 }
