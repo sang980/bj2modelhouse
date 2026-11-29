@@ -635,7 +635,7 @@ function buildDeer() {
   deerTick(0); }
 function buildRoads() {
   const env = GEO.env; if (!env || !env.roads) return;
-  const mkTex = (w, h, draw) => { const c = cnv(w, h), g = c.getContext('2d'); draw(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; return t; };
+  const mkTex = (w, h, draw) => { const RS = LOW ? 1 : 2, c = cnv(w * RS, h * RS), g = c.getContext('2d'); g.scale(RS, RS); draw(g, w, h); /* 11-30 루프 퀄리티업(데스크톱): 도로 띠 그림(차선·중앙선·빗금·붉은 포장) 2배 캔버스 — 같은 그림 명령(난수 순서 그대로), 차선 가장자리 선명 */ const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; return t; };
   const asphalt = (g, w, h, c0) => { g.fillStyle = c0; g.fillRect(0, 0, w, h); for (let k = 0; k < 2500; k++) { const v = (rand() - .5) * .1; g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(0,0,0,${-v})`; g.fillRect(rand() * w, rand() * h, 1.5, 1.5); } };
   const TX = {
     big: mkTex(256, 512, (g, w, h) => { asphalt(g, w, h, '#4b4e53'); g.fillStyle = '#e8804a'; g.fillRect(w / 2 - 14, 0, 3, h); g.fillRect(w / 2 + 11, 0, 3, h); g.save(); g.beginPath(); g.rect(w / 2 - 11, 0, 22, h); g.clip(); g.lineWidth = 3; g.strokeStyle = '#e8804a'; for (let y = -30; y < h + 30; y += 14) { g.beginPath(); g.moveTo(w / 2 - 11, y); g.lineTo(w / 2 + 11, y + 16); g.stroke(); } g.restore(); /* 모형 VE02·VE06: 주황 빗금 중앙분리 구역 */ g.fillStyle = '#e8804a'; g.fillStyle = '#e8e8e2'; for (const x of [w * .25, w * .75]) for (let y = 0; y < h; y += 128) g.fillRect(x - 2, y, 4, 70); g.fillRect(4, 0, 3, h); g.fillRect(w - 7, 0, 3, h); }),
