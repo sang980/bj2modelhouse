@@ -873,6 +873,7 @@ function buildRoads() {
             for (let t = (5.6 - acc % 5.6) % 5.6 + 2.8; t < L - 2.8; t += 5.6) { const x = a2[0] + ux * t + nx * side * o, z = a2[1] + uz * t + nz * side * o, h = hash2(Math.round(x * 3) + 911, Math.round(z * 3) + 37), ds = polyDist(SITE, x, z);
               if (h < (sv ? .45 : .4) || ds < 30 || ds > 650 || x > 420 || z < -100 || inTunnel(x, z) || SCHOOL_PADS.some(sp => polyDist(sp.p, x, z) < 4) || APT.some(P => polyDist(P, x, z) < 0) || polyDist(GLOT_P, x, z) < 5 || (x > 195 && x < 370 && z > 360 && z < 640)) continue;
               if (nearOther(ri, x - ux * 2.6, z - uz * 2.6, 1.8) || nearOther(ri, x + ux * 2.6, z + uz * 2.6, 1.8) || PKP.some(P => polyDist(P, x, z) < 1)) continue;
+              if ([[-58.5, 250.2], [-85.5, 202.7], [-79.6, 218.4], [-77.6, 223.6], [-73.7, 234.1], [-113, 162.8], [-109, 173.2], [-179, 34.1], [-173.6, 198.2], [-157.8, 192.5], [-184.2, 185.3], [-163.2, 177.6], [144.9, 261]].some(([qx, qz]) => Math.hypot(x - qx, z - qz) < .6)) continue; /* 11-30 루프 높이 지도 검사: 나중에 합성한 상가·빌라 동(점유 격자에 없음) 안에 들어가 있던 골목 주차 차 13 */
               AC.push([x, heightAt(x, z), z, Math.atan2(ux, uz) + (h > .93 ? Math.PI : 0), h]); }
             acc += L; } });
         if (AC.length) { /* 11-28 루프 퀄리티업: 골목 주차 차 — 상자 차체·상자 유리·바퀴 덩어리 → 모서리 둥근 차체(밀어낸 옆모습 + 모깎기) + 앞유리·뒷유리가 기운 유리 실내 + 바퀴 4(타이어 + 은색 휠캡) + 앞 흰 등·뒤 빨간 등 + 앞뒤 흰 번호판 + 사이드미러 2 */
