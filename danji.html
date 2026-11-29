@@ -2685,7 +2685,7 @@ function buildEntrance() {
     for (const [cx, cz, L, W2, nt] of [[-92.29, 36.14, 8, 2.2, 2], [-85.59, 29.44, 15, 2.6, 4]]) { const u = [.844, -.537], f2 = [.537, .844], P = [[cx - u[0] * L / 2 - f2[0] * W2 / 2, cz - u[1] * L / 2 - f2[1] * W2 / 2], [cx + u[0] * L / 2 - f2[0] * W2 / 2, cz + u[1] * L / 2 - f2[1] * W2 / 2], [cx + u[0] * L / 2 + f2[0] * W2 / 2, cz + u[1] * L / 2 + f2[1] * W2 / 2], [cx - u[0] * L / 2 + f2[0] * W2 / 2, cz - u[1] * L / 2 + f2[1] * W2 / 2]];
       const cur = new GB(); obox(cx, cz, u[0], u[1], L, W2, Yp, Yp + .45, { front: { gb: cur }, back: { gb: cur }, left: { gb: cur }, right: { gb: cur } }); scene.add(new THREE.Mesh(cur.build(), new THREE.MeshLambertMaterial({ color: '#cfccc4' }))); flatP(P, green, Yp + .46, 6);
       for (let k = 0; k < nt * 4; k++) { const t = (k + .5) / (nt * 4) - .5, o = ((k * 37) % 7 / 7 - .5) * (W2 - .7); extraTrees.push([cx + u[0] * L * t + f2[0] * o, Yp + .46, cz + u[1] * L * t + f2[1] * o, k % 3 === 0 ? 1.3 + rand() * .3 : .6 + rand() * .35, k % 3 === 0 ? 3 : (k % 5 === 1 ? 2 : 0)]); } } /* 11-16 360 사진 WG9: 화단은 관목·작은 나무가 빽빽 */
-    for (const [x, z] of [[-82, 65], [-77, 67.5], [-79.5, 70], [-70, 46], [-66, 51]]) extraTrees.push([x, Yp + .05, z, 1.3 + rand() * .4, 3]); }
+    for (const [x, z, sk] of [[-82, 65, 1], [-77, 67.5, 1], [-79.5, 70, 1], [-70, 46], [-66, 51]]) { const sc = 1.3 + rand() * .4; if (!sk) extraTrees.push([x, Yp + .05, z, sc, 3]); } } /* 11-30 루프: 앞 3그루는 나중에 그린 진입 도로(회전교차로 남쪽) 아스팔트 차선 위에 서 있던 것 — 빼되 rand 소비는 그대로 */
 }
 
 /* 모형처럼 시설 이름 사인(짙은 회색 판 + 흰 글씨, 가는 기둥) — 모형 VE10·VE13·VE32·사진 1 */
