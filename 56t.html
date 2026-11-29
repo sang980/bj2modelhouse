@@ -1431,7 +1431,7 @@ function lpRoom(x, z) { const px = x + OX, pz = z + OZ; for (let i = 0; i < room
 function lpPick(pool, fixtures, pos, isRect) {
   const camRoom = lpRoom(pos.x, pos.z), cand = [];
   for (const f of fixtures) {
-    if (!(f.intensity > 0) || !visibleDeep(f)) continue;
+    if (!(f.intensity > 0) || !visibleDeep(f) || lightRoomOff(f)) continue; /* 스위치로 끈 방 조명은 빼기 */
     f.getWorldPosition(_lpV);
     let s = f.intensity * (isRect ? Math.min(4, f.width * f.height) + .15 : 1) / (1 + _lpV.distanceToSquared(pos));
     if (lpRoom(_lpV.x, _lpV.z) !== camRoom) s *= .3;
@@ -1942,14 +1942,79 @@ function basin(x, z, rot) { // 반다리형 세면기(사진)
       mesh(RB(.09, .012, .012, .004, 2), chr, tx, 1.07, fz + .006, tg, { cast: false }); } } /* 토스터 투입구·레버·다이얼 */
   // 냉장고(화이트 글라스 4도어) + 위 브리지장
   const fW = glassDoorMat(0xf1f0ec), fGap = std(0x9a9893, .7), r0 = 2.57, r1 = 3.45;
-  kb(5.25, xf - .02, 0, 1.85, r0, r1, std(0xe4e2dd, .5));
-  for (const [y0, y1] of [[1.0, 1.85], [.05, .98]]) for (const [z0, z1] of [[r0 + .01, (r0 + r1) / 2 - .01], [(r0 + r1) / 2 + .01, r1 - .01]]) kb(xf - .02, xf, y0, y1, z0, z1, y0 > .5 ? fW : glassDoorMat(0xdfd3c2)); // VR: 위 흰색 · 아래 베이지
+function fridgeOpen(o) { /* 11-29 사용자: 냉장고 문 열기 — 통짜 상자 + 문 판 → 속이 빈 냉장고(흰 내벽·칸막이·유리 선반·투명 서랍·천장 조명·내용물) + 경첩으로 열리는 문(안쪽 판·도어 포켓·병, 손잡이도 문과 함께). 문 클릭/E로 열고 닫음. 닫혀 있으면 속은 숨겨 그리기 부담 없음 */
+  const { ax, f, s, b, u0, u1, rows, cols, mat, par, handle } = o, D = Math.abs(f - b), um = (u0 + u1) / 2, sgnU = ax === 'x' ? s : -s, lz = u => sgnU * (u - um);
+  const F = new THREE.Group(); F.position.set(ax === 'x' ? WX(f) : WX(um), 0, ax === 'x' ? WZ(um) : WZ(f)); F.rotation.y = ax === 'x' ? (s > 0 ? 0 : Math.PI) : (s > 0 ? -Math.PI / 2 : Math.PI / 2); par.add(F);
+  const IN = new THREE.Group(); F.add(IN); IN.visible = false; const yTop = Math.max(...rows.map(r => r[1])), zA = Math.min(lz(u0), lz(u1)), zB = Math.max(lz(u0), lz(u1)), x0 = -D, x1 = -.02;
+  const liner = std(0xf6f7f5, .35, 0, { emissive: 0x2c2e30, emissiveIntensity: .8 }), shell = std(0xe4e2dd, .5), glassS = std(0xdfe8ec, .08, 0, { transparent: true, opacity: .32, depthWrite: false }), bin = std(0xf2f5f6, .25, 0, { transparent: true, opacity: .55 }), lightM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf4f8ff, emissiveIntensity: 1.4 });
+  const B = (a0, a1, b0, b1, c0, c1, m, p = IN, op) => mesh(BX(a1 - a0, b1 - b0, c1 - c0), m, (a0 + a1) / 2, (b0 + b1) / 2, (c0 + c1) / 2, p, op);
+  const CAP = B(-.028, -.022, 0, yTop, zA, zB, shell, F); /* 문 뒤 줄눈 판과 겹치지 않게 2mm 뒤 */
+  B(x0, x1, 0, .05, zA, zB, shell); B(x0, x1, yTop - .03, yTop, zA, zB, shell); B(x0, x0 + .03, 0, yTop, zA, zB, liner); B(x0, x1, 0, yTop, zA, zA + .025, liner); B(x0, x1, 0, yTop, zB - .025, zB, liner);
+  const cs = cols.map(c => [Math.min(lz(c[0]), lz(c[1])), Math.max(lz(c[0]), lz(c[1]))]).sort((p, q) => p[0] - q[0]), rs = [...rows].sort((p, q) => p[0] - q[0]);
+  for (let i = 1; i < cs.length; i++) B(x0 + .03, -.024, .05, yTop - .03, cs[i - 1][1] - .015, cs[i][0] + .015, liner);
+  for (let i = 1; i < rs.length; i++) B(x0 + .03, -.024, rs[i - 1][1] - .02, rs[i][0] + .02, zA + .025, zB - .025, liner);
+  let sd = (o.seed || 1) * 977 + 13; const rr = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, PAL = [0xf1ede4, 0xe6dfcf, 0xb5543f, 0x6b4a2e, 0x5f7a3c, 0xd2a548, 0x9fb3c2, 0x3a3836, 0xe9e4d8]; /* 우유·두부 흰색, 김치통 붉은빛, 간장·된장 갈색, 채소 초록, 반찬통 회청색 */
+  /* 한국 가정 냉장고(자료: 칸별 보관 — 위·가운데 반찬통, 맨 아래 김치통, 문칸 소스·병, 채소칸 채소): 잠금 날개 4개 달린 밀폐 반찬통(뚜껑 파랑·초록·흰·빨강·노랑), 반투명 코랄·초록 김치통, 고추장·된장 통, 두부, 우유 곽, 요구르트, 계란 트레이, 소주·맥주캔·생수, 케첩·마요네즈·간장·참기름, 대파·사과·양배추·무, 냉동칸 지퍼백·만두 상자·아이스크림(결정적 난수) */
+  const MC = new Map(), NC = { cast: false }, S = (col, r = .5, op = 1) => { const kk = col + '|' + r + '|' + op; if (!MC.has(kk)) MC.set(kk, std(col, r, 0, op < 1 ? { transparent: true, opacity: op, depthWrite: false } : {})); return MC.get(kk); };
+  const box = (p, x, y, z, d, h, w, m) => mesh(BX(d, h, w), m, x, y + h / 2, z, p, NC), cyl = (p, x, y, z, r0, r1, h, m, seg = 16) => mesh(CY(r0, r1, h, seg), m, x, y + h / 2, z, p, NC);
+  const FOOD = [0xb4432b, 0xc8643c, 0x4f6b2a, 0xe3d79a, 0x9a7b4a, 0x5e3a22, 0xe9c45c, 0x2e2620, 0x7d9a4a], LID = [0x2f6db5, 0x4aa36b, 0xe8e8e8, 0xd9534f, 0xf0b429, 0x2f6db5];
+  const ban = (p, x, y, z, d, w, h) => { const lid = LID[(rr() * LID.length) | 0]; box(p, x, y, z, d, h, w, S(0xeef4f6, .1, .35)); box(p, x, y + .003, z, d - .008, h * (.45 + rr() * .3), w - .008, S(FOOD[(rr() * FOOD.length) | 0], .75)); box(p, x, y + h, z, d + .006, .012, w + .006, S(lid, .4)); for (const [ox, oz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) box(p, x + ox * (d / 2 + .005), y + h - .014, z + oz * (w / 2 + .005), ox ? .004 : .03, .026, oz ? .004 : .03, S(lid, .4)); return h + .012; };
+  const stack = (p, x, y, z, d, w, n, hmax) => { let yy = y; for (let i = 0; i < n; i++) { const h = .045 + rr() * .035; if (yy + h + .02 > y + hmax) break; yy += ban(p, x, yy, z, d, w, h) + .002; } };
+  const tong = (p, x, y, z, d, w, h, body) => { box(p, x, y, z, d, h, w, S(body, .2, .6)); box(p, x, y + .004, z, d - .012, h * .78, w - .012, S(0xa8321f, .8)); box(p, x, y + h, z, d + .008, .016, w + .008, S(0xf2f0ea, .4)); box(p, x, y + h + .016, z, .022, .012, w * .55, S(0xd8d4ca, .4)); };
+  const tub = (p, x, y, z, r, h, col, lid) => { cyl(p, x, y, z, r, r * .92, h, S(col, .45)); cyl(p, x, y + h, z, r * 1.03, r * 1.03, .014, S(lid, .4)); cyl(p, x, y + h * .35, z, r * 1.006, r * .975, h * .3, S(0xf4efe2, .6)); };
+  const bottle = (p, x, y, z, r, h, col, cap, op = .8) => { cyl(p, x, y, z, r, r, h * .72, S(col, .15, op)); cyl(p, x, y + h * .72, z, r * .42, r, h * .16, S(col, .15, op)); cyl(p, x, y + h * .88, z, r * .44, r * .44, h * .1, S(cap, .4)); cyl(p, x, y + h * .25, z, r * 1.012, r * 1.012, h * .26, S(0xf2efe6, .6)); };
+  const carton = (p, x, y, z) => { box(p, x, y, z, .07, .18, .07, S(0xf7f7f4, .6)); box(p, x, y + .02, z, .072, .05, .072, S(0x2f6db5, .5)); const t = mesh(new THREE.ConeGeometry(.05, .05, 4), S(0xf7f7f4, .6), x, y + .205, z, p, NC); t.rotation.y = Math.PI / 4; box(p, x, y + .23, z, .07, .02, .004, S(0xf7f7f4, .6)); };
+  const yak = (p, x, y, z) => { cyl(p, x, y, z, .016, .018, .055, S(0xf3f1ea, .4)); cyl(p, x, y + .055, z, .011, .016, .012, S(0xf3f1ea, .4)); cyl(p, x, y + .067, z, .012, .012, .003, S(0xd8322a, .3)); };
+  const eggs = (p, x, y, z, n) => { box(p, x, y, z, .075, .02, n * .048 + .012, S(0xf4f4f2, .5)); for (let i = 0; i < n; i++) for (const ox of [-.018, .018]) { const e = mesh(new THREE.SphereGeometry(.02, 12, 10), S(rr() < .5 ? 0xe6d7bd : 0xf1ebe1, .55), x + ox, y + .036, z - n * .024 + .024 + i * .048, p, NC); e.scale.set(1, 1.28, 1); } };
+  const veg = (p, x, y, z, kind) => { if (kind === 0) for (let i = 0; i < 4; i++) { const m = mesh(CY(.011, .011, .3, 10), S(i % 2 ? 0x4f7a2c : 0x5f8c34, .6), x - .04 + i * .022, y + .012, z - .05, p, NC); m.rotation.x = Math.PI / 2; const w = mesh(CY(.012, .012, .1, 10), S(0xeef0e4, .6), x - .04 + i * .022, y + .012, z + .15, p, NC); w.rotation.x = Math.PI / 2; }
+    else if (kind === 1) for (let i = 0; i < 3; i++) mesh(new THREE.SphereGeometry(.038, 16, 12), S(i === 1 ? 0xc9a23a : 0xb5302a, .45), x - .05 + i * .05, y + .038, z + (i - 1) * .06, p, NC);
+    else if (kind === 2) { const c = mesh(new THREE.SphereGeometry(.08, 18, 14), S(0xc9dca0, .7), x, y + .068, z, p, NC); c.scale.set(1, .85, 1); } else { const r = mesh(CY(.036, .03, .2, 14), S(0xf2f1e8, .6), x, y + .036, z, p, NC); r.rotation.x = Math.PI / 2; mesh(new THREE.ConeGeometry(.03, .08, 8), S(0x5f8c34, .6), x, y + .036, z + .13, p, NC).rotation.x = Math.PI / 2; } };
+  const bag = (p, x, y, z, d, w, col) => { box(p, x, y, z, d, .035, w, S(0xf6f8fa, .2, .55)); box(p, x, y + .005, z, d - .02, .024, w - .02, S(col, .7)); box(p, x, y + .035, z - w / 2 + .012, d, .006, .012, S(0x3a6fd0, .4)); };
+  const fill = (kind, lv, xa, xb, za, zb, ry1) => { const LH = i => (i + 1 < lv.length ? lv[i + 1] : ry1 - .05) - lv[i] - .012, zm = (za + zb) / 2, W2 = zb - za, xf = xb - .02;
+    if (kind === 'fr0') { tong(IN, xa + .13, lv[0], za + .12, .22, .2, Math.min(.2, LH(0) - .04), 0xe86f5a); tub(IN, xf - .06, lv[0], zb - .07, .052, Math.min(.1, LH(0) - .03), 0xb8312a, 0xb8312a); tub(IN, xf - .17, lv[0], zb - .07, .05, Math.min(.09, LH(0) - .03), 0x8a5a2b, 0x6b4a2a); box(IN, xf - .05, lv[0], za + .07, .08, .035, .1, S(0xf5f4ef, .5));
+      if (lv[1]) { stack(IN, xa + .1, lv[1], za + .08, .17, .13, 3, LH(1)); stack(IN, xa + .1, lv[1], zm + .04, .17, .13, 2, LH(1)); stack(IN, xf - .07, lv[1], zm - .02, .12, .1, 2, LH(1)); }
+      if (lv[2]) { carton(IN, xf - .05, lv[2], za + .06); for (let i = 0; i < 5; i++) yak(IN, xf - .04 - (i % 2) * .035, lv[2], zm + (i >> 1) * .036, 0); stack(IN, xa + .1, lv[2], zb - .09, .15, .13, 2, LH(2)); } }
+    else if (kind === 'fr1') { stack(IN, xa + .1, lv[0], za + .08, .17, .13, 3, LH(0)); stack(IN, xa + .1, lv[0], zb - .08, .17, .13, 2, LH(0)); box(IN, xf - .06, lv[0], zm, .11, .05, .16, S(0xeef4f6, .1, .35)); for (let i = 0; i < 4; i++) mesh(new THREE.SphereGeometry(.032, 14, 10), S(i % 2 ? 0xb5302a : 0xd9a23a, .45), xf - .07 + (i % 2) * .03, lv[0] + .035, zm - .05 + i * .033, IN, NC);
+      if (lv[1]) { stack(IN, xa + .1, lv[1], zm, .17, .2, 2, LH(1)); for (let i = 0; i < 3; i++) bottle(IN, xf - .05, lv[1], za + .05 + i * .07, .028, Math.min(.2, LH(1) - .01), [0xcfe6f2, 0xe9a23b, 0x3f6b3a][i], [0x2f6db5, 0xe8e8e8, 0x2a5a2a][i], .6); }
+      if (lv[2]) { stack(IN, xa + .1, lv[2], za + .1, .17, .14, 2, LH(2)); stack(IN, xa + .1, lv[2], zb - .1, .17, .14, 2, LH(2)); } }
+    else if (kind === 'fz') { for (let i = 0; i < 3; i++) bag(IN, (xa + xb) / 2, lv[0] + .01 + i * .036, zm + (i - 1) * .02, xb - xa - .08, W2 - .08, [0xd9b38c, 0x9a3a2a, 0x5f7a3c][i]);
+      if (lv[1]) { box(IN, xa + .12, lv[1], za + .1, .2, .07, .16, S(0xe9e2d0, .6)); box(IN, xa + .12, lv[1] + .025, za + .1, .202, .02, .162, S(0xc0392b, .5)); cyl(IN, xf - .07, lv[1], zb - .08, .06, .055, Math.min(.1, LH(1) - .02), S(0xf2c94c, .4)); cyl(IN, xf - .07, lv[1] + Math.min(.1, LH(1) - .02), zb - .08, .062, .062, .012, S(0x7a4a2e, .4)); }
+      if (lv[2]) { for (let i = 0; i < 2; i++) bag(IN, (xa + xb) / 2, lv[2] + i * .036, zm, xb - xa - .1, W2 - .1, [0xf1e6d0, 0x6b8f3a][i]); box(IN, xf - .06, lv[2] + .072, zb - .08, .1, .03, .14, S(0xdde9f2, .2, .7)); } }
+    else { veg(IN, (xa + xb) / 2 - .05, lv[0] + .01, za + .1, 0); veg(IN, xf - .08, lv[0] + .01, zb - .1, 1); veg(IN, xa + .12, lv[0] + .01, zb - .12, 2);
+      if (lv[1]) { tong(IN, xa + .13, lv[1], za + .11, .22, .19, Math.min(.2, LH(1) - .04), 0xe86f5a); tong(IN, xa + .13, lv[1], zb - .11, .22, .19, Math.min(.18, LH(1) - .04), 0x8fc29a); tub(IN, xf - .06, lv[1], zm, .05, Math.min(.09, LH(1) - .03), 0x8a5a2b, 0x6b4a2a); }
+      if (lv[2]) { stack(IN, xa + .1, lv[2], za + .09, .17, .13, 2, LH(2)); stack(IN, xa + .1, lv[2], zb - .09, .17, .13, 3, LH(2)); veg(IN, xf - .06, lv[2] + .03, zm, 3); } } };
+  const doorFill = (p, ri, left, k, nb, y, za, zb) => { const n = Math.max(1, Math.floor((zb - za) / .065)), zz = i => za + (zb - za) * (i + .5) / n, top = ri === 0, slot = top ? (left ? ['wat', 'soju', 'sauce'] : ['milk', 'yak', 'egg'])[k] : (left ? 'ice' : 'sauce');
+    if (slot === 'egg') { eggs(p, -.064, y, (za + zb) / 2, Math.min(6, Math.floor((zb - za - .02) / .048))); return; }
+    for (let i = 0; i < n; i++) { const z = zz(i), u = rr(); if (slot === 'wat') bottle(p, -.064, y, z, .03, .2, 0xd6ecf5, 0x2f6db5, .45); else if (slot === 'soju') { if (i % 3 === 2) cyl(p, -.064, y, z, .033, .033, .12, std(u < .5 ? 0xc9a23a : 0xb9bec4, .3, .8)); else bottle(p, -.064, y, z, .03, .21, 0x3f8a4a, 0x2f7a3a, .75); }
+      else if (slot === 'sauce') bottle(p, -.064, y, z, .026, .14 + u * .06, [0xc62828, 0xf4e8b0, 0x2a1a12, 0xb07a2a, 0xd9534f][i % 5], [0xf2f2f2, 0xd9534f, 0xc62828, 0xe0b23a, 0xf2f2f2][i % 5], i % 5 === 1 ? .95 : .85); else if (slot === 'milk') { if (i === 0) carton(p, -.064, y, z); else bottle(p, -.064, y, z, .03, .2, [0xf2a43a, 0xe9e2cf, 0x9bc46a][i % 3], 0xe8e8e8, .8); }
+      else if (slot === 'yak') { yak(p, -.075, y, z - .016); yak(p, -.05, y, z + .016); } else box(p, -.064, y, z, .05, .09, .05, S([0x3a7bd5, 0xe8eef4][i % 2], .4)); } };
+  for (const [ry0, ry1] of rs) for (const [cz0, cz1] of cs) { const top = ry1 >= yTop - .1, h = ry1 - ry0, za = cz0 + .03, zb = cz1 - .03, xa = x0 + .04, xb = -.05;
+    if (top) B(xa + .05, xb - .05, ry1 - .045, ry1 - .038, za + .05, zb - .05, lightM, IN, { cast: false });
+    const nSh = h > .7 ? 2 : h > .5 ? 1 : 0, lv = [ry0 + .01]; for (let k = 1; k <= nSh; k++) { const sy = ry0 + h * k / (nSh + 1); B(xa, xb + .01, sy - .004, sy + .004, za, zb, glassS, IN, { cast: false }); lv.push(sy + .004); }
+    if (!top) { const dy0 = ry0 + .02, dy1 = ry0 + Math.min(.26, h * .35); B(xa + .02, xb - .01, dy0, dy0 + .006, za + .01, zb - .01, bin, IN, { cast: false }); B(xb - .016, xb - .01, dy0, dy1, za + .01, zb - .01, bin, IN, { cast: false }); B(xa + .02, xb - .01, dy0, dy1, za + .01, za + .016, bin, IN, { cast: false }); B(xa + .02, xb - .01, dy0, dy1, zb - .016, zb - .01, bin, IN, { cast: false }); }
+    { const ci2 = cs.findIndex(c => c[0] === cz0); fill(top ? (ci2 === 0 ? 'fr0' : 'fr1') : (ci2 === 0 ? 'fz' : 'kc'), lv, xa, xb, za, zb, ry1); } }
+  const out = [], sl = std(0x16171a, .6), lp = std(0xb9bcc0, .25, .85);
+  rows.forEach((ry, ri) => cols.forEach((cu, ci) => { const [y0, y1] = ry, za = Math.min(lz(cu[0]), lz(cu[1])), zb = Math.max(lz(cu[0]), lz(cu[1])), w = zb - za, left = (za + zb) / 2 < 0, hz = left ? za : zb, dz = left ? 1 : -1, z0d = dz > 0 ? 0 : -w, z1d = dz > 0 ? w : 0;
+    const pv = new THREE.Group(); pv.position.set(0, 0, hz); F.add(pv); const pin = new THREE.Group(); pv.add(pin); pin.visible = false; const parts = [];
+    parts.push(B(-.02, 0, y0, y1, z0d, z1d, mat(ri, ci), pv)); B(-.024, -.02, y0 + .02, y1 - .02, z0d + .02 * dz, z1d - .02 * dz, liner, pin, { cast: false });
+    const nb = y1 - y0 > .7 ? 3 : 2; for (let k = 0; k < nb; k++) { const by = y0 + (y1 - y0) * (k + .5) / nb - .06, ba = z0d + .05, bb2 = z1d - .05; B(-.11, -.024, by, by + .006, ba, bb2, bin, pin, { cast: false }); B(-.11, -.104, by, by + .07, ba, bb2, bin, pin, { cast: false });
+      doorFill(pin, ri, left, k, nb, by + .006, ba + .01, bb2 - .01); }
+    const hd = handle && handle(ri, ci), inner = dz > 0 ? w : -w;
+    if (hd === 'v') { const a = inner - dz * .02, c = inner - dz * .004, e = inner - dz * .024; parts.push(B(0, .003, 1.15, 1.6, Math.min(a, c), Math.max(a, c), sl, pv)); parts.push(B(0, .0035, 1.15, 1.6, Math.min(e, a), Math.max(e, a), lp, pv)); }
+    else if (hd === 'h') { const a = z0d + .08, c = z1d - .08; parts.push(B(0, .003, y1 - .045, y1 - .029, a, c, sl, pv)); parts.push(B(0, .0035, y1 - .049, y1 - .045, a, c, lp, pv)); }
+    const d = { pivot: pv, thetaC: 0, thetaO: dz > 0 ? 1.92 : -1.92, lw: w, open: false, cur: 0, target: 0, name: '냉장고 문', box: null,
+      apply(cur) { pv.rotation.y = cur; pin.visible = Math.abs(cur) > .01; const any = out.some(q => Math.abs(q.cur) > .01); IN.visible = any; CAP.visible = !any; } };
+    F.updateWorldMatrix(true, true); const bx = new THREE.Box3().setFromObject(parts[0]); d.box = { minX: bx.min.x, maxX: bx.max.x, minZ: bx.min.z, maxZ: bx.max.z };
+    for (const m of parts) { m.userData.door = d; doorMeshes.push(m); } doors.push(d); out.push(d); }));
+  F.traverse(m => { if (m.isMesh) m.userData.keep = true; });
+  return out;
+}
+  fridgeOpen({ ax: 'x', f: xf, s: 1, b: 5.25, u0: r0, u1: r1, rows: [[1.0, 1.85], [.05, .98]], cols: [[r0 + .01, (r0 + r1) / 2 - .01], [(r0 + r1) / 2 + .01, r1 - .01]], mat: ri => ri === 0 ? fW : glassDoorMat(0xdfd3c2), par: g, seed: 11, handle: ri => ri === 0 ? 'v' : 'h' }); /* 11-29 사용자: 열리는 냉장고 문 — VR: 위 흰색 · 아래 베이지, 손잡이는 문과 함께 */
   // VR: 가전 문 테두리·사이 줄눈이 검은색(냉장고·김치냉장고)
-  { const z0 = r0, z1 = r1, zc = (z0 + z1) / 2; kb(xf, xf + .004, .03, 1.86, zc - .006, zc + .006, M.black); kb(xf, xf + .004, .98, 1.01, z0 + .01, z1 - .01, M.black);
+  { const z0 = r0, z1 = r1, zc = (z0 + z1) / 2; kb(xf - .024, xf - .02, .03, 1.86, zc - .006, zc + .006, M.black); kb(xf - .024, xf - .02, .98, 1.01, z0 + .01, z1 - .01, M.black); /* 11-29: 문 사이 줄눈은 문 뒤로(열면 칸막이 앞면) */
     kb(xf, xf + .004, .03, 1.86, z0 + .002, z0 + .012, M.black); kb(xf, xf + .004, .03, 1.86, z1 - .012, z1 - .002, M.black); kb(xf, xf + .004, 1.85, 1.87, z0, z1, M.black); }
   { /* 11-29 루프 설비 퀄리티업: 4도어 냉장고 손잡이 — 손잡이 없던 유리 문 → 위 문 2짝은 가운데 줄눈 옆 세로 홈 손잡이(어두운 홈 + 바깥쪽 은색 테), 아래 문 2짝은 윗단 가로 홈 손잡이 */
-    const sl = std(0x16171a, .6), lp = std(0xb9bcc0, .25, .85), zc = (r0 + r1) / 2; for (const sg of [-1, 1]) { const zi = zc + sg * .014, zo = zc + sg * .03; kb(xf, xf + .003, 1.15, 1.6, Math.min(zi, zo), Math.max(zi, zo), sl); kb(xf, xf + .0035, 1.15, 1.6, Math.min(zo, zo + sg * .004), Math.max(zo, zo + sg * .004), lp); }
-    for (const [z0, z1] of [[r0 + .09, zc - .09], [zc + .09, r1 - .09]]) { kb(xf, xf + .003, .935, .951, z0, z1, sl); kb(xf, xf + .0035, .931, .935, z0, z1, lp); } }
+    /* 11-29: 손잡이는 열리는 문(fridgeOpen handle)에 붙임 */ }
   kb(5.21, xf, 1.85, H, 2.55, r1);
   // 키큰 수납장(남쪽 끝) + 측판
   kb(5.21, xf, 0, H, r1, 4.1); kb(xf, xf + .003, .1, 2.28, (r1 + 4.1) / 2 - .001, (r1 + 4.1) / 2 + .001, seamMat); kb(5.21, xf + .04, 0, H, 4.1, 4.26, std(0xf4f3ef, .62)); /* 측판 앞면을 복도 벽 면(z 4.26)과 맞춤 */
@@ -3888,6 +3953,7 @@ function setTime(eve) {
   envBoost = eve ? .75 : .85;
   setEnvIntensity();
   renderer.toneMappingExposure = BASE_EXPOSURE * (eve ? 1.1 : 1.0);
+  if (window.__homeSky) window.__homeSky.children.forEach(m => { m.material.color.set(eve ? 0x3a4560 : 0xffffff); if (m.material.userData.c0) m.material.userData.c0.copy(m.material.color); }); /* 11-29: 저녁엔 낮에 찍은 창밖 스카이돔을 어둡게(반사 굽기 뒤 되돌림 색도 같이) */
 }
 let envBoost = 1.25;
 function setEnvIntensity() {
@@ -4272,7 +4338,7 @@ const PLATE = (() => {
     if (kind === 'pad') for (const oy of [.0442, .0034, -.0374]) P3(new THREE.TorusGeometry(.0122, .0011, 6, 28), M.chrome, .0924, oy, .0004, false);
     if (kind === 'thermo') ROCKERS.thermo.forEach(([ox, oy, bw, bh], i) => P3(new THREE.PlaneGeometry(bw * .8, bh * .72), THERMO_ICON(i), ox, oy, .0037, false));
     for (let p = h.object.parent; p && p !== scene; p = p.parent) if ((p.name && tagGroups[p.name] === p) || (p.name && OG[p.name] === p)) { p.attach(m); for (const r of RB) p.attach(r); break; } for (let q = h.object; q && q !== scene; q = q.parent) { const de = DECOR.find(d => d.objs && d.objs.includes(q)); if (de) { de.objs.push(m, ...RB); break; } } /* 11-21: 지울 수 있는 벽판(헤드보드 등) 위 판은 그 벽판과 함께 움직이고 지워짐 */ // 옵션 벽이면 함께 숨김
-    m.updateMatrixWorld(true); if (wcache) addCache(m); (window.__plates || (window.__plates = [])).push({ kind, p: m.position.clone(), n: n.clone(), w, h: hh }); // 다음 판이 겹쳐 붙지 않게 검사 목록에 추가(+점검용 기록)
+    m.updateMatrixWorld(true); if (wcache) addCache(m); (window.__plates || (window.__plates = [])).push({ kind, p: m.position.clone(), n: n.clone(), w, h: hh }); m.userData.rb = RB; // 다음 판이 겹쳐 붙지 않게 검사 목록에 추가(+점검용 기록)
     return m;
   };
   // 가구 뒤 벽을 찾아 가구 양옆(폭/2 + 15cm)에 콘센트 — 침대(머리 쪽)·책상·소파는 모두 로컬 -z가 벽 쪽
@@ -4294,6 +4360,26 @@ const PLATE = (() => {
   };
   return { put, besideFurniture };
 })();
+/* 11-29 사용자: 벽의 조명 스위치 모두 작동 — 방문 옆 스위치 = 그 방 조명(천장 등·간접등·스탠드의 빛과 발광 등기구), 현관 3구 = 일괄 소등·점등. 끈 방의 조명은 조명 풀에서 빠져 0.2초에 꺼지고 등기구 발광도 꺼짐, 누름판은 반대쪽으로 눌림 */
+var ROOM_OFF = new Set(), RSW = [], _rsV = new THREE.Vector3(), _rsOff = new Map(), _rsTilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -.14), _rsGlow = null; /* var: 조명 풀이 이 줄보다 먼저 불려도 오류 없게 */
+function lightRoomOff(fx) { if (!ROOM_OFF || !ROOM_OFF.size || rectLights.includes(fx)) return false; const U = window.__utilLight; if (U && (fx === U.rl || fx === U.pl)) return false; fx.getWorldPosition(_rsV); const r = lpRoom(_rsV.x, _rsV.z); return r >= 0 && ROOM_OFF.has(r); }
+function rsGlow() { if (_rsGlow) return _rsGlow; _rsGlow = new Map(); const bx = new THREE.Box3(), c = new THREE.Vector3(), LM = new Set([M.downlight, M.ledStrip, M.globe, M.ledWarm].filter(Boolean));
+  scene.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material) || o === sky) return; const m = o.material; if (!m.emissive) return; const hx = m.emissive.getHex(), mn = Math.min(hx >> 16 & 255, hx >> 8 & 255, hx & 255); if (!LM.has(m) && !(m.emissiveIntensity >= .9 && mn >= 150)) return;
+    bx.setFromObject(o); bx.getCenter(c); const r = lpRoom(c.x, c.z); if (r < 0 || lpRoom(bx.min.x + .05, bx.min.z + .05) !== r || lpRoom(bx.max.x - .05, bx.max.z - .05) !== r) return; if (!_rsGlow.has(r)) _rsGlow.set(r, []); _rsGlow.get(r).push(o); }); return _rsGlow; }
+function rsApply() { for (const [r, list] of rsGlow()) for (const o of list) { if (!o.userData.rsMat) o.userData.rsMat = o.material; const base = o.userData.rsMat; if (ROOM_OFF.has(r)) { let off = _rsOff.get(base); if (!off) { off = base.clone(); off.emissiveIntensity = 0; _rsOff.set(base, off); } o.material = off; } else o.material = base; }
+  for (const s of RSW) s.sync(); lpForce = true; renderer.shadowMap.needsUpdate = true; queueBake(); /* 반사·간접광(거실 큐브)도 끈 상태로 다시 구움 */ }
+function rsMake(ms, ris, name, all, rk) { const m = ms[0], n = new THREE.Vector3(0, 0, 1).applyQuaternion(m.quaternion);
+  const sw = { isSwitch: true, name, on: true, cx: m.position.x + n.x * .05, cz: m.position.z + n.z * .05, y: m.position.y,
+    sync() { this.on = all ? ROOM_OFF.size === 0 : !ris.every(r => ROOM_OFF.has(r)); for (const q of rk) { q.quaternion.copy(q.userData.q0); if (!this.on) q.quaternion.multiply(_rsTilt); } },
+    toggle() { if (all) { if (ROOM_OFF.size === 0) rooms.forEach((r, i) => ROOM_OFF.add(i)); else ROOM_OFF.clear(); } else { const off = this.on; for (const r of ris) { if (off) ROOM_OFF.add(r); else ROOM_OFF.delete(r); } } rsApply(); } };
+  for (const q of ms) { q.userData.door = sw; doorMeshes.push(q); } switches.push(sw); RSW.push(sw); return sw; }
+function roomSwitch(m, room, all) { const rbAll = m.userData.rb || [], rk = rbAll.filter(q => q.geometry && q.geometry.parameters && q.geometry.parameters.height > .01);
+  for (const q of [m, ...rbAll]) q.userData.keep = true; for (const q of rk) q.userData.q0 = q.quaternion.clone();
+  if (!all) { const ri = room ? rooms.indexOf(room) : -1; if (ri < 0) return null; return rsMake([m, ...rk], [ri], room.n + ' 조명', false, rk); }
+  /* 현관 3구: 누름판마다 현관·복도 / 거실 / 주방·식당(문이 없어 따로 스위치가 없던 곳), 누름판 밖 판 = 일괄 소등·점등 */
+  const idx = re => rooms.map((r, i) => re.test(r.n) ? i : -1).filter(i => i >= 0), GR = [[/현관|복도/, '현관·복도 조명'], [/거실/, '거실 조명'], [/주방|식당/, '주방·식당 조명']], xa = new THREE.Vector3(1, 0, 0).applyQuaternion(m.quaternion), lx = q => q.position.clone().sub(m.position).dot(xa);
+  [...rk].sort((p, q) => lx(p) - lx(q)).forEach((q, i) => { const g = GR[i]; if (!g) return; const ris = idx(g[0]); if (ris.length) rsMake([q], ris, g[1], false, [q]); });
+  return rsMake([m], [], '일괄 소등', true, []); }
 await yieldUI(); // 스위치·콘센트 자리 찾기(광선 검사 수십 번)는 따로 한 덩어리로
 { scene.updateMatrixWorld(true);
   // 방문 손잡이 쪽 1.2m 스위치(방 안쪽 벽). 욕실·파우더룸은 문 밖(복도 쪽)에 둠. 손잡이 쪽에 벽이 없으면 경첩 쪽에 시도
@@ -4305,15 +4391,24 @@ await yieldUI(); // 스위치·콘센트 자리 찾기(광선 검사 수십 번)
     const latchFrom = o.hinge === 'b';
     for (const u of [latchFrom ? o.from - .13 : o.to + .13, latchFrom ? o.to + .13 : o.from - .13]) {
       const [px, pz, dx, dz] = horiz ? [u, line + sd * off, 0, -sd] : [line + sd * off, u, -sd, 0];
-      if (PLATE.put(px, 1.2, pz, dx, dz, bath ? 'sw1' : 'sw2')) { if (room && /침실/.test(room.n) && !bath) PLATE.put(px, 1.45, pz, dx, dz, 'thermo'); break; } // 침실: 스위치 위 온도조절기
+      const swm = PLATE.put(px, 1.2, pz, dx, dz, bath ? 'sw1' : 'sw2'); if (swm) { roomSwitch(swm, room, false); if (room && /침실/.test(room.n) && !bath) PLATE.put(px, 1.45, pz, dx, dz, 'thermo'); break; } // 침실: 스위치 위 온도조절기
     }
   }
   // 현관문 안쪽(현관 쪽) 손잡이 쪽 벽에 3구 일괄소등 스위치, 안 되면 반대쪽
   for (const { horiz, line, t, o } of frontSpots) {
     const mid = (o.from + o.to) / 2, inRoom = s => { const p = horiz ? [mid, line + s * .6] : [line + s * .6, mid]; return rooms.some(r => /현관/.test(r.n) && p[0] >= r.x0 && p[0] <= r.x1 && p[1] >= r.z0 && p[1] <= r.z1); };
     const s = inRoom(1) ? 1 : inRoom(-1) ? -1 : 0; if (!s) continue; const off = t / 2 + .25;
-    for (const u of [o.to + .13, o.from - .13]) { const [px, pz, dx, dz] = horiz ? [u, line + s * off, 0, -s] : [line + s * off, u, -s, 0]; if (PLATE.put(px, 1.2, pz, dx, dz, 'sw3')) break; }
+    for (const u of [o.to + .13, o.from - .13]) { const [px, pz, dx, dz] = horiz ? [u, line + s * off, 0, -s] : [line + s * off, u, -s, 0]; { const m3 = PLATE.put(px, 1.2, pz, dx, dz, 'sw3'); if (m3) { roomSwitch(m3, null, true); break; } } }
   }
+  if (!RSW.some(s => s.name === '일괄 소등')) { /* 11-29: 현관문 옆에 3구 스위치를 못 붙인 타입(55B·56T) — 현관문 양옆 벽(여러 자리) → 안 되면 현관 가운데에서 가장 가까운 벽. 처음 맞는 면이 벽(구조체)이고 문짝·현관문 자리가 아닐 때만 */
+    const ent = rooms.find(r => /현관/.test(r.n));
+    if (ent) { const rc2 = new THREE.Raycaster(), MS2 = [], inS = o => { for (let p = o; p; p = p.parent) if (p === structure) return true; return false; }; scene.traverse(o => { if (o.isMesh && visibleDeep(o) && o.material && !Array.isArray(o.material) && !o.material.transparent) MS2.push(o); });
+      const inFront = pt => frontSpots.some(({ horiz, line, t, o }) => { const px = pt.x + OX, pz = pt.z + OZ, a = horiz ? px : pz, l = horiz ? pz : px; return Math.abs(l - line) < t / 2 + .12 && a > o.from - .08 && a < o.to + .08; });
+      const probe = (px, pz, dx, dz, dmin, dmax) => { rc2.set(new THREE.Vector3(WX(px), 1.2, WZ(pz)), new THREE.Vector3(dx, 0, dz)); rc2.far = dmax; const h = rc2.intersectObjects(MS2, false)[0]; return h && h.distance > dmin && inS(h.object) && !h.object.userData.door && !inFront(h.point) ? h.distance : 0; };
+      const cands = []; for (const { horiz, line, t, o } of frontSpots) for (const s of [1, -1]) { const mid = (o.from + o.to) / 2, pin = horiz ? [mid, line + s * .6] : [line + s * .6, mid]; if (!(pin[0] >= ent.x0 && pin[0] <= ent.x1 && pin[1] >= ent.z0 && pin[1] <= ent.z1)) continue; const off = t / 2 + .25;
+        for (const u of [o.to + .13, o.from - .13, o.to + .25, o.from - .25, o.to + .4, o.from - .4]) cands.push(horiz ? [u, line + s * off, 0, -s, .1, .45] : [line + s * off, u, -s, 0, .1, .45]); }
+      const cx = (ent.x0 + ent.x1) / 2, cz = (ent.z0 + ent.z1) / 2; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) cands.push([cx, cz, dx, dz, .3, 3]);
+      for (const [px, pz, dx, dz, dmin, dmax] of cands) { const dd = probe(px, pz, dx, dz, dmin, dmax); if (!dd) continue; const m3 = PLATE.put(px + dx * (dd - .25), 1.2, pz + dz * (dd - .25), dx, dz, 'sw3', .25, .02); if (m3) { roomSwitch(m3, null, true); break; } } } }
   await yieldUI(); // 광선 검사를 몇 덩어리로 나눔(로딩 화면 멈춤 방지)
   // 가구 옆 콘센트(VR·사진처럼 눈에 보이는 자리): 침대 머리맡 양옆, 책상 한쪽, 소파 양끝 — 바닥 위 0.32m
   for (const g of movables) {
