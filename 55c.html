@@ -2880,7 +2880,7 @@ function diningPantry6() {
   const cx = [-.27, -.8, -1.33];
   for (const x of cx) diningChair(g, x, .6, Math.PI); /* 동쪽 3 */
   for (const x of cx.slice(1)) diningChair(g, x, -.6, 0); /* 서쪽(팬트리 쪽) 2 */
-  for (const x of cx) for (const pz of [-.2, .2]) { if (pz < 0 && x === cx[0]) continue; const m = mesh(CY(.16, .16, .004, 30), wvMat(), x, .757, pz, g, { cast: false }); m.scale.set(1.25, 1, 1); placeSet(g, x, .768, pz, .1); }
+  for (const x of cx) for (const pz of [-.2, .2]) { if (pz < 0 && x === cx[0]) continue; const m = mesh(CY(.16, .16, .004, LOWMEM ? 30 : 96), wvMat(), x, .757, pz, g, { cast: false }); m.scale.set(1.25, 1, 1); placeSet(g, x, .768, pz, .1); }
   tablePlant(g, -.535, .7525, 0);
   fruitBowl(g, -1.065, .7525, 0); /* 6인 식탁: 가운데·서쪽 자리 매트 사이 */
   g.userData.len = L; return g;

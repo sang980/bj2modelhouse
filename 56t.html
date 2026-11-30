@@ -2697,6 +2697,7 @@ function diningChair(parent, cx, cz, rot) { /* VR(56T): 밝은 원목 프레임 
 await yieldUI();
 // 식탁 모델 2종 — 둘 다 로컬 원점이 '평평한 끝' 가운데, 식탁은 로컬 -x 방향으로 뻗음(벽에 붙이기 쉽게)
 // 작은 식탁(현관장+복도팬트리 선택 시): 반타원 0.96m, 의자 3
+function matFelt1130() { /* 11-30 루프 소품 퀄리티업(데스크톱): 식탁 둥근 매트 — 민 짙은 회색 판 → 양모 펠트 512(옅은 얼룩 30, 짧은 섬유 1만 6천 짙은·밝은 두 묶음, 잔 보풀 + 같은 그림 요철), 둘레 30각 → 96칸 — 결정적 값 */ if (matFelt1130.m) return matFelt1130.m; if (LOWMEM) return (matFelt1130.m = std(0x45474b, .8)); const N = 512, c = mkCanvas(N, N), x = c.getContext('2d'), fq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; x.fillStyle = '#45474b'; x.fillRect(0, 0, N, N); for (let i = 0; i < 30; i++) { const cx = fq(i, 1) * N, cy = fq(i, 2) * N, r = 30 + fq(i, 3) * 90, dk = fq(i, 4) < .5, col = dk ? '40,42,46' : '96,98,102', g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(' + col + ',.12)'); g.addColorStop(1, 'rgba(' + col + ',0)'); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); } x.lineWidth = .7; for (const [col, s0] of [['rgba(30,31,34,.5)', 11], ['rgba(120,122,126,.4)', 23]]) { x.strokeStyle = col; x.beginPath(); for (let i = 0; i < 8000; i++) { const px = fq(i, s0) * N, py = fq(i, s0 + 1) * N, a = fq(i, s0 + 2) * 6.283, l = 2 + fq(i, s0 + 3) * 5; x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a + .9) * l * .5, py + Math.sin(a + .9) * l * .5, px + Math.cos(a) * l, py + Math.sin(a) * l); } x.stroke(); } x.fillStyle = 'rgba(150,152,156,.25)'; for (let i = 0; i < 3000; i++) x.fillRect(fq(i, 41) * N, fq(i, 42) * N, 1, 1); return (matFelt1130.m = std(0xffffff, .88, 0, { map: toTex(c), bumpMap: toTex(c, { srgb: false }), bumpScale: .6 })); }
 function diningSmall() {
   const g = piece('식탁(소형)', 0, 0, 0);
   mesh(BX(.75, .03, .76), M.whiteGloss, -.375, .74, 0, g);
@@ -2706,7 +2707,7 @@ function diningSmall() {
   // 복도 쪽(회전 π 후 로컬 -z) 의자는 식탁 밑으로 밀어 넣음
   diningChair(g, -.5, -.36, 0); diningChair(g, -.5, .58, Math.PI); diningChair(g, -1.45, 0, Math.PI / 2);
   // 3인 세팅: 양옆 의자 앞 2개 + 끝(둥근 쪽) 의자 앞 1개, 화분은 벽 쪽으로
-  for (const [px, pz, sx, sz] of [[-.47, -.2, 1.3, 1], [-.47, .2, 1.3, 1], [-.97, 0, 1, 1.3]]) { const m = mesh(CY(.17, .17, .004, 30), std(0x45474b, .8), px, .757, pz, g, { cast: false }); m.scale.set(sx, 1, sz); placeSet(g, px, .768, pz, .11); }
+  for (const [px, pz, sx, sz] of [[-.47, -.2, 1.3, 1], [-.47, .2, 1.3, 1], [-.97, 0, 1, 1.3]]) { const m = mesh(CY(.17, .17, .004, LOWMEM ? 30 : 96), matFelt1130(), px, .757, pz, g, { cast: false }); m.scale.set(sx, 1, sz); placeSet(g, px, .768, pz, .11); }
   tablePlant(g, -.12, .755, 0);
   g.userData.len = .96; return g;
 }
@@ -2728,7 +2729,7 @@ function diningLarge() {
   const cx = [-.33, -.975, -1.62];
   for (const [k, x, z, r] of [['n1', cx[0], -.4, 0], ['n2', cx[1], -.4, 0], ['n3', cx[2], -.4, 0], ['s1', cx[0], .66, Math.PI], ['s2', cx[1], .66, Math.PI], ['s3', cx[2], .66, Math.PI]])
     g.userData.chairs[k] = diningChair(g, x, z, r);
-  for (const px of cx) for (const pz of [-.24, .24]) { const m = mesh(CY(.16, .16, .004, 30), std(0x45474b, .8), px, .757, pz, g, { cast: false }); m.scale.set(1.25, 1, 1); placeSet(g, px, .768, pz, .1); }
+  for (const px of cx) for (const pz of [-.24, .24]) { const m = mesh(CY(.16, .16, .004, LOWMEM ? 30 : 96), matFelt1130(), px, .757, pz, g, { cast: false }); m.scale.set(1.25, 1, 1); placeSet(g, px, .768, pz, .1); }
   tablePlant(g, -.975, .755, 0);
   fruitBowl(g, -.65, .755, 0); /* 두 자리 매트 사이 가운데 */
   g.userData.len = L; return g;
