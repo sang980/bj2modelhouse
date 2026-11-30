@@ -1846,7 +1846,7 @@ function basin(x, z, rot) { // 반다리형 세면기(사진)
       for (let x = .285; x < .56; x += .04) kb(x, x + .003, y0 + .002, y0 + .005, za, zb2, M.chrome); }
     mesh(CY(.022, .026, .03, 20), M.chrome, WX(.165), .915, WZ(6.4), g); mesh(CY(.014, .016, .3, 18), M.chrome, WX(.165), 1.06, WZ(6.4), g);
     const arc = new THREE.QuadraticBezierCurve3(new THREE.Vector3(WX(.165), 1.2, WZ(6.4)), new THREE.Vector3(WX(.235), 1.32, WZ(6.4)), new THREE.Vector3(WX(.355), 1.13, WZ(6.4)));
-    const spo = new THREE.Mesh(new THREE.TubeGeometry(arc, 18, .012, 10, false), M.chrome); spo.castShadow = true; g.add(spo);
+    const spo = new THREE.Mesh(new THREE.TubeGeometry(arc, LOWMEM ? 18 : 64, .012, LOWMEM ? 10 : 16, false), M.chrome); spo.castShadow = true; g.add(spo);
     { const HX = WX(.36), HZ = WZ(6.4), dx = 1, dz = 0, sx = 0, sz = 1, BXp = WX(.165), BZp = WZ(6.4), dk = std(0x2a2b2d, .5); /* 11-22 주방 소품 퀄리티업(55A·55C와 같은 수전): 원통 분사 헤드 → 끝이 둥근 풀다운 헤드(이음 테 + 앞 분사 전환 버튼 + 아래 검은 분사면·노즐) + 꼭지 끝 도킹 링, 각진 막대 손잡이 → 옆 손잡이 받침(온·냉수 점) + 끝이 둥근 납작 레버, 바닥 둥근 받침판 */
       mesh(new THREE.LatheGeometry([[0, 0], [.0165, 0], [.0178, .005], [.0172, .048], [.0145, .06], [.0125, .064], [0, .064]].map(([a, b]) => new THREE.Vector2(a, b)), 28), M.chrome, HX, 1.068, HZ, g);
       mesh(new THREE.TorusGeometry(.0168, .0011, 6, 28), dk, HX, 1.108, HZ, g, { cast: false }).rotation.x = Math.PI / 2; mesh(CY(.0156, .0156, .002, 24), dk, HX, 1.0672, HZ, g, { cast: false }); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; mesh(CY(.0016, .0016, .0012, 6), std(0xd9dcdf, .3, .6), HX + Math.cos(a) * .008, 1.066, HZ + Math.sin(a) * .008, g, { cast: false }); }
