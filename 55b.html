@@ -2976,7 +2976,7 @@ dining4B.position.set(WX(2.84), 0, WZ(7.375)); dining4B.rotation.y = Math.PI; di
 const diningB = diningLarge();
 diningB.position.set(WX(2.92), 0, WZ(6.75)); diningB.rotation.y = Math.PI; diningB.userData.home = { x: diningB.position.x, z: diningB.position.z, r: Math.PI };
 const diningPendB = new THREE.Group(); { const p = diningPendB; p.position.set(WX(3.9), 0, WZ(6.75)); fixed.add(p); // 식탁 펜던트
-  mesh(CY(.004, .004, .7, 6), M.black, 0, H - .35, 0, p, { cast: false }); mesh(CY(.32, .34, .04, 40), M.white, 0, 1.62, 0, p, { cast: false }); mesh(CY(.3, .3, .004, 40), M.ledWarm, 0, 1.598, 0, p, { cast: false }); }
+  if (LOWMEM) { mesh(CY(.004, .004, .7, 6), M.black, 0, H - .35, 0, p, { cast: false }); mesh(CY(.32, .34, .04, 40), M.white, 0, 1.62, 0, p, { cast: false }); mesh(CY(.3, .3, .004, 40), M.ledWarm, 0, 1.598, 0, p, { cast: false }); } else { /* 11-30 루프 소품 퀄리티업(데스크톱): 55B 식탁 원판 펜던트(지름 68cm) — 40각 원통(둘레 5cm씩 모남·모서리 날카로움) → 둘레가 둥글게 말린 테(돌림판 단면 10점, 아래 34cm → 위 32cm) 128칸 + 빛 판 128칸 + 전선 12각 + 천장 둥근 받침(지름 12cm) */ mesh(CY(.004, .004, .7, 12), M.black, 0, H - .35, 0, p, { cast: false }); mesh(new THREE.LatheGeometry([[0, 0], [.3, 0], [.322, .0012], [.334, .005], [.34, .011], [.339, .02], [.334, .03], [.327, .037], [.32, .04], [0, .04]].map(([a, b]) => new THREE.Vector2(a, b)), 128), M.white, 0, 1.6, 0, p, { cast: false }); mesh(CY(.3, .3, .004, 128), M.ledWarm, 0, 1.598, 0, p, { cast: false }); mesh(new THREE.LatheGeometry([[0, 0], [.054, 0], [.06, .004], [.06, .022], [.056, .026], [0, .026]].map(([a, b]) => new THREE.Vector2(a, b)), 64), M.white, 0, H - .026, 0, p, { cast: false }); } }
 decorDirect('식탁 펜던트', diningPendB); /* 11-21: 선택·삭제 가능 */
 await yieldUI();
 // 침실1: 머리는 서쪽 벽(헤드보드 벽판), 양옆 협탁
