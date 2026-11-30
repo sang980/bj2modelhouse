@@ -2646,6 +2646,7 @@ function floorLamp(x, z) {
 // 화이트 다이닝 체어: 좌판 + 다리 4 + 등받이, 등받이를 받치는 뒤쪽 지지대 2개(좌판에서 등받이까지 이어짐)
 // 테이블 화분: 둥근 세라믹 화분 + 휘어진 잎(잎맥 접힘·처짐) 20여 장, 잎·줄기는 하나로 합쳐 가볍게
 let _plantGeo = null;
+function leafGridHD(L, W) { /* 11-30 루프 소품 퀄리티업(데스크톱): 공용 작은 화분 잎 — 윤곽 점만으로 삼각형을 채운 납작 판(늘어짐·가운데 접힘이 테두리에서만 꺾임) → 같은 윤곽(2차 곡선)을 따라 길이 16마디 × 너비 6칸 격자 잎, 늘어짐·접힘이 잎 안까지 부드럽게 휨 */ const P = [], U = [], I = [], NR = 16, NC = 6; for (let k = 0; k <= NR; k++) { const t = k / NR, y = 2 * (1 - t) * t * .35 * L + t * t * L, hw = Math.max(1e-4, 2 * (1 - t) * t * W); for (let j = 0; j <= NC; j++) { const x = hw * (j / NC * 2 - 1); P.push(x, y, 0); U.push(.5 + x / (2 * W), y / L); } } for (let k = 0; k < NR; k++) for (let j = 0; j < NC; j++) { const a = k * (NC + 1) + j, b = a + NC + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; }
 function plantGeos() {
   if (_plantGeo) return _plantGeo;
   const leaves = [], stems = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
@@ -2653,7 +2654,7 @@ function plantGeos() {
   for (let i = 0; i < N; i++) {
     const L = .11 + rnd() * .09, W = L * (.32 + rnd() * .1);
     const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(W, L * .35, 0, L); s.quadraticCurveTo(-W, L * .35, 0, 0);
-    const lg = new THREE.ShapeGeometry(s, 8), p = lg.attributes.position, droop = .8 + rnd() * 1.6;
+    const lg = LOWMEM ? new THREE.ShapeGeometry(s, 8) : leafGridHD(L, W), p = lg.attributes.position, droop = .8 + rnd() * 1.6;
     { const uv = lg.attributes.uv; for (let v = 0; v < uv.count; v++) uv.setXY(v, .5 + p.getX(v) / (2 * W), p.getY(v) / L); } // 잎맥 텍스처용 UV(잎 모양에 맞춤)
     for (let v = 0; v < p.count; v++) { const x = p.getX(v), y = p.getY(v); p.setZ(v, -droop * y * y + Math.abs(x) * .55); }
     lg.computeVertexNormals();
@@ -2668,9 +2669,9 @@ function plantGeos() {
     const c = new Float32Array(p.count * 3); for (let v = 0; v < p.count; v++) { const t = .85 + .3 * yl[v]; c[v * 3] = col.r * t; c[v * 3 + 1] = col.g * t; c[v * 3 + 2] = col.b * t; }
     lg.setAttribute('color', new THREE.BufferAttribute(c, 3));
     leaves.push(lg);
-    const sg = new THREE.CylinderGeometry(.0018, .0025, baseH, 4, 1, true); sg.translate(-Math.sin(yaw) * baseR, baseH / 2, -Math.cos(yaw) * baseR); sg.deleteAttribute('uv'); stems.push(sg);
+    const sg = new THREE.CylinderGeometry(.0018, .0025, baseH, LOWMEM ? 4 : 8, 1, true); sg.translate(-Math.sin(yaw) * baseR, baseH / 2, -Math.cos(yaw) * baseR); sg.deleteAttribute('uv'); stems.push(sg);
   }
-  const pot = new THREE.LatheGeometry([[0, 0], [.05, 0], [.058, .008], [.066, .05], [.068, .1], [.066, .112], [.06, .112], [.059, .1]].map(([x, y]) => new THREE.Vector2(x, y)), 28);
+  const pot = LOWMEM ? new THREE.LatheGeometry([[0, 0], [.05, 0], [.058, .008], [.066, .05], [.068, .1], [.066, .112], [.06, .112], [.059, .1]].map(([x, y]) => new THREE.Vector2(x, y)), 28) : new THREE.LatheGeometry([[0, 0], [.05, 0], [.0555, .0025], [.0588, .009], [.066, .05], [.0682, .1], [.0681, .1075], [.0668, .1118], [.0638, .1132], [.0612, .1112], [.0601, .107], [.0598, .1], [.058, .06], [.054, .022], [0, .02]].map(([x, y]) => new THREE.Vector2(x, y)), 72); /* 11-30(데스크톱): 화분 28칸 → 72칸 + 둥근 입술 테·안쪽 벽 */
   _plantGeo = { leaves: mergeGeometries(leaves, false), stems: mergeGeometries(stems, false), pot };
   return _plantGeo;
 }
@@ -2698,7 +2699,7 @@ function grassTuft(parent, x, y, z, n = 18, h = .1, w = .004) { /* 동글동글�
 function tablePlant(parent, x, y, z) {
   const pg = plantGeos(), g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
   const pot = new THREE.Mesh(pg.pot, plantPotMat); pot.castShadow = pot.receiveShadow = true; g.add(pot);
-  mesh(CY(.06, .06, .006, 24), plantSoilMat, 0, .1, 0, g, { cast: false });
+  mesh(CY(.06, .06, .006, LOWMEM ? 24 : 48), plantSoilMat, 0, .1, 0, g, { cast: false });
   const st = new THREE.Mesh(pg.stems, plantStemMat); st.position.y = .1; g.add(st);
   const lv = new THREE.Mesh(pg.leaves, plantLeafMat); lv.position.y = .1; lv.castShadow = true; lv.receiveShadow = true; g.add(lv);
   return g;
