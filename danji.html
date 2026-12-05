@@ -1821,7 +1821,9 @@ function buildDong(D, G, MAT) {
       for (let j = Math.ceil((D.pit ? pitH : yT) / FH - 1e-6); (j + 1) * FH <= H + .01; j++) { const y0 = j * FH; for (let k = 0; k < n; k++) {
         bar(k, 296, 548, y0 + yy(159), y0 + yy(154), .08, RW); bar(k, 300, 544, y0 + yy(182), y0 + yy(180), .05, RW);
         for (let x = 306; x < 544; x += 16) bar(k, x, x + 2, y0 + yy(202), y0 + yy(159), .04, RB);
-        for (const x0 of [30, 760, 900]) { bar(k, x0 - 4, x0 + 78, y0 + yy(159), y0 + yy(154), .07, RW); bar(k, x0, x0 + 74, y0 + yy(174), y0 + yy(172), .045, RW); } } } }
+        for (const x0 of [30, 760, 900]) { bar(k, x0 - 4, x0 + 78, y0 + yy(159), y0 + yy(154), .07, RW); bar(k, x0, x0 + 74, y0 + yy(174), y0 + yy(172), .045, RW); } /* 12-05 루프(촬영 전용): 창틀도 입체 — 거실 창(3칸)·작은 창 3(2칸)·짙은 판 작은 창 4(1칸) 둘레 틀 4변 + 가운데 세로 살, 5cm 돌출, 그림 틀 자리 그대로 */
+        { const fw = (x, y, w, h, cols) => { bar(k, x, x + w, y0 + yy(y + 3), y0 + yy(y), .05, RW); bar(k, x, x + w, y0 + yy(y + h), y0 + yy(y + h - 3), .05, RW); bar(k, x, x + 3, y0 + yy(y + h - 3), y0 + yy(y + 3), .05, RW); bar(k, x + w - 3, x + w, y0 + yy(y + h - 3), y0 + yy(y + 3), .05, RW); for (let c = 1; c < cols; c++) { const xm = x + w * c / cols; bar(k, xm - 1.5, xm + 1.5, y0 + yy(y + h - 3), y0 + yy(y + 3), .04, RW); } };
+          fw(300, 52, 244, 150, 3); for (const x0 of [30, 760, 900]) fw(x0, 70, 74, 118, 2); for (const x0 of [128, 594]) { fw(x0 + 16, 58, 42, 72, 1); fw(x0 + 82, 58, 42, 72, 1); } } } } }
     if (CAPQ) { /* 12-05 루프(버텍스·디테일, 촬영 전용): 뒷면(북쪽) 그림 자리에 입체 — 사이 창 2개·짙은 띠 작은 창마다 창턱(9cm 돌출·물끊기 두께), 실외기 루버 둘레 돌출 테(위 차양 두껍게), 층마다 같은 자리 */
       const BW = { back: { gb: G.white }, left: { gb: G.white }, right: { gb: G.white }, top: { gb: G.white }, bottom: { gb: G.white } }, ob = DEP / 2, yy = y => (1 - y / 256) * FH;
       const bk = (k, x0, x1, ya, yb3, dz) => { const f0 = x0 / 1024, f1 = x1 / 1024, m = k % 2 ? 1 - (f0 + f1) / 2 : (f0 + f1) / 2, sx = L / 2 - tw * (k + m), d = ob + dz / 2; obox(cx + ux * sx - fx * d, cz + uz * sx - fz * d, ux, uz, tw * (f1 - f0), dz, ya, yb3, BW); };
