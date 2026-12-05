@@ -1067,7 +1067,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.07; /* 12-05 사용자: 쨍쨍한 맑은 날 */
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
-const ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const ANISO = Math.min(LOW ? 8 : 16, renderer.capabilities.getMaxAnisotropy()); /* 12-05 사용자(텍스처 품질): 데스크톱 비등방 필터 8 → 16(비스듬히 보이는 벽·길 무늬 선명), 휴대폰 그대로 */
 const scene = new THREE.Scene();
 const FOG = new THREE.Color('#cfe0f0'), FOGK = .1; /* 12-05 사용자: 포그 빼기 — 지도 끝만 가리는 아주 먼 옅은 대기만 남김 */
 THREE.ShaderChunk.colorspace_fragment = 'gl_FragColor.rgb = max(mix(vec3(dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722))), gl_FragColor.rgb, 1.17), 0.0);' + String.fromCharCode(10) + THREE.ShaderChunk.colorspace_fragment; /* 12-05 사용자: 전체 색을 선명하게 — 모든 재질 출력 채도 1.17배 */
