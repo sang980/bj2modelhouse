@@ -1160,7 +1160,13 @@ function texSideP() { const c = cnv(1024 * FSC, 256 * FSC), g = c.getContext('2d
   g.fillStyle = 'rgba(40,40,40,.14)'; for (let x = 14; x < 1024; x += 22) g.fillRect(x, 0, 2.5, 256);
   for (const x of [130, 250, 370, 640, 760, 880]) { g.fillStyle = '#3a3734'; g.fillRect(x, 0, 30, 256); } /* 모형 사진 1(107·108동 측벽): 밝은 회색 + 굵은 짙은 세로 줄 여러 개 */
   for (const x of [470, 530]) { g.fillStyle = '#e4e2dc'; g.fillRect(x, 92, 30, 56); glass(g, x + 3, 95, 24, 50, 3); }
-  g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(0, 250, 1024, 6); return tex(c); }
+  g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(0, 250, 1024, 6);
+  if (CAPQ) { /* 12-05 루프(촬영 전용): 106~110·116동 측벽(한 장 = 측벽 폭 × 한 층) — 칠 잔 알갱이 6천(결정적 hash2), 가는 세로 홈 오른쪽 빛(입체 홈), 짙은 세로 띠 금속판 이음(층 중간 가로·가운데 세로)·양옆 그늘·한쪽 빛, 작은 창 창대·위 그늘, 창 아래 옅은 빗물 자국 — 배치·색 그대로 */
+    for (let i = 0; i < 6000; i++) { const x = hash2(i, 6601) * 1024, y = hash2(i, 6603) * 256; g.fillStyle = hash2(i, 6607) < .5 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.07)'; g.fillRect(x, y, .8, .8); }
+    g.fillStyle = 'rgba(255,255,255,.14)'; for (let x = 16.5; x < 1024; x += 22) g.fillRect(x, 0, .8, 256);
+    for (const x of [130, 250, 370, 640, 760, 880]) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x - 2, 0, 2, 256); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 30, 0, 1.5, 256); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x, 127, 30, 1); g.fillRect(x + 14.6, 0, .8, 256); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x, 128, 30, 1); g.fillRect(x + 1, 0, 1, 256); }
+    for (const x of [470, 530]) { g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(x, 89, 30, 3); g.fillStyle = '#d9d6cf'; g.fillRect(x - 2, 148, 34, 3); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x - 2, 151, 34, 1.5); const gr = g.createLinearGradient(0, 152, 0, 200); gr.addColorStop(0, 'rgba(90,88,84,.08)'); gr.addColorStop(1, 'rgba(90,88,84,0)'); g.fillStyle = gr; g.fillRect(x + 4 + hash2(x, 6611) * 14, 152, 3 + hash2(x, 6613) * 5, 48); } }
+  return tex(c); }
 /* 측벽(모형 동영상 VE30·VN18): 밝은 회색 + 고른 가는 세로 홈 + 가운데 남색 유리 기둥 */
 function texSide(brick) { const c = cnv(1024 * FSC, 256 * FSC), g = c.getContext('2d'); g.scale(FSC, FSC); if (brick) paintBrown(g, 1024, 256); else noiseFill(g, 1024, 256, '#beb9b2', .03, 1400);
   g.fillStyle = brick ? '#6c3a2b' : '#d8d5cf'; g.fillRect(0, 0, 1024, 12);
