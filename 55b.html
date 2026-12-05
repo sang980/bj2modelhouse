@@ -587,7 +587,7 @@ if (homeCap) { /* 우리 집: 그린 하늘 원통 대신 조감도에서 찍은
   if (cap && cap.faces && cap.faces.length === 6) {
     const FACES = [[1, 0, 0, 0, 1, 0], [-1, 0, 0, 0, 1, 0], [0, 0, 1, 0, 1, 0], [0, 0, -1, 0, 1, 0], [0, 1, 0, 0, 0, -1], [0, -1, 0, 0, 0, 1]], D = 110, homeSky = new THREE.Group();
     cap.faces.forEach((src, i) => { const F = FACES[i], d = new THREE.Vector3(F[0], F[1], F[2]), u = new THREE.Vector3(F[3], F[4], F[5]), r = new THREE.Vector3().crossVectors(d, u);
-      const img = new Image(), t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); (homeSky.userData.tex || (homeSky.userData.tex = [])).push(t); img.onload = () => { t.needsUpdate = true; if (++homeSky.userData.n === 6) { homeSky.visible = true; skyParts.forEach(m => { m.material.visible = false; }); skyFloor.material.visible = false; } }; img.src = src;
+      const img = new Image(), t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); (homeSky.userData.tex || (homeSky.userData.tex = [])).push(t); img.onload = () => { t.needsUpdate = true; if (++homeSky.userData.n === 6 && !cap.ph) { homeSky.visible = true; skyParts.forEach(m => { m.material.visible = false; }); skyFloor.material.visible = false; } }; img.src = src;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * D, 2 * D), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, fog: false, depthWrite: false }));
       m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, u, d.clone().negate())); m.position.copy(d).multiplyScalar(D); m.renderOrder = -10; m.frustumCulled = false; homeSky.add(m); });
     const ER = (cap.info && cap.info.eyeRel) || null; window.__homeEye = ER ? new THREE.Vector3(ER[0], ER[1], WZ(11.25) + ER[2]) : null; window.__homeNear = cap.near || null;
@@ -600,8 +600,8 @@ if (homeCap) { /* 우리 집: 그린 하늘 원통 대신 조감도에서 찍은
     const whenLoaded = f => { const w = () => window.__mhLoaded ? setTimeout(f, 1200) : setTimeout(w, 400); w(); };
     if (cap && cap.hi) whenLoaded(() => swapFaces(cap.hi));
     if (late) { if (bs) bs.textContent = hd + '동 ' + hh + '호 — 창밖 풍경을 3D 조감도에서 찍는 중(집은 먼저 둘러보세요)';
-      late.then(c => { if (!(c && c.faces && c.faces.length === 6)) { if (bs) bs.textContent = hd + '동 ' + hh + '호 — 창밖 풍경을 찍지 못해 기본 풍경으로 보여 줍니다'; return; }
-        swapFaces(c.faces, () => { const I = c.info || {}, ER = I.eyeRel || null; if (ER && HS) { window.__homeEye = new THREE.Vector3(ER[0], ER[1], WZ(11.25) + ER[2]); HS.position.set(window.__homeEye.x, window.__homeEye.y + 1, window.__homeEye.z); } window.__homeInfo = c.info || null; if (bs) bs.textContent = (I.fl > 0 ? I.fl + '층' : '테라스층') + (I.f ? '(최고 ' + I.f + '층)' : '') + (I.facing ? ' · 거실 ' + I.facing : '') + ' · ' + (HOME_SIDE === 'L' ? '좌측' : '우측') + ' 현관' + (MIRROR ? '(평면 좌우 반전)' : '') + ' · 창밖은 3D 조감도의 실제 풍경'; }); }); } }
+      late.then(c => { if (!(c && c.faces && c.faces.length === 6)) { if (bs) bs.textContent = hd + '동 ' + hh + '호 — 창밖 풍경을 찍지 못해 기본 하늘로 보여 줍니다'; return; }
+        swapFaces(c.faces, () => { const I = c.info || {}, ER = I.eyeRel || null; if (ER && HS) { window.__homeEye = new THREE.Vector3(ER[0], ER[1], WZ(11.25) + ER[2]); HS.position.set(window.__homeEye.x, window.__homeEye.y + 1, window.__homeEye.z); } window.__homeInfo = c.info || null; if (HS) { HS.visible = true; skyParts.forEach(m => { m.material.visible = false; }); skyFloor.material.visible = false; } /* 12-05 사용자(108동 301호 창밖이 8층쯤으로 보임): 촬영 중 임시로 깔던 타입 기본 창밖 사진(다른 동·높은 층)은 층 높이가 달라 보여 주지 않고 그린 하늘로 두었다가, 이 집 사진이 다 찍히면 그때 사진 창밖으로 바꿈 */ if (bs) bs.textContent = (I.fl > 0 ? I.fl + '층' : '테라스층') + (I.f ? '(최고 ' + I.f + '층)' : '') + (I.facing ? ' · 거실 ' + I.facing : '') + ' · ' + (HOME_SIDE === 'L' ? '좌측' : '우측') + ' 현관' + (MIRROR ? '(평면 좌우 반전)' : '') + ' · 창밖은 3D 조감도의 실제 풍경'; }); }); } }
 }
 
 /* ───────── materials ───────── */
