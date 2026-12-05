@@ -1815,17 +1815,17 @@ function buildDong(D, G, MAT) {
     /* 세대 경계 수직 핀(앞면) + 층 띠 */
     for (let k = 0; k <= n; k++) { const s = k * tw - L / 2, ex = Math.max(-L / 2 + .25, Math.min(L / 2 - .25, s)); const px2 = cx + ux * ex + fx * (DEP / 2 + .14), pz2 = cz + uz * ex + fz * (DEP / 2 + .14);
       obox(px2, pz2, ux, uz, .28, .22, base, H + .3, { front: { gb: G.fin }, left: { gb: G.fin }, right: { gb: G.fin }, top: { gb: G.fin } }); /* 모형: 세대 경계 기둥은 가늘게 */ }
-    if (CAPQ) { /* 12-05 사용자 요청(버텍스 늘려 퀄리티업, 촬영 전용): 앞면 그림에만 있던 난간을 입체로 — 층·세대마다 거실 창 난간(위 난간대 7cm 돌출 + 중간 가로대 + 살대 15개)과 작은 창 3개 난간(위·중간 가로대), 그림 자리(세대마다 좌우 뒤집힌 반복)에 정확히 맞춤 */
+    if (CAPQ) { /* 12-05 사용자 요청(버텍스 늘려 퀄리티업, 촬영 전용) — 12-05 루프: 갈색 저층부(1~3층, 같은 배치 그림)부터 꼭대기까지: 앞면 그림에만 있던 난간을 입체로 — 층·세대마다 거실 창 난간(위 난간대 7cm 돌출 + 중간 가로대 + 살대 15개)과 작은 창 3개 난간(위·중간 가로대), 그림 자리(세대마다 좌우 뒤집힌 반복)에 정확히 맞춤 */
       const RW = { front: { gb: G.white }, left: { gb: G.white }, right: { gb: G.white }, top: { gb: G.white } }, RB = { front: { gb: G.white }, left: { gb: G.white }, right: { gb: G.white } }, ox = DEP / 2, yy = y => (1 - y / 256) * FH;
       const bar = (k, x0, x1, ya, yb3, dz, F) => { const f0 = x0 / 1024, f1 = x1 / 1024, m = k % 2 ? 1 - (f0 + f1) / 2 : (f0 + f1) / 2, sx = -L / 2 + tw * (k + m), w = tw * (f1 - f0), d = ox + dz / 2; obox(cx + ux * sx + fx * d, cz + uz * sx + fz * d, ux, uz, w, dz, ya, yb3, F); };
-      for (let j = Math.ceil(base / FH - 1e-6); (j + 1) * FH <= H + .01; j++) { const y0 = j * FH; for (let k = 0; k < n; k++) {
+      for (let j = Math.ceil((D.pit ? pitH : yT) / FH - 1e-6); (j + 1) * FH <= H + .01; j++) { const y0 = j * FH; for (let k = 0; k < n; k++) {
         bar(k, 296, 548, y0 + yy(159), y0 + yy(154), .08, RW); bar(k, 300, 544, y0 + yy(182), y0 + yy(180), .05, RW);
         for (let x = 306; x < 544; x += 16) bar(k, x, x + 2, y0 + yy(202), y0 + yy(159), .04, RB);
         for (const x0 of [30, 760, 900]) { bar(k, x0 - 4, x0 + 78, y0 + yy(159), y0 + yy(154), .07, RW); bar(k, x0, x0 + 74, y0 + yy(174), y0 + yy(172), .045, RW); } } } }
     if (CAPQ) { /* 12-05 루프(버텍스·디테일, 촬영 전용): 뒷면(북쪽) 그림 자리에 입체 — 사이 창 2개·짙은 띠 작은 창마다 창턱(9cm 돌출·물끊기 두께), 실외기 루버 둘레 돌출 테(위 차양 두껍게), 층마다 같은 자리 */
       const BW = { back: { gb: G.white }, left: { gb: G.white }, right: { gb: G.white }, top: { gb: G.white }, bottom: { gb: G.white } }, ob = DEP / 2, yy = y => (1 - y / 256) * FH;
       const bk = (k, x0, x1, ya, yb3, dz) => { const f0 = x0 / 1024, f1 = x1 / 1024, m = k % 2 ? 1 - (f0 + f1) / 2 : (f0 + f1) / 2, sx = L / 2 - tw * (k + m), d = ob + dz / 2; obox(cx + ux * sx - fx * d, cz + uz * sx - fz * d, ux, uz, tw * (f1 - f0), dz, ya, yb3, BW); };
-      for (let j = Math.ceil(base / FH - 1e-6); (j + 1) * FH <= H + .01; j++) { const y0 = j * FH; for (let k = 0; k < n; k++) {
+      for (let j = Math.ceil((D.pit ? pitH : yT) / FH - 1e-6); (j + 1) * FH <= H + .01; j++) { const y0 = j * FH; for (let k = 0; k < n; k++) {
         for (const x0 of [250, 655]) bk(k, x0 - 6, x0 + 126, y0 + yy(171), y0 + yy(166), .09); { const x0 = 250; bk(k, x0 - 3, x0 + 123, y0 + yy(196), y0 + yy(193), .12); bk(k, x0 - 3, x0 + 123, y0 + yy(239), y0 + yy(236), .1); bk(k, x0 - 3, x0, y0 + yy(236), y0 + yy(196), .1); bk(k, x0 + 120, x0 + 123, y0 + yy(236), y0 + yy(196), .1); }
         for (const wx of [118, 458, 522, 862]) bk(k, wx - 3, wx + 47, y0 + yy(147), y0 + yy(144), .07); } } }
     /* 모형 기준 앞면 구역: 가운데 세대 저·중층 차콜 패널, 2라인 동은 동쪽 끝 모서리 벽돌 띠(6층까지) */
