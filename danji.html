@@ -6729,6 +6729,11 @@ function capSlim() { /* 12-05 사용자(최적화): 촬영 전 그래픽 메모�
   for (const [m, k, t] of uses) { const n = rep.get(t); if (n) { m[k] = n; m.needsUpdate = true; } }
   for (const t of rep.keys()) { freed += t.image.width * t.image.height * 4 * 1.33; t.dispose(); }
   window.__capSlim = { tex: all.size, replaced: rep.size, freedMB: Math.round(freed / 1048576), halfMB: Math.round(fr2 / 1048576) }; }
+function capSlimGeo() { /* 12-05 루프(최적화): 촬영 전 모양 데이터 줄이기 — 면 방향(노멀)과 꼭짓점 색을 32비트 실수에서 16비트 정수로(노멀 오차 1/32767, 색 1/65535 — 그림 차이 없음), 범위를 벗어나는 값이 있는 모양은 그대로. 이미 올라간 GPU 버퍼는 내리고 다음 그리기에서 작은 것으로 다시 올림 */
+  const seen = new Set(); let saved = 0, n = 0; const scene = window.__danji && window.__danji.scene; if (!scene) return;
+  const conv = (g, k, T, S, lo) => { const at = g.attributes[k]; if (!at || at.isInterleavedBufferAttribute || !(at.array instanceof Float32Array) || at.usage !== THREE.StaticDrawUsage || at.normalized) return false; const src = at.array; for (let i = 0; i < src.length; i++) { const v = src[i]; if (!(v >= lo && v <= 1)) return false; } const dst = new T(src.length); for (let i = 0; i < src.length; i++) dst[i] = Math.round(src[i] * S); const na = new THREE.BufferAttribute(dst, at.itemSize, true); na.name = at.name; saved += src.byteLength - dst.byteLength; return na; };
+  scene.traverse(o => { const g = o.geometry; if (!g || seen.has(g) || !g.isBufferGeometry || o.isPoints || o.isLine) return; seen.add(g); if (g.morphAttributes && Object.keys(g.morphAttributes).length) return; const c1 = conv(g, 'normal', Int16Array, 32767, -1), c2 = conv(g, 'color', Uint16Array, 65535, 0); if (c1 || c2) { g.dispose(); if (c1) g.setAttribute('normal', c1); if (c2) g.setAttribute('color', c2); n++; } }); /* 먼저 dispose(옛 GPU 버퍼 내림) 뒤에 새 속성 */
+  window.__capSlimGeo = { geo: n, savedMB: Math.round(saved / 1048576) }; }
 function capSlimFar(eye, N) { /* 12-05 루프(최적화): 촬영 눈 위치에서 멀어 화면 한 픽셀보다 촘촘한 그림(텍셀)은 그 거리에 맞게 1/2·1/4로 줄여 그래픽 메모리 절약 — 가장 가까운 쓰임 기준·픽셀 각도는 보수적으로(1/N), 인스턴스 물체·작은 그림(512 미만)은 그대로라 사진은 같음 */
   const K = ['map', 'bumpMap', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap', 'metalnessMap', 'clearcoatMap', 'clearcoatRoughnessMap', 'specularIntensityMap'], lim = new Map(), uses = [], sph = new THREE.Sphere(), uvC = new Map();
   scene.updateMatrixWorld(true);
@@ -6741,7 +6746,7 @@ function capSlimFar(eye, N) { /* 12-05 루프(최적화): 촬영 눈 위치에�
   const rep = new Map(); let freed = 0;
   for (const [t, f] of lim) { if (!(f > 0) || t.userData.slim) continue; const w = Math.max(1, t.image.width >> f), h = Math.max(1, t.image.height >> f), c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(t.image, 0, 0, w, h); freed += (t.image.width * t.image.height - w * h) * 4 * 1.33; t.image = c; t.userData.slim = 1; t.needsUpdate = true; rep.set(t, t); }
   window.__capSlimFar = { tex: lim.size, shrunk: rep.size, freedMB: Math.round(freed / 1048576) }; }
-async function capHome(spec) { if (window.__impReady) await window.__impReady; try { capSlim(); } catch (e) { console.warn('capSlim', e); }  /* 12-05: 나무 임포스터 그림 다 받은 뒤 찍기 */
+async function capHome(spec) { if (window.__impReady) await window.__impReady; try { capSlim(); } catch (e) { console.warn('capSlim', e); } try { capSlimGeo(); } catch (e) { console.warn('capSlimGeo', e); }  /* 12-05: 나무 임포스터 그림 다 받은 뒤 찍기 */
   const [dS, hS] = String(spec).split('-'), v = capSpot(+dS, hS), post = m => { const msg = Object.assign({ type: 'danji-cap', cap: spec }, m); window.__capOut = msg; try { parent.postMessage(msg, '*'); } catch (e) {} };
   if (v.err) { post({ err: v.err }); return; }
   const NEAR = /[?&]near=1/.test(location.search), RC = LOW ? 45 : 60, GLc = renderer.getContext(), N = Math.min(LOW ? 1536 : CAP_HQ ? 4096 : 2048, renderer.capabilities.maxTextureSize, GLc.getParameter(GLc.MAX_RENDERBUFFER_SIZE), GLc.getParameter(GLc.MAX_VIEWPORT_DIMS)[0]), /* 11-21 사용자: 우리 집 창밖 사진 해상도 2배(PC 2048, 폰 1536) */ wait = ms => new Promise(r => setTimeout(r, ms)), eye = new THREE.Vector3(v.x, v.y, v.z), a = Math.atan2(v.fx, v.fz), ca = Math.cos(a), sa = Math.sin(a);
