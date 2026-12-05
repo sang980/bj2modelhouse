@@ -1911,8 +1911,30 @@ function cleanPaths(gOut, src, W0, H0) { /* 11-29 사용자 요청: 단지 데�
   const h0 = mk(); { const g = h0.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, W, H); }
   const pads = []; let C = thr(h0, 4, 25); C = thr(C, 4, 230); C = thr(C, 1.5, 225); C = thr(C, 1.5, 30); cc(C, 650, true, pads); cc(C, 375, false);
   let A = axis(C, 60, .3, .5); /* 축 방향은 30%만 길이어도 띠(톱니가 많은 길도 폭 유지), 직각 방향은 50% */ A = thr(A, 1.25, 225); A = thr(A, 1.25, 30);
-  const near = thr(A, 11.5, 30), R = op(C, near, (c, n) => c && !n), R2 = op(C, thr(R, 11.5, 30), (c, n) => c && n), F = op(A, R2, (x, y) => x || y); cc(F, 375, true); cc(F, 375, false);
+  const near = thr(A, 11.5, 30), R = op(C, near, (c, n) => c && !n), R2 = op(C, thr(R, 11.5, 30), (c, n) => c && n), F = op(A, R2, (x, y) => x || y); cc(F, 375, true); cc(F, 375, false); /* 12-05 사용자 요청(단지 내 길 반듯하게 연결): 동 축(U·V) 방향으로 7m 이하 끊긴 길 틈을 메우되, 메운 조각의 옆 폭이 5m 이하(길 폭 다리)일 때만 — 나란한 두 길 사이 긴 잔디 띠·넓은 화단은 그대로 */
+  { const Dm = Math.ceil(Math.hypot(W, H)), r = cnv(Dm, Dm), rg = r.getContext('2d'); rg.fillStyle = '#000'; rg.fillRect(0, 0, Dm, Dm); rg.translate(Dm / 2, Dm / 2); rg.rotate(-AX); rg.drawImage(F, -W / 2, -H / 2); rg.setTransform(1, 0, 0, 1, 0, 0);
+    const id = rg.getImageData(0, 0, Dm, Dm), d = id.data, N = Dm * Dm, v = new Uint8Array(N), add = new Uint8Array(N), Lm = 19, Wm = 14, st = new Int32Array(N), list = new Int32Array(N); for (let i = 0; i < N; i++) v[i] = d[i * 4] > 127 ? 1 : 0;
+    for (const dir of [0, 1]) { const f = new Uint8Array(N), at = (a, b) => dir ? b * Dm + a : a * Dm + b;
+      for (let a = 0; a < Dm; a++) { let last = -1; for (let b = 0; b < Dm; b++) { if (!v[at(a, b)]) continue; const gap = b - last - 1; if (last >= 0 && gap > 0 && gap <= Lm) for (let q = last + 1; q < b; q++) f[at(a, q)] = 1; last = b; } }
+      for (let i0 = 0; i0 < N; i0++) { if (f[i0] !== 1) continue; let sp = 0, n = 0, lo = 1e9, hi = -1e9; st[sp++] = i0; f[i0] = 2;
+        while (sp) { const i = st[--sp]; list[n++] = i; const x = i % Dm, y = (i / Dm) | 0, pa = dir ? x : y; if (pa < lo) lo = pa; if (pa > hi) hi = pa; for (const j of [x > 0 ? i - 1 : -1, x < Dm - 1 ? i + 1 : -1, y > 0 ? i - Dm : -1, y < Dm - 1 ? i + Dm : -1]) { if (j < 0 || f[j] !== 1) continue; f[j] = 2; st[sp++] = j; } }
+        if (hi - lo + 1 <= Wm && n >= 6) for (let k = 0; k < n; k++) add[list[k]] = 1; } }
+    let nb = 0; for (let i = 0; i < N; i++) { const p = add[i] ? 255 : 0; if (add[i] && !v[i]) nb++; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = p; d[i * 4 + 3] = 255; } rg.putImageData(id, 0, 0);
+    const g2 = F.getContext('2d'); g2.save(); g2.globalCompositeOperation = 'lighten'; g2.translate(W / 2, H / 2); g2.rotate(AX); g2.drawImage(r, -Dm / 2, -Dm / 2); g2.restore(); console.log('path bridges px', nb); }
   { const g = F.getContext('2d'); g.fillStyle = '#fff'; for (const [u0, u1, v0, v1] of pads) { g.beginPath(); for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) g.lineTo(u * ca - v * sa, u * sa + v * ca); g.closePath(); g.fill(); } }
+  { /* 12-05 사용자 요청(길 반듯하게 연결): 잔디 속에 떨어져 있던 동 옆 작은 포장 네모 → 동 축(U·V) 네 방향 중 동 건물을 지나지 않고 가장 가까운 길(25m 안)까지 곧은 띠(폭 최대 2.5m)로 이음 */
+    const kf = W0 / 2655 / 2, sd = 1 / .1375 * kf, BL = DONG.flatMap(D => D.w.map(w => { const ax = w.a[0] * kf, ay = w.a[1] * kf, bx = w.b[0] * kf, by = w.b[1] * kf, L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L, o = .8 * sd; return { ax: ax - uy * o, ay: ay + ux * o, ux, uy, L, hd: 5.8 * sd, ex: .8 * sd }; }));
+    const inB = (x, y) => BL.some(q => { const dx = x - q.ax, dy = y - q.ay, t = dx * q.ux + dy * q.uy, n = -dx * q.uy + dy * q.ux; return t > -q.ex && t < q.L + q.ex && Math.abs(n) < q.hd; });
+    const g = F.getContext('2d'), dd = g.getImageData(0, 0, W, H).data, wh = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi >= 0 && yi >= 0 && xi < W && yi < H && dd[(yi * W + xi) * 4] > 127; }, XY = (u, v) => [u * ca - v * sa, u * sa + v * ca];
+    let nc = 0; g.fillStyle = '#fff';
+    for (const [u0, u1, v0, v1] of pads) { const uc = (u0 + u1) / 2, vc = (v0 + v1) / 2; if (inB(...XY(uc, vc))) continue;
+      let touch = 0; for (let k = 0; k < 24; k++) { const f = k / 24; for (const [u, v] of [[u0 + (u1 - u0) * f, v0 - 2], [u0 + (u1 - u0) * f, v1 + 2], [u0 - 2, v0 + (v1 - v0) * f], [u1 + 2, v0 + (v1 - v0) * f]]) if (wh(...XY(u, v))) touch++; } if (touch > 2) continue;
+      let best = null; for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const e0 = du > 0 ? u1 - uc : du < 0 ? uc - u0 : dv > 0 ? v1 - vc : vc - v0;
+        for (let t = e0 + 1; t < e0 + 70; t += .5) { const p = XY(uc + du * t, vc + dv * t); if (inB(...p)) break; if (wh(...p)) { if (!best || t - e0 < best.l) best = { du, dv, e0, t, l: t - e0 }; break; } } }
+      if (!best) continue; const hw = Math.min(3.5, (best.du ? v1 - v0 : u1 - u0) / 2), { du, dv, e0, t } = best, Q = [];
+      for (const [tt, ss] of [[e0 - 1, -hw], [t + 1, -hw], [t + 1, hw], [e0 - 1, hw]]) Q.push(XY(uc + du * tt + dv * ss, vc + dv * tt + du * ss));
+      g.beginPath(); for (const q of Q) g.lineTo(q[0], q[1]); g.closePath(); g.fill(); nc++; }
+    console.log('pad links', nc, 'of', pads.length); }
   gOut.save(); gOut.setTransform(1, 0, 0, 1, 0, 0); gOut.globalCompositeOperation = 'copy'; gOut.filter = 'blur(1px)'; gOut.imageSmoothingEnabled = true; gOut.drawImage(F, 0, 0, W0, H0); gOut.restore();
   const id = gOut.getImageData(0, 0, W0, H0), d = id.data; for (let i = 0; i < d.length; i += 4) { const v = d[i] > 127 ? 255 : 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } gOut.putImageData(id, 0, 0); }
 function straightenMask(g, W0, H0, f = 2, eps = 2.5) {
