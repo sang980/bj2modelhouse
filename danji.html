@@ -6600,6 +6600,10 @@ async function capHome(spec) { if (window.__impReady) await window.__impReady; /
 (async () => {
   try { await build(); } catch (e) { console.error(e); $('#loading p').textContent = '불러오기 중 문제가 생겼습니다: ' + e.message; return; }
   const v = VIEWS.bird; camera.position.set(...v.p); controls.target.set(...v.t); controls.update();
+  if (!CAP_MODE) try { /* 12-05 사용자(로딩·실행이 많이 버벅이고 느려짐): 첫 화면에서 텍스처 약 270장 올리기 + 셰이더 컴파일이 한꺼번에 몰려 약 1.6초 멈추던 것 → 로딩 화면에서 텍스처를 8ms씩 나눠 GPU로 올리고, 셰이더는 드라이버 병렬 컴파일(compileAsync)로 미리 — 첫 화면부터 부드럽게 */
+    prog(96); await tick(); const texs = new Set(); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap', 'emissiveMap', 'metalnessMap', 'alphaMap', 'aoMap']) if (m[k] && m[k].isTexture) texs.add(m[k]); });
+    let t0 = performance.now(), i = 0; for (const t of texs) { try { renderer.initTexture(t); } catch (e) {} i++; if (performance.now() - t0 > 8) { prog(96 + 2 * i / texs.size); await tick(); t0 = performance.now(); } }
+    prog(98); await tick(); if (renderer.compileAsync) await renderer.compileAsync(scene, camera); } catch (e) { console.warn('precompile', e); }
   prog(100); loop(); setTimeout(() => $('#loading').classList.add('done'), 150);
   const fromHash = () => { const m = location.hash.match(/^#(\d{3})-(\d{3,4})$/); if (m && !(unit && location.hash === unit.hash)) { enterUnit(+m[1], +m[2]); if (unit) unit.hash = location.hash; } }; /* 주소 #104-1003 → 그 세대 거실 전망 */
   if (CAP_MODE) { capHome(CAP_MODE); return; } /* 우리 집 창밖 촬영 모드 */
