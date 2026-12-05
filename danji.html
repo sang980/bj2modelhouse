@@ -125,7 +125,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const $ = s => document.querySelector(s);
 const LITE = /[?&]lite=1/.test(location.search); /* 그래픽 메모리 부족으로 3D가 끊긴 뒤 다시 불러올 때 */
-const PHONE = LITE || matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 560; const CAPQ = !PHONE && /[?&]cap=/.test(location.search) && !/[?&]hq=0/.test(location.search); const LOW = PHONE || !CAPQ; /* 12-05 사용자: 디테일 단계 LOW = 휴대폰 또는 데스크톱 3D 조감도(가볍게, 성능) · 데스크톱 스카이박스 촬영(?cap)만 최고 화질·텍스처·재질·버텍스 — 휴대폰은 예전과 같음 */ /* 12-05 사용자: 고화질(고해상도 텍스처·PBR·입체 난간·나무 임포스터)은 우리 집 창밖 스카이박스 촬영(?cap)에서만 — 3D 조감도는 가볍게(성능) */
+const PHONE = LITE || matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 560; const CAPQ = !PHONE && /[?&]cap=/.test(location.search) && !/[?&]hq=0/.test(location.search); const LOW = PHONE || !(CAPQ || /[?&]cap=/.test(location.search)); /* 12-05 사용자(테라스 밖 마당이 뿌옇게 늘어나 보임): 최고 화질 촬영이 실패해 보통 화질(hq=0)로 다시 찍을 때도 휴대폰 단계가 아닌 데스크톱 디테일(잔디·길 결, 고른 바닥)로 — 휴대폰 단계는 lite=1 마지막 재시도만 */ /* 12-05 사용자: 디테일 단계 LOW = 휴대폰 또는 데스크톱 3D 조감도(가볍게, 성능) · 데스크톱 스카이박스 촬영(?cap)만 최고 화질·텍스처·재질·버텍스 — 휴대폰은 예전과 같음 */ /* 12-05 사용자: 고화질(고해상도 텍스처·PBR·입체 난간·나무 임포스터)은 우리 집 창밖 스카이박스 촬영(?cap)에서만 — 3D 조감도는 가볍게(성능) */
 const TQ4 = CAPQ ? 4 : 1, TQ2 = CAPQ ? 2 : 1; /* 12-05 루프(텍스처): 촬영 때만 작은 그림 해상도 배율 — 위쪽 코드에서도 쓰므로 CAPQ 바로 아래 */
 const tick = () => new Promise(r => { let d = false; const go = () => { if (!d) { d = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 80); }); /* 11-16: 휴대폰에서 로딩 중 다른 앱·화면 꺼짐(화면 갱신 멈춤)에도 로딩이 멈추지 않게 */
 const prog = p => { $('#lp').textContent = Math.round(p) + '%'; };
