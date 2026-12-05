@@ -2054,7 +2054,7 @@ function detailDeck(mat, maskTex) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform sampler2D tPav; uniform sampler2D tGrs; uniform sampler2D tMask; uniform sampler2D tDot; uniform sampler2D tBlot;').replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 c = diffuseColor.rgb; float gn = c.g - max(c.r, c.b), mx = max(c.r, max(c.g, c.b)), sat = mx - min(c.r, min(c.g, c.b)), lum = dot(c, vec3(.299, .587, .114));
-        float pv = smoothstep(.3, .7, texture2D(tMask, vMapUv).r); /* 길 마스크 */
+        ${CAPQ ? 'float mR = texture2D(tMask, vMapUv).r, mW = max(fwidth(mR) * .7, .015); float pv = smoothstep(.5 - mW, .5 + mW, mR);' : 'float pv = smoothstep(.3, .7, texture2D(tMask, vMapUv).r);'} /* 길 마스크 — 12-05 사용자(테라스 밖 마당 바닥이 늘어나 보임): 촬영 때는 저해상도 마스크를 0.5 선에서 화면 한두 픽셀 폭으로 잘라 잔디·길 경계가 1~2m 뿌옇게 번지지 않고 또렷하게 */
         float asph = (1. - smoothstep(.16, .26, lum)) * (1. - smoothstep(.06, .12, sat)); /* 어두운 무채색 = 차로 */
         float gr = 1. - pv; /* 단지 안에는 지상 차로가 없음(모형): 길 아닌 곳은 모두 잔디 */ /* 나머지는 모형처럼 고른 잔디 */
         float P = texture2D(tPav, vWP.xz * .5).r, G = texture2D(tGrs, vWP.xz / 3.).r;
@@ -4685,7 +4685,7 @@ async function buildOSM() {
   await YLD();
   if (!G.foSign) { G.foSign = new GB(); M.foSign = new THREE.MeshLambertMaterial({ map: foSignTex(), transparent: true, alphaTest: .35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); }
   await YLD();
-  for (const k in M) if (k !== 'foSign' && M[k].map) { M[k].emissiveMap = M[k].map; M[k].emissive = new THREE.Color('#161616'); } if (CAPQ) for (const k in M) M[k] = toPhys(M[k], k === 'foSign' ? { roughness: .6 } : { roughness: .8, specularIntensity: .45, envMapIntensity: .3, bumpMap: M[k].map, bumpScale: 1.2 }); /* 외벽 그림의 밝고 어두운 차(창 홈·줄눈·띠)를 얕은 요철로 — 비스듬한 햇빛에 창이 안으로 들어가 보임 */ /* 12-05 루프(재질): 촬영 때만 주변 건물 외벽(포레스티아·자이·빌라·상가·관공서) Lambert → Physical 칠 재질 — 해 쪽 면은 은은한 반사광, 하늘 반사 .3·스스로 빛남 #161616 그대로 */ /* 그늘진 면도 하늘빛을 받아 너무 어둡지 않게(주변 건물은 환경광 반사가 없음) — 11-29 사용자(빛 방향 음영이 안 보임): 스스로 빛남 #5c5c5c → #161616 */
+  for (const k in M) if (k !== 'foSign' && M[k].map) { M[k].emissiveMap = M[k].map; M[k].emissive = new THREE.Color('#161616'); } if (CAPQ) for (const k in M) M[k] = toPhys(M[k], k === 'foSign' ? { roughness: .6 } : { roughness: .8, specularIntensity: .45, envMapIntensity: .3, bumpMap: M[k].map, bumpScale: .04 }); /* 12-05: 단지 동 외벽과 같은 요철 세기(.04) — 1.2는 가까운 빌라에서 창 둘레가 얼룩져 보일 만큼 셈 */ /* 외벽 그림의 밝고 어두운 차(창 홈·줄눈·띠)를 얕은 요철로 — 비스듬한 햇빛에 창이 안으로 들어가 보임 */ /* 12-05 루프(재질): 촬영 때만 주변 건물 외벽(포레스티아·자이·빌라·상가·관공서) Lambert → Physical 칠 재질 — 해 쪽 면은 은은한 반사광, 하늘 반사 .3·스스로 빛남 #161616 그대로 */ /* 그늘진 면도 하늘빛을 받아 너무 어둡지 않게(주변 건물은 환경광 반사가 없음) — 11-29 사용자(빛 방향 음영이 안 보임): 스스로 빛남 #5c5c5c → #161616 */
   await YLD();
   const FOREST_P = ((GEO.env && GEO.env.land) || []).filter(l => l.n && /포레스티아/.test(l.n)).map(l => l.p);
   await YLD();
