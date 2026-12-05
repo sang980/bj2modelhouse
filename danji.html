@@ -4685,7 +4685,7 @@ async function buildOSM() {
   await YLD();
   if (!G.foSign) { G.foSign = new GB(); M.foSign = new THREE.MeshLambertMaterial({ map: foSignTex(), transparent: true, alphaTest: .35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); }
   await YLD();
-  for (const k in M) if (k !== 'foSign' && M[k].map) { M[k].emissiveMap = M[k].map; M[k].emissive = new THREE.Color('#161616'); } /* 그늘진 면도 하늘빛을 받아 너무 어둡지 않게(주변 건물은 환경광 반사가 없음) — 11-29 사용자(빛 방향 음영이 안 보임): 스스로 빛남 #5c5c5c → #161616 */
+  for (const k in M) if (k !== 'foSign' && M[k].map) { M[k].emissiveMap = M[k].map; M[k].emissive = new THREE.Color('#161616'); } if (CAPQ) for (const k in M) M[k] = toPhys(M[k], k === 'foSign' ? { roughness: .6 } : { roughness: .8, specularIntensity: .45, envMapIntensity: .3, bumpMap: M[k].map, bumpScale: 1.2 }); /* 외벽 그림의 밝고 어두운 차(창 홈·줄눈·띠)를 얕은 요철로 — 비스듬한 햇빛에 창이 안으로 들어가 보임 */ /* 12-05 루프(재질): 촬영 때만 주변 건물 외벽(포레스티아·자이·빌라·상가·관공서) Lambert → Physical 칠 재질 — 해 쪽 면은 은은한 반사광, 하늘 반사 .3·스스로 빛남 #161616 그대로 */ /* 그늘진 면도 하늘빛을 받아 너무 어둡지 않게(주변 건물은 환경광 반사가 없음) — 11-29 사용자(빛 방향 음영이 안 보임): 스스로 빛남 #5c5c5c → #161616 */
   await YLD();
   const FOREST_P = ((GEO.env && GEO.env.land) || []).filter(l => l.n && /포레스티아/.test(l.n)).map(l => l.p);
   await YLD();
@@ -6778,7 +6778,7 @@ async function capHome(spec) { if (window.__impReady) await window.__impReady; /
     prog(98); await tick(); if (renderer.compileAsync && !CAP_MODE) await renderer.compileAsync(scene, camera); } catch (e) { console.warn('precompile', e); } /* 창밖 촬영 모드도 텍스처는 미리 나눠 올림(고화질 텍스처를 첫 촬영에서 한꺼번에 올리며 약 7초 멈추던 것) — 셰이더는 촬영 재질로 바꾼 뒤 촬영 직전에 */
   prog(100); if (!CAP_MODE) loop(); /* 12-05 사용자(버벅임): 창밖 촬영 모드는 화면 그리기 반복을 돌리지 않음 — 촬영 해상도(4096)로 커진 캔버스에 매 프레임 단지 전체를 다시 그리며 GPU를 잡아먹던 것(촬영은 면마다 직접 그림) */ setTimeout(() => $('#loading').classList.add('done'), 150);
   const fromHash = () => { const m = location.hash.match(/^#(\d{3})-(\d{3,4})$/); if (m && !(unit && location.hash === unit.hash)) { enterUnit(+m[1], +m[2]); if (unit) unit.hash = location.hash; } }; /* 주소 #104-1003 → 그 세대 거실 전망 */
-  if (CAP_MODE) { capHome(CAP_MODE); return; } /* 우리 집 창밖 촬영 모드 */
+  if (CAP_MODE) { const capFail = why => { if (window.__capOut) return; const m = { type: 'danji-cap', cap: CAP_MODE, err: why, hq: CAP_HQ }; window.__capOut = m; try { parent.postMessage(m, '*'); } catch (er) {} }; canvas.addEventListener('webglcontextlost', () => capFail('blank')); capHome(CAP_MODE).catch(e => { console.warn('cap', e); capFail('blank'); }); return; } /* 12-05 사용자(거실 창밖 스카이박스가 안 나옴): 촬영 중 오류·그래픽 메모리 끊김이면 4분 기다리지 않고 바로 알려 보통 화질로 다시 찍게 함 */ /* 우리 집 창밖 촬영 모드 */
   setTimeout(fromHash, 400); addEventListener('hashchange', fromHash);
 })();
 </script>

@@ -582,7 +582,7 @@ sky.position.y = -1; scene.add(sky);
 const skyFloor = new THREE.Mesh(new THREE.CircleGeometry(70, 48), new THREE.MeshBasicMaterial({ color: 0x8a9a7c, toneMapped: false }));
 skyFloor.rotation.x = -Math.PI / 2; skyFloor.position.y = -46; scene.add(skyFloor);
 if (homeCap) { /* 우리 집: 그린 하늘 원통 대신 조감도에서 찍은 실제 창밖 6면 상자(거실 창 바깥 = +z 를 실제 거실 방향으로 돌려 찍음) */
-  await phase(HOME ? '우리 집 창밖 풍경을 3D 조감도에서 찍는 중' : '창밖 풍경을 불러오는 중', 8); const PEND = !!HOME && !HOME_NEAR; let cap = PEND ? await Promise.race([homeCap, new Promise(r => setTimeout(() => r(null), 1500))]) : await homeCap, late = null; if (PEND && !cap) { late = homeCap; try { const r = await fetch(SKYBAKE + 'info.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); cap = { faces: [0, 1, 2, 3, 4, 5].map(i => SKYBAKE + 'm' + i + '.jpg?v=' + j.v), info: null, ph: true }; } } catch (e) {} }
+  await phase(HOME ? '우리 집 창밖 풍경을 3D 조감도에서 찍는 중' : '창밖 풍경을 불러오는 중', 8); const PEND = !!HOME && !HOME_NEAR; let cap = PEND ? await Promise.race([homeCap, new Promise(r => setTimeout(() => r(null), 1500))]) : await homeCap, late = null; if (PEND && !(cap && cap.faces)) { late = homeCap; try { const r = await fetch(SKYBAKE + 'info.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); cap = { faces: [0, 1, 2, 3, 4, 5].map(i => SKYBAKE + 'm' + i + '.jpg?v=' + j.v), info: null, ph: true }; } } catch (e) {} }
   const [hd, hh] = HOME ? HOME.split('-') : ['', ''], bb = document.querySelector('.brand b'), bs = document.querySelector('.brand small');
   if (cap && cap.faces && cap.faces.length === 6) {
     const FACES = [[1, 0, 0, 0, 1, 0], [-1, 0, 0, 0, 1, 0], [0, 0, 1, 0, 1, 0], [0, 0, -1, 0, 1, 0], [0, 1, 0, 0, 0, -1], [0, -1, 0, 0, 0, 1]], D = 110, homeSky = new THREE.Group();
@@ -600,7 +600,7 @@ if (homeCap) { /* 우리 집: 그린 하늘 원통 대신 조감도에서 찍은
     const whenLoaded = f => { const w = () => window.__mhLoaded ? setTimeout(f, 1200) : setTimeout(w, 400); w(); };
     if (cap && cap.hi) whenLoaded(() => swapFaces(cap.hi));
     if (late) { if (bs) bs.textContent = hd + '동 ' + hh + '호 — 창밖 풍경을 3D 조감도에서 찍는 중(집은 먼저 둘러보세요)';
-      late.then(c => { if (!(c && c.faces && c.faces.length === 6)) { if (bs) bs.textContent = hd + '동 ' + hh + '호 — 창밖 풍경을 찍지 못해 기본 하늘로 보여 줍니다'; return; }
+      late.then(c => { if (!(c && c.faces && c.faces.length === 6)) { const fb = () => { if (HS && HS.userData.n === 6) { HS.visible = true; skyParts.forEach(m => { m.material.visible = false; }); skyFloor.material.visible = false; return true; } return false; }; const ok = fb() || (setTimeout(fb, 3000), false); if (bs) bs.textContent = hd + '동 ' + hh + '호 — 이 기기에서 창밖을 찍지 못해 이 타입 기본 창밖 사진으로 보여 줍니다(층 높이는 다를 수 있음)'; return; } /* 12-05 사용자(거실 창밖 스카이박스가 안 나옴): 촬영 실패 때 그린 하늘 대신 미리 구워 둔 타입 창밖 사진을 보여 줌 */
         swapFaces(c.faces, () => { const I = c.info || {}, ER = I.eyeRel || null; if (ER && HS) { window.__homeEye = new THREE.Vector3(ER[0], ER[1], WZ(11.25) + ER[2]); HS.position.set(window.__homeEye.x, window.__homeEye.y + 1, window.__homeEye.z); } window.__homeInfo = c.info || null; if (HS) { HS.visible = true; skyParts.forEach(m => { m.material.visible = false; }); skyFloor.material.visible = false; } /* 12-05 사용자(108동 301호 창밖이 8층쯤으로 보임): 촬영 중 임시로 깔던 타입 기본 창밖 사진(다른 동·높은 층)은 층 높이가 달라 보여 주지 않고 그린 하늘로 두었다가, 이 집 사진이 다 찍히면 그때 사진 창밖으로 바꿈 */ if (bs) bs.textContent = (I.fl > 0 ? I.fl + '층' : '테라스층') + (I.f ? '(최고 ' + I.f + '층)' : '') + (I.facing ? ' · 거실 ' + I.facing : '') + ' · ' + (HOME_SIDE === 'L' ? '좌측' : '우측') + ' 현관' + (MIRROR ? '(평면 좌우 반전)' : '') + ' · 창밖은 3D 조감도의 실제 풍경'; }); }); } }
 }
 
