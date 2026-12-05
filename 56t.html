@@ -302,7 +302,7 @@ async function phase(msg, pct) { LOADLOG.phases.push([Math.round(performance.now
 try {
 await phase('화면을 준비하는 중', 3);
 /* 우리 집 들어가기(?home=108-301): 3D 조감도를 숨은 iframe(danji.html?cap=…)으로 열어 그 세대 거실 쪽 눈높이에서 6면을 찍어 옴 — 창밖 배경으로 씀 */
-const HOME = (() => { const h = new URLSearchParams(location.search).get('home'); return h && /^1\d\d-T?\d{3,4}$/i.test(h) ? h.toUpperCase() : null; })();
+const HOME = (() => { const h = new URLSearchParams(location.search).get('home'); return h && /^1\d\d-T?\d{3,4}$/i.test(h) ? h.toUpperCase() : null; })(); /* 12-05 사용자(동호배치도): 같은 타입도 라인마다 현관이 좌우로 바뀜 — 홀수 라인(1·3호) 좌측 현관, 짝수 라인(2·4호) 우측 현관. 이 모델은 평면도 기준 'L' 현관이라 반대쪽 라인이면 화면 전체를 좌우 반전(창밖 풍경·해 방향은 실제 그대로) */ const HOME_SIDE = HOME ? (parseInt(HOME.slice(-2), 10) % 2 === 1 ? 'L' : 'R') : null, MIRROR = !!HOME_SIDE && HOME_SIDE !== 'L'; window.__mhMirror = MIRROR;
 const HOME_NEAR = true && !!HOME && /-T/.test(HOME); /* 테라스 세대: 거실 밖으로 나갈 수 있어 가까운 주변(반경 45~60m)은 진짜 3D로 받아 옴 */
 const SKYBAKE = 'sky/56t/'; /* 11-29 사용자(거실 뷰가 장난감 같음 → 창밖 스카이돔을 최고 화질로): 기본 거실(우리 집 미선택)도 그린 하늘 원통 대신 조감도 최고 화질 촬영(한 면 4096px·AO·실제 낮빛)으로 미리 구워 둔 6면 사진 — 폰은 1536px */ const homeCap = !HOME ? (async () => { try { const r = await fetch(SKYBAKE + 'info.json', { cache: 'no-cache' }); if (!r.ok) return null; const j = await r.json(), mob = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 560; return { faces: [0, 1, 2, 3, 4, 5].map(i => SKYBAKE + (mob ? 'm' : 'f') + i + '.jpg?v=' + j.v), info: j.info, baked: true }; } catch (e) { return null; } })() : (async () => { let DV = ''; try { const r = await fetch('danji.html', { method: 'HEAD', cache: 'no-cache' }); DV = (r.headers.get('etag') || r.headers.get('last-modified') || '').replace(/[^\w]/g, '').slice(-24); } catch (e) {} const CK = 'homecap:' + HOME + ':' + DV; /* 11-28 사용자: 3D 단지가 바뀌면 거실 뷰도 다시 — 조감도 파일 버전(ETag·수정 시각)을 저장 키·iframe 주소에 넣어, 바뀐 뒤엔 예전 사진을 쓰지 않고 새로 찍음 */ if (!HOME_NEAR && DV && self.caches) try { const C = await caches.open('homecap'), r = await C.match('homecap/' + encodeURIComponent(CK)); if (r) { const j = await r.json(); if (j.info && j.info.eyeRel && j.info.hz) return j; } } catch (e) {} /* 최고 화질 사진(한 집 약 10MB)은 세션 저장소에 안 들어가 브라우저 캐시 저장소에 둠 */ if (!HOME_NEAR && DV) try { const c = sessionStorage.getItem(CK); if (c) { const j = JSON.parse(c); if (j.info && j.info.eyeRel && j.info.hz) return Promise.resolve(j); } } catch (e) {}
   return new Promise(res => { const fr = document.createElement('iframe'); fr.src = 'danji.html?cap=' + encodeURIComponent(HOME) + (HOME_NEAR ? '&near=1' : '') + (DV ? '&dv=' + DV : ''); fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
@@ -335,7 +335,7 @@ RectAreaLightUniformsLib.init();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xcfdbe6);
-const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 300);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 300); if (MIRROR) { /* 좌우 반전: 투영 행렬 x를 뒤집고(클릭·라벨 위치는 같은 행렬이라 그대로 맞음), 뒤집힌 화면에서 면 앞뒤(감기 방향)를 주 카메라 그릴 때만 반대로 — 그림자·큐브맵은 그대로 */ const upm = camera.updateProjectionMatrix.bind(camera); camera.updateProjectionMatrix = () => { upm(); camera.projectionMatrix.elements[0] *= -1; camera.projectionMatrix.elements[4] *= -1; camera.projectionMatrix.elements[8] *= -1; camera.projectionMatrix.elements[12] *= -1; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }; camera.updateProjectionMatrix(); const gl = renderer.getContext(), ff = gl.frontFace.bind(gl); let inv = false, last = gl.CCW; const put = () => ff(inv ? (last === gl.CW ? gl.CCW : gl.CW) : last); gl.frontFace = m => { last = m; put(); }; const setInv = v => { if (v !== inv) { inv = v; put(); } }; const rr = renderer.render.bind(renderer); renderer.render = (sc, cm) => { const p = inv; setInv(cm === camera); try { rr(sc, cm); } finally { setInv(p); } }; const sr = renderer.shadowMap.render.bind(renderer.shadowMap); renderer.shadowMap.render = (...a) => { const p = inv; setInv(false); try { sr(...a); } finally { setInv(p); } }; }
 camera.rotation.order = 'YXZ';
 
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -596,9 +596,9 @@ if (homeCap) { /* 우리 집: 그린 하늘 원통 대신 조감도에서 찍은
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * D, 2 * D), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, fog: false, depthWrite: false }));
       m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, u, d.clone().negate())); m.position.copy(d).multiplyScalar(D); m.renderOrder = -10; m.frustumCulled = false; homeSky.add(m); });
     const ER = (cap.info && cap.info.eyeRel) || null; window.__homeEye = ER ? new THREE.Vector3(ER[0], ER[1], WZ(8.15) + ER[2]) : null; window.__homeNear = cap.near || null;
-    if (ER) homeSky.position.set(window.__homeEye.x, window.__homeEye.y + 1, window.__homeEye.z); else homeSky.position.set(WX(6.97), 1.53 + 1, WZ(8.15 - 2.5)); sky.add(homeSky); window.__homeSky = homeSky; window.__homeInfo = cap.info || null; homeSky.visible = false; homeSky.userData.n = 0; /* 6면 사진이 다 들어오면 그린 하늘을 숨기고 바꿔 보여 줌(받는 동안 창밖이 검게 비지 않게) — 하늘 원통의 자식이라 전체 보기에서 함께 숨음 */
+    if (ER) homeSky.position.set(window.__homeEye.x, window.__homeEye.y + 1, window.__homeEye.z); else homeSky.position.set(WX(6.97), 1.53 + 1, WZ(8.15 - 2.5)); sky.add(homeSky); if (MIRROR) homeSky.scale.x = -1; /* 반전 화면에서도 창밖은 실제 방향으로 보이게 한 번 더 뒤집음 */ window.__homeSky = homeSky; window.__homeInfo = cap.info || null; homeSky.visible = false; homeSky.userData.n = 0; /* 6면 사진이 다 들어오면 그린 하늘을 숨기고 바꿔 보여 줌(받는 동안 창밖이 검게 비지 않게) — 하늘 원통의 자식이라 전체 보기에서 함께 숨음 */
     const I = cap.info || {}; if (HOME && bb) bb.textContent = hd + '동 ' + hh + '호 · ' + bb.textContent.replace(/^신혼희망타운\s*/, '');
-    if (HOME && bs) bs.textContent = (I.fl > 0 ? I.fl + '층' : '테라스층') + (I.f ? '(최고 ' + I.f + '층)' : '') + (I.facing ? ' · 거실 ' + I.facing : '') + ' · 창밖은 3D 조감도의 실제 풍경';
+    if (HOME && bs) bs.textContent = (I.fl > 0 ? I.fl + '층' : '테라스층') + (I.f ? '(최고 ' + I.f + '층)' : '') + (I.facing ? ' · 거실 ' + I.facing : '') + ' · ' + (HOME_SIDE === 'L' ? '좌측' : '우측') + ' 현관' + (MIRROR ? '(평면 좌우 반전)' : '') + ' · 창밖은 3D 조감도의 실제 풍경';
   } else if (HOME && bs) bs.textContent = hd + '동 ' + hh + '호 — 창밖 풍경을 불러오지 못해 기본 하늘로 보여 줍니다';
 }
 
@@ -3277,7 +3277,7 @@ const player = { x: WX(2.65), z: WZ(3.0), yaw: Math.PI, pitch: -.05 };
 // start in the living room looking toward the sofa & window, like the film's opening
 player.x = WX(7.6); player.z = WZ(3.9); player.yaw = Math.atan2(-(6.3 - 7.6), -(8.6 - 3.9)); // 식당에서 거실·테라스를 바라보는 시작 시점
 let mode = 'first';
-const orbit = new OrbitControls(camera, canvas);
+const orbit = new OrbitControls(camera, canvas); if (MIRROR) { /* 반전 화면의 전체 보기: 좌우로 끌 때 도는 방향이 거꾸로 느껴지지 않게 가로 회전량만 되돌림(사용자가 끄는 동안 + 관성) */ let az0 = null, act = false, endT = 0, busy = false; const sph = new THREE.Spherical(), off = new THREE.Vector3(); orbit.addEventListener('start', () => { act = true; endT = 0; az0 = orbit.getAzimuthalAngle(); }); orbit.addEventListener('end', () => { endT = performance.now(); }); orbit.addEventListener('change', () => { if (busy) return; const az = orbit.getAzimuthalAngle(); if (!act || az0 === null) { az0 = az; return; } if (endT && performance.now() - endT > 1500) { act = false; az0 = az; return; } let d = az - az0; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < 1e-7 || Math.abs(d) > 1) { az0 = az; return; } const want = az0 - d; busy = true; off.copy(camera.position).sub(orbit.target); sph.setFromVector3(off); sph.theta = want; off.setFromSpherical(sph); camera.position.copy(orbit.target).add(off); camera.lookAt(orbit.target); busy = false; az0 = want; }); }
 orbit.enableDamping = true; orbit.target.set(0, 0, 0); orbit.maxPolarAngle = Math.PI * .45; orbit.minDistance = 5; orbit.maxDistance = 26; orbit.enabled = false;
 const keys = {};
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys[e.code] = true; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.code === 'KeyR' && selected) rotateSelected(); if (e.code === 'KeyE' && !e.repeat) { if (hintSet) { toggleSet(hintSet); hintKey = ''; } else pickDoorAt(0, 0, 2.6); } });
@@ -3380,7 +3380,7 @@ canvas.addEventListener('pointermove', e => {
   if (!look || e.pointerId !== look.id) return;
   const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY;
   const s = isTouch ? .006 : .0042;
-  player.yaw -= dx * s; player.pitch = Math.max(-1.1, Math.min(1.0, player.pitch - dy * s * .8)); /* 드래그 방향: 11-17 사용자 요청으로 다시 원래대로(9a2fb2c 되돌림) */
+  player.yaw -= dx * s * (MIRROR ? -1 : 1); player.pitch = Math.max(-1.1, Math.min(1.0, player.pitch - dy * s * .8)); /* 드래그 방향: 11-17 사용자 요청으로 다시 원래대로(9a2fb2c 되돌림) */
 });
 const lookEnd = e => { if (look && e.pointerId === look.id) look = null; };
 canvas.addEventListener('pointerup', lookEnd); canvas.addEventListener('pointercancel', lookEnd);
@@ -4196,7 +4196,7 @@ addEventListener('resize', resize); resize();
 /* ───────── minimap ───────── */
 const mini = document.getElementById('mini'), mx = mini.getContext('2d');
 const MAP = { pad: 18, s: (340 - 36) / 12.2, px: (496 - 12.32 * (340 - 36) / 12.2) / 2 };
-const mapX = x => MAP.px + x * MAP.s, mapZ = z => MAP.pad + z * MAP.s * 1;
+const mapX = x => MIRROR ? mini.width - (MAP.px + x * MAP.s) : MAP.px + x * MAP.s, mapZ = z => MAP.pad + z * MAP.s * 1;
 // 미니맵은 위치·방향이 바뀌었을 때만 다시 그림(매 프레임 2D 캔버스 그리기 비용 절약)
 const miniLast = { x: NaN, z: NaN, yaw: NaN };
 function drawMiniIfNeeded() {
@@ -4210,18 +4210,18 @@ function drawMini() {
   for (const r of rooms) {
     const here = px >= r.x0 && px <= r.x1 && pz >= r.z0 && pz <= r.z1;
     mx.fillStyle = here ? '#dbe4ed' : '#ffffff';
-    mx.fillRect(mapX(r.x0), mapZ(r.z0), (r.x1 - r.x0) * MAP.s, (r.z1 - r.z0) * MAP.s);
-    mx.strokeStyle = '#1f2a33'; mx.lineWidth = 2.5; mx.strokeRect(mapX(r.x0), mapZ(r.z0), (r.x1 - r.x0) * MAP.s, (r.z1 - r.z0) * MAP.s);
+    mx.fillRect(mapX(r.x0), mapZ(r.z0), (mapX(r.x1) - mapX(r.x0)), (r.z1 - r.z0) * MAP.s);
+    mx.strokeStyle = '#1f2a33'; mx.lineWidth = 2.5; mx.strokeRect(mapX(r.x0), mapZ(r.z0), (mapX(r.x1) - mapX(r.x0)), (r.z1 - r.z0) * MAP.s);
     mx.fillStyle = here ? '#35577a' : '#5b6872'; mx.font = `${here ? 600 : 500} 17px "Noto Sans KR", sans-serif`; mx.textAlign = 'center'; mx.textBaseline = 'middle';
     mx.fillText(r.n, mapX((r.x0 + r.x1) / 2), mapZ((r.z0 + r.z1) / 2));
   }
   // player
-  mx.save(); mx.translate(mapX(px), mapZ(pz)); mx.rotate(-player.yaw);
+  mx.save(); mx.translate(mapX(px), mapZ(pz)); mx.rotate(MIRROR ? player.yaw : -player.yaw);
   mx.fillStyle = 'rgba(53,87,122,.25)'; mx.beginPath(); mx.moveTo(0, 0); mx.arc(0, 0, 46, -Math.PI / 2 - .55, -Math.PI / 2 + .55); mx.fill();
   mx.fillStyle = '#35577a'; mx.beginPath(); mx.arc(0, 0, 8, 0, 7); mx.fill(); mx.strokeStyle = '#fff'; mx.lineWidth = 3; mx.stroke();
   mx.restore();
 }
-mini.addEventListener('click', e => {
+mini.addEventListener('click', e0 => { const rb0 = mini.getBoundingClientRect(), e = MIRROR ? { clientX: 2 * rb0.left + rb0.width - e0.clientX, clientY: e0.clientY } : e0;
   const r = mini.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width * mini.width - MAP.px) / MAP.s, z = ((e.clientY - r.top) / r.height * mini.height - MAP.pad) / MAP.s;
   const room = rooms.find(o => o.sp && x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1);
   if (!room) return;
@@ -4239,9 +4239,9 @@ function step() {
   updateDoors(dt);
   if (mode !== 'doll') {
     const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + joyV.y;
-    const s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joyV.x;
+    const s = ((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joyV.x) * (MIRROR ? -1 : 1);
     const turn = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0);
-    player.yaw += turn * dt * 1.8;
+    player.yaw += turn * dt * 1.8 * (MIRROR ? -1 : 1);
     const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
     let vx = fx * f + rx * s, vz = fz * f + rz * s; const len = Math.hypot(vx, vz);
     const speed = keys.ShiftLeft || keys.ShiftRight ? 2.8 : 1.5;

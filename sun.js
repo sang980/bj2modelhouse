@@ -65,7 +65,7 @@ export function initSun(o) {
   const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.8, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false })); stars.renderOrder = -6; stars.visible = false; sky.add(stars);
 
   /* 방위(북=0) → 세대 안 방향(+z = 거실 창 바깥, +x = 바깥을 볼 때 왼쪽) */
-  const dirOf = (alt, brg, out) => { const a = alt * RAD, d = (brg - B) * RAD; return out.set(-Math.cos(a) * Math.sin(d), Math.sin(a), Math.cos(a) * Math.cos(d)); };
+  const dirOf = (alt, brg, out) => { const a = alt * RAD, d = (brg - B) * RAD; return out.set(-Math.cos(a) * Math.sin(d) * (window.__mhMirror ? -1 : 1), Math.sin(a), Math.cos(a) * Math.cos(d)); }; /* 12-05: 좌우 반전 세대는 화면이 뒤집히므로 해·달 x도 뒤집어 실제 방향으로 보이게 */
   const blockedAt = (alt, brg) => hz ? hz[Math.round(brg) % 360] : -90;
 
   /* ───── 패널 ───── */
