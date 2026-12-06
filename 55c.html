@@ -4779,10 +4779,10 @@ applyPreset(); // 처음엔 견본주택(사진)과 같은 옵션 구성으로 �
 
 /* ───────── 웹 최적화: 정적 지오메트리 병합 + 그림자맵 베이크 ───────── */
 // 움직이지 않는 박스·판재를 재질별로 하나의 메시로 합쳐 드로우콜을 크게 줄임
-async function mergeStatic(parent) { // 8ms마다 양보 — 큰 묶음(고정 가구 등)도 한 번에 수백 ms 멈추지 않게
+async function mergeStatic(parent) { /* 12-07 루프(성능): 8ms마다 한 프레임 기다리던 양보 → 50ms 넘게 일했을 때만 메시지 채널로 짧게 양보(yieldIf, 옵션 가구와 같음) — '가볍게 최적화' 단계가 기다림으로 늘어지던 것 */ // 8ms마다 양보 — 큰 묶음(고정 가구 등)도 한 번에 수백 ms 멈추지 않게
   const buckets = new Map(), victims = []; let ts = performance.now();
   for (const m of [...parent.children]) {
-    if (performance.now() - ts > 8) { await yieldUI(); ts = performance.now(); }
+    await yieldIf();
     if (!m.isMesh || m.userData.keep || !m.visible || Array.isArray(m.material)) continue; /* 11-29: 재질 배열(면마다 다른 재질) 메시는 합치면 그룹이 사라져 안 보임 → 그대로 둠 */
     const key = m.material.uuid + '|' + m.castShadow + '|' + m.receiveShadow;
     m.updateMatrix();
@@ -4796,7 +4796,7 @@ async function mergeStatic(parent) { // 8ms마다 양보 — 큰 묶음(고정 �
   let before = victims.length, after = 0;
   for (const m of victims) parent.remove(m);
   for (const b of buckets.values()) for (let s = 0; s < b.geos.length; s += 48) { // 큰 묶음(벽 재질 등)은 48개씩 나눠 합침 → 한 번의 합치기가 길게 멈추지 않게(그리기 횟수는 거의 그대로)
-    if (performance.now() - ts > 8) { await yieldUI(); ts = performance.now(); }
+    await yieldIf();
     const merged = mergeGeometries(b.geos.slice(s, s + 48), false);
     if (!merged) continue;
     const mm = new THREE.Mesh(merged, b.mat); mm.castShadow = b.cast; mm.receiveShadow = b.recv; mm.matrixAutoUpdate = false; parent.add(mm); after++;
@@ -5131,7 +5131,7 @@ await phase('가볍게 최적화하는 중', 86);
 collectFixtures(); // 모든 조명이 만들어진 뒤: 풀 조명만 셰이더에 들어가게
 // 정적 메시 병합도 묶음마다 양보(한 번에 하면 느린 기기에서 수백 ms 멈춤). 진단용 ?nomerge: 병합 안 함(겹침 검사용)
 const mergeStats = [];
-if (!new URLSearchParams(location.search).has('nomerge')) for (const grp of [structure, fixed, ceilingGroup, ...Object.values(tagGroups), ...DECOR_G]) { mergeStats.push(await mergeStatic(grp)); await yieldUI(); } // 진단용 ?nomerge: 병합 안 함(겹침 검사용)
+if (!new URLSearchParams(location.search).has('nomerge')) for (const grp of [structure, fixed, ceilingGroup, ...Object.values(tagGroups), ...DECOR_G]) { mergeStats.push(await mergeStatic(grp)); await yieldIf(); } // 진단용 ?nomerge: 병합 안 함(겹침 검사용)
 console.info('[55C] merged static meshes', mergeStats.reduce((a, [b, c]) => [a[0] + b, a[1] + c], [0, 0]));
 // 그림자맵은 옵션·시간대·가구 이동 때만 다시 그림(베이크)
 renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
