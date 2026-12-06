@@ -2328,7 +2328,7 @@ async function buildYard() {
   if (DESK) { /* 12-06 루프(단지 주변): 데스크톱 조감도(LOW)도 놀이기구·정자 HD(휴대폰은 상자 그대로, 촬영 결과 같음) */ /* 11-29 루프 퀄리티업(데스크톱): 놀이터 놀이기구 — 네모 상자 탑·그네 → 미끄럼틀 탑(둥근 빨간 기둥 4·흰 데크·색 난간판·둥근 손잡이 봉·피라미드 지붕·데크에서 S자로 내려오는 홈 미끄럼틀(옆벽·끝 평판)·뒤쪽 사다리) + 그네(양끝 A자 둥근 강관 다리·둥근 윗보·걸이쇠·사슬 둘·처진 검은 고무 좌석) */
     const MS = c => new THREE.MeshStandardMaterial({ color: c, roughness: .42, metalness: .35 }), MP = c => new THREE.MeshStandardMaterial({ color: c, roughness: .55, side: THREE.DoubleSide }), COL = { r: MP('#d9533b'), y: MP('#f0c33c'), b: MP('#3d7fc1'), w: MP('#f1f0ec') };
     const post = MS('#d9533b'), blue = MS('#3d7fc1'), deck = new THREE.MeshStandardMaterial({ color: '#efeee9', roughness: .7 }), chainM = new THREE.MeshStandardMaterial({ color: '#a3a8ad', roughness: .3, metalness: .85 }), rub = new THREE.MeshStandardMaterial({ color: '#26282b', roughness: .85 }), Y1 = new THREE.Vector3(0, 1, 0);
-    const grp = (x, y, z, ux, uz) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = Math.atan2(-uz, ux); scene.add(g); return g; };
+    const grp = (x, y, z, ux, uz) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = Math.atan2(-uz, ux); scene.add(g); MKG.push(g); return g; };
     const add = (g, geo, m, x, y, z, sh = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = sh; o.receiveShadow = true; g.add(o); return o; };
     const tube = (g, a, b, r, m, seg = 12) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), o = add(g, new THREE.CylinderGeometry(r, r, A.distanceTo(B), seg), m, (A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); o.quaternion.setFromUnitVectors(Y1, B.clone().sub(A).normalize()); return o; };
     const slideG = (() => { const prof = [[-.34, .3], [-.32, .02], [-.24, -.045], [-.12, -.07], [0, -.075], [.12, -.07], [.24, -.045], [.32, .02], [.34, .3]], N = 28, pos = [], idx = [], pt = t => { const e = t < .82 ? t / .82 : 1, sm = e * e * (3 - 2 * e); return [0, 1.52 - 1.2 * sm, 1.2 + 3.1 * t]; };
@@ -3162,6 +3162,22 @@ function RECT4(P) { /* 12-06 루프(사용자: 반듯한 직사각형): 배치�
   const cx = P.reduce((a, p) => a + p[0], 0) / 4, cz = P.reduce((a, p) => a + p[1], 0) / 4, ex = (P[1][0] - P[0][0]) + (P[2][0] - P[3][0]), ez = (P[1][1] - P[0][1]) + (P[2][1] - P[3][1]), l = Math.hypot(ex, ez) || 1, ux = ex / l, uz = ez / l, vx = -uz, vz = ux;
   const st = P.map(p => [(p[0] - cx) * ux + (p[1] - cz) * uz, (p[0] - cx) * vx + (p[1] - cz) * vz]), hl = st.reduce((a, q) => a + Math.abs(q[0]), 0) / 4, hw = st.reduce((a, q) => a + Math.abs(q[1]), 0) / 4;
   return st.map(([a, b]) => { const sa = a < 0 ? -hl : hl, sb = b < 0 ? -hw : hw; return [+(cx + ux * sa + vx * sb).toFixed(2), +(cz + uz * sa + vz * sb).toFixed(2)]; }); }
+const MKG = []; /* 12-06 루프(프레임): 부품마다 따로 그리던 작은 묶음(놀이터 놀이기구·주유소 — 지역 변수로만 쓰고 숨기거나 움직이지 않음)을 로딩 끝에 같은 재질끼리 한 덩어리로 */
+function mergeKids(G) { const envS = new Set(envMeshes), pk = new Set(pickables), K = new Map(), OBR = THREE.Object3D.prototype.onBeforeRender;
+  const plain = g => Object.values(g.attributes).every(q => !q.isInterleavedBufferAttribute && q.array instanceof Float32Array && !q.normalized);
+  for (const o of G.children) { if (!o.isMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material) || pk.has(o) || o.onBeforeRender !== OBR || !o.visible) continue; const g = o.geometry;
+    if (!g.attributes.position || Object.keys(g.morphAttributes || {}).length || !plain(g)) continue;
+    const k = [o.material.uuid, o.renderOrder, o.castShadow, o.receiveShadow, envS.has(o), Object.keys(g.attributes).sort().join()].join('|'); let a = K.get(k); if (!a) K.set(k, a = []); a.push(o); }
+  const dead = new Set(), addE = []; let n0 = 0, n1 = 0;
+  for (const a of K.values()) { if (a.length < 2) continue; const gs = a.map(o => { o.updateMatrix(); const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); return g.applyMatrix4(o.matrix); }), ks = Object.keys(gs[0].attributes); let tot = 0; for (const g of gs) tot += g.attributes.position.count; const mg = new THREE.BufferGeometry();
+    for (const k of ks) { const z = gs[0].attributes[k].itemSize, out = new Float32Array(tot * z); let p = 0; for (const g of gs) { out.set(g.attributes[k].array.subarray(0, g.attributes[k].count * z), p); p += g.attributes[k].count * z; } mg.setAttribute(k, new THREE.BufferAttribute(out, z)); }
+    gs.forEach(g => g.dispose()); mg.computeBoundingSphere(); mg.computeBoundingBox(); const m = new THREE.Mesh(mg, a[0].material); m.renderOrder = a[0].renderOrder; m.castShadow = a[0].castShadow; m.receiveShadow = a[0].receiveShadow; G.add(m);
+    a.forEach(o => { G.remove(o); dead.add(o); }); if (envS.has(a[0])) addE.push(m); n0 += a.length; n1++; }
+  if (dead.size) { const keep = envMeshes.filter(o => !dead.has(o)); envMeshes.length = 0; envMeshes.push(...keep, ...addE); }
+  return [n0, n1, dead]; }
+function mergeAllKids() { const t0 = performance.now(), dead = new Set(); let n0 = 0, n1 = 0; for (const G of MKG) { const [a, b, d] = mergeKids(G); n0 += a; n1 += b; d.forEach(o => dead.add(o)); }
+  const used = new Set(); scene.traverse(o => { if (o.geometry) used.add(o.geometry); }); const gd = new Set(); dead.forEach(o => { if (!used.has(o.geometry)) gd.add(o.geometry); }); gd.forEach(g => g.dispose());
+  window.__mergeKids = { groups: MKG.length, from: n0, to: n1, ms: Math.round(performance.now() - t0) }; MKG.length = 0; }
 function mergeFlat() { /* 12-06 루프(프레임): 바닥에 까는 칠·띠 조각(drapePoly·flatP — 차선·주차선·빗금·길 띠 수백 개)을 같은 재질·같은 그리기 순서·같은 160m 칸끼리 한 덩어리로 — 그리기 호출 수백 번 줄임(모양·자리 그대로, 칸으로 나눠 화면 밖 빼기는 유지). 창밖 촬영 모드는 그대로 */
   const t0 = performance.now(), envS = new Set(envMeshes), pk = new Set(pickables), G = new Map(), OBR = THREE.Object3D.prototype.onBeforeRender;
   const plain = g => Object.values(g.attributes).every(q => !q.isInterleavedBufferAttribute && q.array instanceof Float32Array && !q.normalized);
@@ -6191,7 +6207,7 @@ async function buildOSM() {
       for (const a2 of [-6, 0, 6]) { obox(cx + ux * a2, cz + uz * a2, ux, uz, 1.2, .7, y0, y0 + 1.8, F6(cw)); obox(cx + ux * a2, cz + uz * a2, ux, uz, 1.25, .75, y0 + 1.2, y0 + 1.55, F6(cr)); obox(cx + ux * a2, cz + uz * a2, ux, uz, 2.2, 1.3, y0, y0 + .2, F6(cp)); }
       for (const [gb, col] of [[cw, '#f1f0ec'], [co, '#e8742c'], [cp, '#c9cbcc'], [cr, '#d23a3a']]) { if (!gb.i.length) continue; const m = new THREE.Mesh(gb.build(), new THREE.MeshLambertMaterial({ color: col })); m.castShadow = true; m.receiveShadow = true; scene.add(m); envMeshes.push(m); } }
     await YLD(); if (!LOW || DESK) { /* 12-06 루프(데스크톱 조감도): 데스크톱에도(상자 주유소 대신) */ /* 11-28 루프 퀄리티업(데스크톱): 셀프 주유소 — 상자 캐노피·네모 기둥·상자 주유기 → 흰 캐노피(둘레 주황 띠 + 아래 LED 판 6 + 빗물 홈통) + 둥근 기둥 4(받침·위 주황 띠) + 주유 섬 3(연석·양끝 노랑검정 보호 기둥) 위 주유기(흰 몸통·빨간 머리 띠·양면 검은 화면·노즐 걸이·휘어진 호스) + 길가 가격 표지탑(셀프·휘발유·경유 숫자 빛 판) + 콘크리트 바닥 */
-      const cx = 777, cz = 67, ux = .757, uz = .653, y0 = heightAt(cx, cz) - .05, G = new THREE.Group(); G.position.set(cx, y0, cz); G.rotation.y = Math.atan2(-uz, ux); scene.add(G);
+      const cx = 777, cz = 67, ux = .757, uz = .653, y0 = heightAt(cx, cz) - .05, G = new THREE.Group(); G.position.set(cx, y0, cz); G.rotation.y = Math.atan2(-uz, ux); scene.add(G); MKG.push(G);
       const S = (c, r = .5, m = 0, e) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...(e ? { emissive: e } : {}) }), wh = S('#f1f0ec', .4), org = S('#e8742c', .45), red = S('#d23a3a', .4), blk = S('#1c1d1f', .4, .2), con = S('#b8b6b0', .9), yel = S('#e9c22a', .5), led = new THREE.MeshBasicMaterial({ color: '#fbfaf2' });
       const add = (geo, mat, x, y, z, sh = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = sh; m.receiveShadow = true; G.add(m); envMeshes.push(m); return m; };
       add(new THREE.BoxGeometry(24, .08, 16), con, 0, .04, 0, false); add(new THREE.BoxGeometry(20, .6, 12), wh, 0, 5.62, 0); add(new THREE.BoxGeometry(20.12, .26, 12.12), org, 0, 5.72, 0); add(new THREE.BoxGeometry(20.14, .05, 12.14), wh, 0, 5.88, 0);
@@ -6939,6 +6955,7 @@ async function capHome(spec) { const LO1 = /[?&]lo=1/.test(location.search); /* 
 (async () => {
   try { await build(); } catch (e) { console.error(e); $('#loading p').textContent = '불러오기 중 문제가 생겼습니다: ' + e.message; return; }
   if (!CAP_MODE) try { mergeFlat(); } catch (e) { console.warn('mergeFlat', e); }
+  if (!CAP_MODE) try { mergeAllKids(); } catch (e) { console.warn('mergeKids', e); }
   if (!CAP_MODE) try { /* 12-06 루프(프레임): 반지름 4m 안 작은 물체(간판·표지·소품 조각)가 화면에서 1픽셀 반도 안 되면(먼 거리) 그리기에서 뺌 — 0.2초마다 거리·화각으로 다시 재서 가까워지면 바로 다시 그림(.visible 대신 레이어 1이라 다른 켜고 끄기와 안 섞임, 그림자 카메라는 레이어 1도 봄) */
     scene.updateMatrixWorld(true); const PC = []; scene.traverse(o => { if (o.isLight && o.shadow && o.shadow.camera) o.shadow.camera.layers.enable(1); if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere && isFinite(g.boundingSphere.radius) && g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 4) PC.push(o); });
     const v3 = new THREE.Vector3(); let lastC = 0; window.__pxCull = { n: PC.length, off: 0 };
