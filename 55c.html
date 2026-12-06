@@ -5072,17 +5072,6 @@ if (window.__homeNear && window.__homeEye) { await phase('우리 집 주변을 3
   sky.add(grp); grp.updateMatrixWorld(true); window.__homeNearInfo = { bands, tris: kept, meshes: grp.children.length, box: [x0, x1, z0, z1, y0, y1].map(v => +v.toFixed(2)) }; /* 하늘 원통의 자식(위치 −1 보정) — 전체 보기에서 함께 숨음 */
 } catch (e) { console.warn('homeNear', e); } }
 applyQuality();
-// 텍스처도 첫 화면에서 한꺼번에 GPU로 올라가며 멈춤 → 몇 장씩 미리 올리고 양보
-{
-  const texs = new Set();
-  scene.traverse(o => {
-    if (!o.isMesh) return;
-    for (const m of [o.material, o.userData.fullMat]) if (m) for (const k of ['map', 'bumpMap', 'emissiveMap', 'normalMap', 'roughnessMap']) if (m[k] && m[k].isTexture) texs.add(m[k]);
-  });
-  // 8ms씩 올리고 양보(장 수 기준이 아니라 시간 기준 → 빠른 기기는 대기 없이 빨리, 느린 기기도 화면이 멈추지 않게)
-  let i = 0, t0 = performance.now();
-  for (const t of texs) { try { renderer.initTexture(t); } catch (e) {} i++; if (performance.now() - t0 > 8) { await phase('마감재 이미지를 올리는 중', 88 + Math.round(2 * i / texs.size)); t0 = performance.now(); } }
-}
 // 셰이더 준비: '재질 + 형상 속성' 조합마다 한 번씩만(같은 셰이더는 자동 공유), 8ms 단위로 나눠 만들고
 // 그래픽 드라이버가 그 묶음을 다 만들 때까지 화면을 멈추지 않고 기다린 뒤 다음 묶음(KHR_parallel_shader_compile)
 const shaderJobs = (rts, withPost) => {
@@ -5103,6 +5092,16 @@ const shaderJobs = (rts, withPost) => {
 };
 const _fsq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), _postScene = new THREE.Scene();
 const PARALLEL_SC = !!renderer.extensions.get('KHR_parallel_shader_compile');
+function scCompile(job, progs) {
+  try {
+    renderer.setRenderTarget(job.rt);
+    let target = job.o;
+    if (job.m) { _fsq.material = job.m; target = _fsq; }
+    else if (target.isMesh && target.children.length && !target.isInstancedMesh && !target.isSkinnedMesh) target = new THREE.Mesh(target.geometry, target.material); // 자식은 따로(중복 방지)
+    for (const m of renderer.compile(target, camera, job.m ? _postScene : scene)) { const pr = renderer.properties.get(m).currentProgram; if (pr && progs) progs.add(pr); }
+  } catch (e) { console.warn('compile', e); }
+  renderer.setRenderTarget(null);
+}
 async function runShaderJobs(jobs, budget, onSlice) {
   const props = renderer.properties;
   let j = 0;
@@ -5111,14 +5110,7 @@ async function runShaderJobs(jobs, budget, onSlice) {
     const t0 = performance.now(), progs = new Set(), p0 = renderer.info.programs.length, maxNew = PARALLEL_SC ? 8 : 1;
     while (j < jobs.length && performance.now() - t0 < budget && renderer.info.programs.length - p0 < maxNew) {
       const job = jobs[j++];
-      try {
-        renderer.setRenderTarget(job.rt);
-        let target = job.o;
-        if (job.m) { _fsq.material = job.m; target = _fsq; }
-        else if (target.isMesh && target.children.length && !target.isInstancedMesh && !target.isSkinnedMesh) target = new THREE.Mesh(target.geometry, target.material); // 자식은 따로(중복 방지)
-        for (const m of renderer.compile(target, camera, job.m ? _postScene : scene)) { const pr = props.get(m).currentProgram; if (pr) progs.add(pr); }
-      } catch (e) { console.warn('compile', e); }
-      renderer.setRenderTarget(null);
+      scCompile(job, progs);
     }
     if (PARALLEL_SC) { const w0 = performance.now(); while ([...progs].some(p => !p.isReady()) && performance.now() - w0 < 10000) await new Promise(r => setTimeout(r, 4)); }
     for (const p of progs) { try { p.getUniforms(); } catch (e) {} } // 링크 확인·유니폼 조회도 지금(첫 화면에서 멈추지 않게)
@@ -5130,8 +5122,25 @@ async function runShaderJobs(jobs, budget, onSlice) {
   // 고화질(후처리 사용)은 장면을 렌더타깃에 그리므로 '렌더타깃용' 셰이더만 지금 필요(반사 굽기와 같은 종류)
   // → 화면 직접 출력용은 로딩 뒤 한가할 때 조금씩(화질 단계가 내려가도 멈추지 않게)
   const rts = tier >= 3 ? [null] : tier === 0 ? [cubeRT] : [null, cubeRT];
-  await runShaderJobs(shaderJobs(rts, tier === 0), 8, (j, n) => phase('셰이더를 준비하는 중', 90 + Math.round(7 * j / n)));
+  const jobs = shaderJobs(rts, tier === 0);
+  /* 12-06 성능: 그래픽 드라이버는 셰이더를 한 줄로 하나씩(약 0.2초) 만들고, 첫 방문엔 고화질 셰이더 60여 개에 13초가 걸렸음.
+     → 먼저 전부 '만들어 달라'고 맡겨 두고(기다리지 않음), 드라이버가 만드는 동안 마감재 이미지를 올린 뒤 끝나기를 기다림 */
+  if (PARALLEL_SC) { let t0 = performance.now(); for (const job of jobs) { scCompile(job); if (performance.now() - t0 > 8) { await phase('셰이더를 준비하는 중', 88); t0 = performance.now(); } } }
+  // 텍스처도 첫 화면에서 한꺼번에 GPU로 올라가며 멈춤 → 몇 장씩 미리 올리고 양보
+  {
+    const texs = new Set();
+    scene.traverse(o => {
+      if (!o.isMesh) return;
+      for (const m of [o.material, o.userData.fullMat]) if (m) for (const k of ['map', 'bumpMap', 'emissiveMap', 'normalMap', 'roughnessMap']) if (m[k] && m[k].isTexture) texs.add(m[k]);
+    });
+    // 8ms씩 올리고 양보(장 수 기준이 아니라 시간 기준 → 빠른 기기는 대기 없이 빨리, 느린 기기도 화면이 멈추지 않게)
+    let i = 0, t0 = performance.now();
+    for (const t of texs) { try { renderer.initTexture(t); } catch (e) {} i++; if (performance.now() - t0 > 8) { await phase('마감재 이미지를 올리는 중', 88 + Math.round(2 * i / texs.size)); t0 = performance.now(); } }
+  }
+  await runShaderJobs(jobs, 8, (j, n) => phase('셰이더를 준비하는 중', 90 + Math.round(7 * j / n)));
 }
+/* 12-06 성능: 올려 둔 마감재 이미지·셰이더를 GPU가 다 처리할 때까지 화면을 멈추지 않고 기다림(예전엔 반사 굽기 첫 장면에서 1~2초 멈춤) */
+{ const gl = renderer.getContext(); if (gl.fenceSync) { const fs = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); const w0 = performance.now(); while (gl.getSyncParameter(fs, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - w0 < 8000) await new Promise(r => setTimeout(r, 8)); gl.deleteSync(fs); window.__fenceMs = performance.now() - w0; } }
 await phase('반사를 계산하는 중', 97);
 bakeReady = true; await bakeEnv();
 await phase('거의 다 됐어요', 100);
