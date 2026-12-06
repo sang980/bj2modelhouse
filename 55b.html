@@ -2158,7 +2158,7 @@ toiletBrush(5.24, .62); toiletBrush(6.1, 6.25); /* 휴지통 앞 */
   ceilingPanel(6.47, 6.97, 5.84, 6.34, .8, 2.2);
 }
 await yieldUI();
-let _bLeaf = null, _bLeafM = null, _gBlade = null, _gBladeM = null; let SHV_B = null; /* 11-22: 책장 검은 화병 재질 공유 */ /* 11-22: 욕실 유리병 꽃 잎 모양·재질 공유 */
+let _bLeaf = null, _bLeafM = null, _gBlade = null, _gBladeM = null; let SHV_O = null; let SHV_B = null; /* 11-22: 책장 검은 화병 재질 공유 */ /* 11-22: 욕실 유리병 꽃 잎 모양·재질 공유 */
 // ── 욕실 소품(VR) ──
 { const g = fixed;
   // 수건 무늬: 위는 흰 타월, 아래 30%는 회색 띠(이음선) + 잔결
@@ -2354,7 +2354,16 @@ await phase('침실을 꾸미는 중', 66);
             if (pL) { P.push(pL.x, pL.y, pL.z, pR.x, pR.y, pR.z, Lp.x, Lp.y, Lp.z, pR.x, pR.y, pR.z, Rp.x, Rp.y, Rp.z, Lp.x, Lp.y, Lp.z); const k1 = .75 + u * .35; for (let q = 0; q < 6; q++) C.push(col.r * k1, col.g * k1, col.b * k1); } pL = Lp; pR = Rp; } }
         const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); gg.computeVertexNormals();
         mesh(gg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide }), X(cx), y + .1, Z(zc), g); }
-      else if (t === 'o') { mesh(BX(.12, .025, .12), woodM, X(cx), y + .0125, Z(zc), g); const s = mesh(new THREE.TorusKnotGeometry(.05, .016, 64, 10), woodM, X(cx), y + .1, Z(zc), g); s.scale.set(1, 1.2, .6); }
+      else if (t === 'o') { if (LOWMEM) { mesh(BX(.12, .025, .12), woodM, X(cx), y + .0125, Z(zc), g); const s = mesh(new THREE.TorusKnotGeometry(.05, .016, 64, 10), woodM, X(cx), y + .1, Z(zc), g); s.scale.set(1, 1.2, .6); }
+        else { /* 12-06 루프 소품 퀄리티업(55B 거실 책장 나무 매듭 조형): 64×10칸 각진 민 나무색 + 날카로운 네모 받침 → 256×28칸 매끈한 매듭(손으로 깎은 오일 마감 월넛 — 관을 따라 흐르는 나뭇결, 결마다 짙고 옅은 줄·잔 물관 점·은은한 광) + 모서리 둥근 받침(위에서 보이는 나이테 무늬 결, 옆 가로 결) — 결정적 값 */
+          const OW = SHV_O || (SHV_O = (() => { const wq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, c = mkCanvas(1024, 256), q = c.getContext('2d'); q.fillStyle = '#9a6a42'; q.fillRect(0, 0, 1024, 256);
+            for (let i = 0; i < 90; i++) { const y0 = wq(i, 1) * 256, a = .06 + wq(i, 2) * .16, w = .6 + wq(i, 3) * 2.4, amp = 1 + wq(i, 4) * 5, fr = 1 + Math.floor(wq(i, 5) * 3); q.strokeStyle = wq(i, 6) < .6 ? 'rgba(70,40,20,' + a.toFixed(3) + ')' : 'rgba(200,150,100,' + (a * .8).toFixed(3) + ')'; q.lineWidth = w; q.beginPath(); for (let x = 0; x <= 1024; x += 16) { const yy = y0 + Math.sin(x / 1024 * 6.283 * fr + i) * amp; x ? q.lineTo(x, yy) : q.moveTo(x, yy); } q.stroke(); }
+            for (let i = 0; i < 2600; i++) { q.fillStyle = 'rgba(55,32,16,' + (.18 + wq(i, 7) * .25).toFixed(3) + ')'; q.fillRect(wq(i, 8) * 1024, wq(i, 9) * 256, 1.5 + wq(i, 10) * 3, .5 + wq(i, 11) * .6); }
+            const t1 = toTex(c); t1.wrapS = t1.wrapT = THREE.RepeatWrapping; t1.repeat.set(6, 1);
+            const c2 = mkCanvas(512, 512), q2 = c2.getContext('2d'); q2.fillStyle = '#a5754b'; q2.fillRect(0, 0, 512, 512); for (let k = 0; k < 40; k++) { const rr = 18 + k * 11 + wq(k, 12) * 6; q2.strokeStyle = k % 3 ? 'rgba(80,46,22,.18)' : 'rgba(80,46,22,.32)'; q2.lineWidth = 1 + wq(k, 13) * 2; q2.beginPath(); q2.ellipse(150, 330, rr * 1.3, rr, .3, 0, 7); q2.stroke(); }
+            for (let i = 0; i < 1800; i++) { q2.fillStyle = 'rgba(55,32,16,' + (.15 + wq(i, 14) * .2).toFixed(3) + ')'; q2.fillRect(wq(i, 15) * 512, wq(i, 16) * 512, 1 + wq(i, 17) * 2.5, .5 + wq(i, 18) * .6); }
+            return { k: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: t1, roughness: .48, clearcoat: .3, clearcoatRoughness: .4 }), b: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: toTex(c2), roughness: .55, clearcoat: .2, clearcoatRoughness: .45 }) }; })());
+          mesh(RB(.12, .025, .12, .005, 3), OW.b, X(cx), y + .0125, Z(zc), g); const s = mesh(new THREE.TorusKnotGeometry(.05, .016, 256, 28), OW.k, X(cx), y + .1, Z(zc), g); s.scale.set(1, 1.2, .6); } }
     } }
   ledRectWall(2.36, 1.15, z0 + .2, 2.0, 2.0, 0, 1, 0xfff1dc, .5, 1.3); decorEnd();
 }
