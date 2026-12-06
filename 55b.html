@@ -635,7 +635,12 @@ const M = {
 
   white: std(0xf3f2ef, .55),
   matte: std(0xf1efea, .85),
-  black: std(0x1c1d20, .45),
+  black: (() => { if (LOWMEM) return std(0x1c1d20, .45); /* 12-06 루프 실내 퀄리티업: 검정 무광(거울 신발장 테·받침·액자 테·가전 테 등) — 색·광택 평균 그대로(115≈.45), 매끈한 판 → 고운 무광 도장 얼룩 + 잔 알갱이(빛 비낄 때만 살짝) */
+    const S = 128, c = mkCanvas(S, S), x = c.getContext('2d'), hh = (a, b) => { const v = Math.sin(a * 53.1 + b * 29.7) * 43758.5453; return v - Math.floor(v); };
+    x.fillStyle = 'rgb(115,115,115)'; x.fillRect(0, 0, S, S);
+    for (let i = 0, N = S * S / 5; i < N; i++) { const v = 115 + ((hh(i, 1) - .5) * 26) | 0, r = .8 + hh(i, 4) * 1.6; x.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',.55)'; x.beginPath(); x.arc(hh(i, 2) * S, hh(i, 3) * S, r, 0, 6.2832); x.fill(); }
+    const t = toTex(c, { srgb: false, rep: [5, 5] });
+    return std(0x1c1d20, 1, 0, { roughnessMap: t, bumpMap: t, bumpScale: .03 }); })(),
   metalDark: (() => { /* 12-06 루프 실내 퀄리티업: 짙은 금속(현관문·중문 레일·손잡이 등) — 색·광택 평균 그대로, 매끈한 반사 → 분체도장의 고운 귤껍질 요철(부드러운 얼룩 + 알갱이) */
     const S = LOWMEM ? 64 : 128, c = mkCanvas(S, S), x = c.getContext('2d'), hh = (a, b) => { const v = Math.sin(a * 37.7 + b * 71.3) * 43758.5453; return v - Math.floor(v); };
     x.fillStyle = 'rgb(102,102,102)'; x.fillRect(0, 0, S, S);
