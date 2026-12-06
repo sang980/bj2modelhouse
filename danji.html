@@ -3178,6 +3178,11 @@ function mergeKids(G) { const envS = new Set(envMeshes), pk = new Set(pickables)
     a.forEach(o => { G.remove(o); dead.add(o); }); if (envS.has(a[0])) addE.push(m); n0 += a.length; n1++; }
   if (dead.size) { const keep = envMeshes.filter(o => !dead.has(o)); envMeshes.length = 0; envMeshes.push(...keep, ...addE); }
   return [n0, n1, dead]; }
+async function texFree() { /* 12-07 루프(메모리): 이미 GPU에 올라간 캔버스 그림은 원본 캔버스 픽셀을 비움(1×1로) — 그려 둔 판 수백 장(≈ 수백 MB)이 GPU와 페이지 메모리에 두 번 들고 있던 것. 그 캔버스를 쓰는 텍스처가 모두 올라갔고 그 뒤로 바뀐 적 없을 때만(버전 일치), 아직 안 올라간 것(화면 밖)은 그대로 두고 30초 뒤 한 번 더. 촬영(?cap)은 그대로 */
+  const K = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'aoMap', 'clearcoatMap', 'clearcoatRoughnessMap', 'specularIntensityMap', 'specularColorMap', 'lightMap', 'displacementMap', 'transmissionMap', 'thicknessMap', 'sheenColorMap', 'sheenRoughnessMap', 'iridescenceMap', 'anisotropyMap'], bySrc = new Map(), bad = new Set();
+  scene.traverse(o => { if (!o.material) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { if (!m) continue; for (const k in m) { const t = m[k]; if (!t || !t.isTexture) continue; const im = t.image; if (!(im instanceof HTMLCanvasElement) || !(im.width > 1)) continue; if (!K.includes(k) || t.isRenderTargetTexture || t.isCanvasTextureLive || t.userData.live) { bad.add(im); continue; } let a = bySrc.get(im); if (!a) bySrc.set(im, a = new Set()); a.add(t); } } });
+  let n = 0, b = 0; for (const [im, ts] of bySrc) { if (bad.has(im)) continue; let ok = true; for (const t of ts) { const p = renderer.properties.get(t); if (!p || !p.__webglTexture || p.__version !== t.version) { ok = false; break; } } if (!ok) continue; b += im.width * im.height * 4; n++; im.width = im.height = 1; }
+  window.__texFree = (window.__texFree || []).concat([[n, Math.round(b / 1048576)]]); }
 async function texDedup() { /* 12-07 루프(메모리, 로딩 1.5초 뒤 잘게 나눠 — 한 번에 1.4초 막지 않게): 따로 그렸지만 픽셀이 완전히 같은 캔버스 그림(거칠기·불빛·띠 그림 등 39장 ≈ 47MB)을 한 장으로 — 32px 축소 해시로 후보를 고르고 원본 크기 전체 픽셀이 같을 때만 같은 source를 쓰게(GPU 업로드 한 번) */
   const t0 = performance.now(), YL = () => new Promise(r => setTimeout(r, 0)), K = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'aoMap'], byImg = new Map();
   scene.traverse(o => { if (!o.material) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) for (const k of K) { const t = m[k]; if (!t || !t.isTexture || t.isDataTexture || t.isCompressedTexture || t.isVideoTexture || t.isCubeTexture) continue; const im = t.image; if (!(im instanceof HTMLCanvasElement) || !(im.width > 0)) continue; let a = byImg.get(im); if (!a) byImg.set(im, a = []); if (!a.includes(t)) a.push(t); } });
@@ -7027,7 +7032,8 @@ async function capHome(spec) { const LO1 = /[?&]lo=1/.test(location.search); /* 
   try { await build(); } catch (e) { console.error(e); $('#loading p').textContent = '불러오기 중 문제가 생겼습니다: ' + e.message; return; }
   if (!CAP_MODE) try { mergeFlat(); } catch (e) { console.warn('mergeFlat', e); }
   if (!CAP_MODE) try { mergeAllKids(); } catch (e) { console.warn('mergeKids', e); }
-  if (!CAP_MODE) setTimeout(() => texDedup().catch(e => console.warn('texDedup', e)), 1500);
+  if (!CAP_MODE) setTimeout(() => texDedup().catch(e => console.warn('texDedup', e)).then(() => texFree()).catch(e => console.warn('texFree', e)), 1500);
+  if (!CAP_MODE) setTimeout(() => texFree().catch(e => console.warn('texFree', e)), 30000);
   if (!CAP_MODE) try { /* 12-06 루프(프레임): 반지름 4m 안 작은 물체(간판·표지·소품 조각)가 화면에서 1픽셀 반도 안 되면(먼 거리) 그리기에서 뺌 — 0.2초마다 거리·화각으로 다시 재서 가까워지면 바로 다시 그림(.visible 대신 레이어 1이라 다른 켜고 끄기와 안 섞임, 그림자 카메라는 레이어 1도 봄) */
     scene.updateMatrixWorld(true); const PC = []; scene.traverse(o => { if (o.isLight && o.shadow && o.shadow.camera) o.shadow.camera.layers.enable(1); if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere && isFinite(g.boundingSphere.radius) && g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 4) PC.push(o); });
     const v3 = new THREE.Vector3(); let lastC = 0; window.__pxCull = { n: PC.length, off: 0 };
