@@ -2173,7 +2173,14 @@ function slimBin(cx, cz, ry) { const t = new THREE.Group(); t.position.set(WX(cx
   mesh(BX(.1, .01, .012), std(0x9a9da1, .45, .3), 0, .292, -.123, t, { cast: false }); mesh(RB(.062, .012, .04, .005, 2), M.chrome, 0, .022, .136, t, { cast: false }); mesh(BX(.012, .012, .016), std(0x6d7074, .4, .4), 0, .022, .118, t, { cast: false }); }
 slimBin(.45, 5.09, Math.PI / 2); slimBin(11.65, 2.3, -Math.PI / 2); /* 욕실1: 변기와 남쪽 벽 사이 · 욕실2: 변기와 세면대 사이 */
 function toiletBrush(cx, cz) { const t = new THREE.Group(); t.position.set(WX(cx), 0, WZ(cz)); fixed.add(t); /* 11-23 루프 욕실 소품 퀄리티업: 휴지통 앞 변기솔 꽂이 — 흰 도자기 통(아래 살짝 좁고 입구 둥근 테) + 흰 손잡이 + 위 크롬 둥근 꼭지 */
-  mesh(new THREE.LatheGeometry([[0, 0], [.04, 0], [.046, .01], [.05, .12], [.052, .135], [.048, .138], [.045, .128], [0, .125]].map(([a, b]) => new THREE.Vector2(a, b)), 28), std(0xf6f5f1, .25), 0, 0, 0, t);
+  if (LOWMEM) mesh(new THREE.LatheGeometry([[0, 0], [.04, 0], [.046, .01], [.05, .12], [.052, .135], [.048, .138], [.045, .128], [0, .125]].map(([a, b]) => new THREE.Vector2(a, b)), 28), std(0xf6f5f1, .25), 0, 0, 0, t);
+  else { /* 12-06 루프 소품 퀄리티업(56T 욕실 변기솔 꽂이 2, 데스크톱): 28각 민 흰 유광 통 → 144각 세로 골(24줄 부드러운 물결 홈, 아래 굽·위 입구 테는 매끈) 무광 흰 도자기 + 아주 옅은 잔점·굽 둘레 살짝 회색 그늘 그림 — 결정적 값 */
+    const tq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, TBM = toiletBrush.m || (toiletBrush.m = (() => { const c = mkCanvas(512, 256), q = c.getContext('2d'); q.fillStyle = '#f5f4f0'; q.fillRect(0, 0, 512, 256); const gr = q.createLinearGradient(0, 256, 0, 0); gr.addColorStop(0, 'rgba(200,198,192,.8)'); gr.addColorStop(.07, 'rgba(200,198,192,.8)'); gr.addColorStop(.14, 'rgba(245,244,240,0)'); gr.addColorStop(1, 'rgba(245,244,240,0)'); q.fillStyle = gr; q.fillRect(0, 0, 512, 256);
+      for (let i = 0; i < 500; i++) { q.fillStyle = 'rgba(140,136,128,' + (.1 + tq(i, 1) * .2).toFixed(3) + ')'; q.beginPath(); q.arc(tq(i, 2) * 512, tq(i, 3) * 256, .4 + tq(i, 4) * .7, 0, 7); q.fill(); }
+      return new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: toTex(c), roughness: .62, clearcoat: .15, clearcoatRoughness: .6 }); })());
+    const geo = new THREE.LatheGeometry([[0, 0], [.04, 0], [.046, .01], [.0475, .03], [.049, .07], [.05, .12], [.052, .135], [.048, .138], [.045, .128], [0, .125]].map(([a, b]) => new THREE.Vector2(a, b)), 144), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < .03 || y < .016 || y > .118) continue; const w = Math.min(1, (y - .016) / .012, (.118 - y) / .012), k = 1 - .045 * w * (.5 - .5 * Math.cos(Math.atan2(z, x) * 24)); p.setX(i, x * k); p.setZ(i, z * k); }
+    geo.computeVertexNormals(); mesh(geo, TBM, 0, 0, 0, t); }
   mesh(CY(.0065, .0075, .26, 10), std(0xf2f1ec, .35), .004, .25, 0, t, { cast: false }).rotation.z = -.04; mesh(new THREE.SphereGeometry(.013, 14, 10), M.chrome, .0092, .385, 0, t, { cast: false }); }
 toiletBrush(.65, 5.1); toiletBrush(11.45, 2.3); /* 휴지통 앞 */
 // ── 욕실1(공용): 북쪽 벽 따라 욕조, 서쪽 벽에 반다리 세면기·변기 + 거울장·돌 선반 ──
