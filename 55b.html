@@ -4271,7 +4271,7 @@ function setTime(eve) {
   lampLight.intensity = eve ? 1.6 : .15;
   M.downlight.emissiveIntensity = eve ? 3.5 : .6;
   M.ledStrip.emissiveIntensity = eve ? 4 : 2.2;
-  M.globe.emissiveIntensity = eve ? 3 : 1.2; window.__eveNow = eve; if (window.__clk) window.__clk.forEach(v => { v[0].rotation.z = -(eve ? 7 + 20 / 60 : 10.5) / 12 * Math.PI * 2; v[1].rotation.z = -(eve ? 20 : 30) / 60 * Math.PI * 2; v[0].updateMatrix(); v[1].updateMatrix(); }); /* 12-07: 벽시계 낮 10:30·저녁 7:20 */ if (window.__padMats) window.__padMats.forEach(m => { const v = m.userData.pad[eve ? 1 : 0]; m.map = v[0]; m.emissiveMap = v[1]; }); /* 12-07: 월패드 낮·저녁 화면 */ if (window.__penHalo) window.__penHalo.forEach(s => { s.visible = eve; }); /* 12-06: 창가 펜던트 저녁 빛 번짐 */
+  M.globe.emissiveIntensity = eve ? 3 : 1.2; window.__eveNow = eve; if (window.__clk) window.__clk.forEach(v => { v[0].rotation.z = -(eve ? 7 + 20 / 60 : 10.5) / 12 * Math.PI * 2; v[1].rotation.z = -(eve ? 20 : 30) / 60 * Math.PI * 2; v[0].updateMatrix(); v[1].updateMatrix(); }); /* 12-07: 벽시계 낮 10:30·저녁 7:20 */ if (window.__padMats) window.__padMats.forEach(m => { const v = m.userData.pad[eve ? 1 : 0]; m.map = v[0]; m.emissiveMap = v[1]; }); /* 12-07: 월패드 낮·저녁 화면 */ if (window.__penHalo) window.__penHalo.forEach(s => { s.visible = eve; }); if (window.__haloSync) window.__haloSync(eve); /* 12-06: 창가 펜던트 저녁 빛 번짐 */
   if (M.pendDisc) M.pendDisc.emissiveIntensity = eve ? 2.8 : 1.4; /* 11-29: 창가 원반 펜던트 */
   envBoost = eve ? .75 : .85;
   setEnvIntensity();
@@ -4705,8 +4705,9 @@ function lightRoomOff(fx) { if (!ROOM_OFF || !ROOM_OFF.size || rectLights.includ
 function rsGlow() { if (_rsGlow) return _rsGlow; _rsGlow = new Map(); const bx = new THREE.Box3(), c = new THREE.Vector3(), LM = new Set([M.downlight, M.ledStrip, M.globe, M.ledWarm].filter(Boolean));
   scene.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material) || o === sky) return; const m = o.material; if (!m.emissive) return; const hx = m.emissive.getHex(), mn = Math.min(hx >> 16 & 255, hx >> 8 & 255, hx & 255); if (!LM.has(m) && !(m.emissiveIntensity >= .9 && mn >= 150)) return;
     bx.setFromObject(o); bx.getCenter(c); const r = lpRoom(c.x, c.z); if (r < 0 || lpRoom(bx.min.x + .05, bx.min.z + .05) !== r || lpRoom(bx.max.x - .05, bx.max.z - .05) !== r) return; if (!_rsGlow.has(r)) _rsGlow.set(r, []); _rsGlow.get(r).push(o); }); return _rsGlow; }
+function haloSync(eve = !!window.__eveNow) { const v = new THREE.Vector3(); for (const h of window.__penHalo || []) { if (!eve) { h.visible = false; continue; } if (!ROOM_OFF.size) { h.visible = true; continue; } h.getWorldPosition(v); h.visible = !ROOM_OFF.has(lpRoom(v.x, v.z)); } } window.__haloSync = haloSync; /* 12-07 루프 조명 퀄리티업: 저녁 빛 번짐(펜던트·다운라이트·간접등·스탠드 등 더하기 혼합 판/스프라이트)도 방 스위치를 따라 — 방 불을 꺼도 번짐만 남아 빛나던 것 */
 function rsApply() { for (const [r, list] of rsGlow()) for (const o of list) { if (!o.userData.rsMat) o.userData.rsMat = o.material; const base = o.userData.rsMat; if (ROOM_OFF.has(r)) { let off = _rsOff.get(base); if (!off) { off = base.clone(); off.emissiveIntensity = 0; _rsOff.set(base, off); } o.material = off; } else o.material = base; }
-  for (const s of RSW) s.sync(); lpForce = true; renderer.shadowMap.needsUpdate = true; queueBake(); /* 반사·간접광(거실 큐브)도 끈 상태로 다시 구움 */ }
+  for (const s of RSW) s.sync(); haloSync(); lpForce = true; renderer.shadowMap.needsUpdate = true; queueBake(); /* 반사·간접광(거실 큐브)도 끈 상태로 다시 구움 */ }
 function rsMake(ms, ris, name, all, rk) { const m = ms[0], n = new THREE.Vector3(0, 0, 1).applyQuaternion(m.quaternion);
   const sw = { isSwitch: true, name, on: true, cx: m.position.x + n.x * .05, cz: m.position.z + n.z * .05, y: m.position.y,
     sync() { this.on = all ? ROOM_OFF.size === 0 : !ris.every(r => ROOM_OFF.has(r)); for (const q of rk) { q.quaternion.copy(q.userData.q0); if (!this.on) q.quaternion.multiply(_rsTilt); } },
