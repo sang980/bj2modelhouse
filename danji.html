@@ -2614,7 +2614,7 @@ function buildEntrance() {
     if (!LOW) for (let i = 0; i < 22000; i++) { const v = hash2(i, 2311); g.fillStyle = v < .5 ? 'rgba(20,20,22,' + (.15 + v * .3).toFixed(3) + ')' : 'rgba(200,198,192,' + (.08 + (v - .5) * .3).toFixed(3) + ')'; g.fillRect(hash2(i, 2312) * 256, hash2(i, 2313) * 256, .25 + hash2(i, 2314) * .35, .25 + hash2(i, 2315) * .35); } }, true); /* 11-29 루프 퀄리티업(데스크톱): 진입로·회전교차로 아스팔트 — 같은 그림 4배(1024, 난수 순서 그대로) + 골재 잔점(hash2) */
   const Yp = 110 - Y0, off = (f, u) => ({ polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: u });
   const flatP = (P, mat, y, uvs = 4) => { const sh = new THREE.Shape(P.map(p => new THREE.Vector2(p[0], -p[1]))), g = new THREE.ShapeGeometry(sh, 8).rotateX(-Math.PI / 2), pos = g.attributes.position, uv = g.attributes.uv;
-    for (let i = 0; i < pos.count; i++) { pos.setY(i, typeof y === 'function' ? y(pos.getX(i), pos.getZ(i)) : y); uv.setXY(i, pos.getX(i) / uvs, -pos.getZ(i) / uvs); } g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 3; scene.add(m); return m; };
+    for (let i = 0; i < pos.count; i++) { pos.setY(i, typeof y === 'function' ? y(pos.getX(i), pos.getZ(i)) : y); uv.setXY(i, pos.getX(i) / uvs, -pos.getZ(i) / uvs); } g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 3; m.userData.mg = 1; scene.add(m); return m; };
   const gY = k => (x, z) => gateY(x, z) + k; /* 진입로 오르막 위 높이 */
   const strip = (a, b, w) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L * w / 2, nz = dx / L * w / 2; return [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]]; };
   const green = toPhys(new THREE.MeshLambertMaterial({ map: T_GREEN_REF.t, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), { roughness: .95, specularIntensity: .25, sheen: .3, sheenRoughness: .85, sheenColor: new THREE.Color('#a3ad8c') });
@@ -3133,7 +3133,20 @@ function drapePoly(P, mat, lift, maxE = 3, hf = null, uvf = null) { const out = 
     const k = e.indexOf(m), [p, q, r] = k === 0 ? [a, b, c] : k === 1 ? [b, c, a] : [c, a, b], mid = [(p[0] + q[0]) / 2, 0, (p[2] + q[2]) / 2]; split(p, mid, r, d + 1); split(mid, q, r, d + 1); };
   for (const [i0, i1, i2] of THREE.ShapeUtils.triangulateShape(P.map(p => new THREE.Vector2(p[0], p[1])), [])) split([P[i0][0], 0, P[i0][1]], [P[i1][0], 0, P[i1][1]], [P[i2][0], 0, P[i2][1]], 0);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 3; scene.add(m); return m; }
+  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 3; m.userData.mg = 1; scene.add(m); return m; }
+function mergeFlat() { /* 12-06 루프(프레임): 바닥에 까는 칠·띠 조각(drapePoly·flatP — 차선·주차선·빗금·길 띠 수백 개)을 같은 재질·같은 그리기 순서·같은 160m 칸끼리 한 덩어리로 — 그리기 호출 수백 번 줄임(모양·자리 그대로, 칸으로 나눠 화면 밖 빼기는 유지). 창밖 촬영 모드는 그대로 */
+  const t0 = performance.now(), envS = new Set(envMeshes), pk = new Set(pickables), G = new Map(), OBR = THREE.Object3D.prototype.onBeforeRender;
+  const plain = g => Object.values(g.attributes).every(q => !q.isInterleavedBufferAttribute && q.array instanceof Float32Array && !q.normalized);
+  for (const o of scene.children) { if (!o.isMesh || o.isInstancedMesh || !o.userData.mg || !o.visible || o.children.length || Array.isArray(o.material) || pk.has(o) || o.onBeforeRender !== OBR || o.position.lengthSq() || o.rotation.x || o.rotation.y || o.rotation.z || o.scale.x !== 1 || o.scale.y !== 1 || o.scale.z !== 1) continue;
+    const g = o.geometry; if (!g.attributes.position || g.attributes.position.count > 6000 || Object.keys(g.morphAttributes || {}).length || g.groups.length > 1 || !plain(g)) continue; g.computeBoundingSphere(); const c = g.boundingSphere.center;
+    const k = [o.material.uuid, o.renderOrder, o.castShadow, o.receiveShadow, envS.has(o), Object.keys(g.attributes).sort().join(), Math.floor(c.x / 160), Math.floor(c.z / 160)].join('|'); let a = G.get(k); if (!a) G.set(k, a = []); a.push(o); }
+  const dead = new Set(), addE = []; let n0 = 0, n1 = 0;
+  for (const a of G.values()) { if (a.length < 2) continue; const gs = a.map(o => o.geometry.index ? o.geometry.toNonIndexed() : o.geometry), ks = Object.keys(gs[0].attributes); let tot = 0; for (const g of gs) tot += g.attributes.position.count; const mg = new THREE.BufferGeometry();
+    for (const k of ks) { const z = gs[0].attributes[k].itemSize, out = new Float32Array(tot * z); let p = 0; for (const g of gs) { const ar = g.attributes[k].array; out.set(ar.subarray(0, g.attributes[k].count * z), p); p += g.attributes[k].count * z; } mg.setAttribute(k, new THREE.BufferAttribute(out, z)); }
+    mg.computeBoundingSphere(); mg.computeBoundingBox(); const m = new THREE.Mesh(mg, a[0].material); m.renderOrder = a[0].renderOrder; m.castShadow = a[0].castShadow; m.receiveShadow = a[0].receiveShadow; m.userData.mgd = a.length; scene.add(m);
+    a.forEach((o, i) => { scene.remove(o); if (gs[i] !== o.geometry) gs[i].dispose(); o.geometry.dispose(); dead.add(o); }); if (envS.has(a[0])) addE.push(m); n0 += a.length; n1++; }
+  if (dead.size) { const keep = envMeshes.filter(o => !dead.has(o)); envMeshes.length = 0; envMeshes.push(...keep, ...addE); }
+  window.__mergeFlat = { from: n0, to: n1, ms: Math.round(performance.now() - t0) }; }
 
 async function buildSchools() { window.__roofImp5 = CAPQ ? [] : null; /* 12-05 사용자: 도서관 옥상 나무도 임포스터로 */
   await YLD();
@@ -6868,6 +6881,7 @@ async function capHome(spec) { if (window.__impReady) await window.__impReady; {
 
 (async () => {
   try { await build(); } catch (e) { console.error(e); $('#loading p').textContent = '불러오기 중 문제가 생겼습니다: ' + e.message; return; }
+  if (!CAP_MODE) try { mergeFlat(); } catch (e) { console.warn('mergeFlat', e); }
   const v = VIEWS.bird; camera.position.set(...v.p); controls.target.set(...v.t); controls.update();
   try { /* 12-05 사용자(로딩·실행이 많이 버벅이고 느려짐): 첫 화면에서 텍스처 약 270장 올리기 + 셰이더 컴파일이 한꺼번에 몰려 약 1.6초 멈추던 것 → 로딩 화면에서 텍스처를 8ms씩 나눠 GPU로 올리고, 셰이더는 드라이버 병렬 컴파일(compileAsync)로 미리 — 첫 화면부터 부드럽게 */
     prog(96); await tick(); const texs = new Set(); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap', 'emissiveMap', 'metalnessMap', 'alphaMap', 'aoMap']) if (m[k] && m[k].isTexture) texs.add(m[k]); });
