@@ -5035,7 +5035,7 @@ async function buildOSM() {
     { const hx = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 1.8, 6), toPhys(new THREE.MeshLambertMaterial({ color: '#eceae4' }), { roughness: .75, specularIntensity: .5 })); hx.position.set(645.5, yt + .9, 557.5); hx.castShadow = true; hx.receiveShadow = true; scene.add(hx); envMeshes.push(hx);
       const ht = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 3.1, .6, 6), toPhys(new THREE.MeshLambertMaterial({ color: '#9fb4bf' }), { roughness: .75, specularIntensity: .5 })); ht.position.set(645.5, yt + 2.1, 557.5); ht.castShadow = true; scene.add(ht); envMeshes.push(ht); } }
   await YLD();
-  if (!LOW) { /* 11-22 카카오 스카이뷰 1단계(희망대 제2공영주차장 남쪽 자이푸르지오 단지 안 452,150): 잔디·나무뿐이던 동 사이 마당 → 북동으로 기운 테니스장(초록 바닥 + 흰 선 결정적 텍스처, 네트, 기둥 + 짙은 초록 펜스) · 남쪽 타원 광장(밝은 포장 + 벤치 띠 + 둘레 생울타리 + 가운데 흰 둥근 조형물) · 사이 짙은 지붕 쉼터, 데스크톱 */
+  if (!LOW || DESK) { /* 12-07 루프(데스크톱 조감도도) · 11-22 카카오 스카이뷰 1단계(희망대 제2공영주차장 남쪽 자이푸르지오 단지 안 452,150): 잔디·나무뿐이던 동 사이 마당 → 북동으로 기운 테니스장(초록 바닥 + 흰 선 결정적 텍스처, 네트, 기둥 + 짙은 초록 펜스) · 남쪽 타원 광장(밝은 포장 + 벤치 띠 + 둘레 생울타리 + 가운데 흰 둥근 조형물) · 사이 짙은 지붕 쉼터, 데스크톱 */
     const ux = .86, uz = -.51, nx = .51, nz = .86, C = [452, 150], L = 32, W = 17, hf = (x, z) => Math.max(heightAt(x, z), terrTop(x, z) - .04), at = (c, a, b) => [c[0] + ux * a + nx * b, c[1] + uz * a + nz * b];
     const gbs = {}, F = c => { const gb = gbs[c] || (gbs[c] = new GB()); return { front: { gb }, back: { gb }, left: { gb }, right: { gb }, top: { gb } }; };
     { const c = cnv(2048, 1088), g = c.getContext('2d'), X = m => 256 + m * 16, Y = m => 136 + m * 16; g.scale(4, 4); g.fillStyle = '#4b8d5b'; g.fillRect(0, 0, 512, 272); g.fillStyle = '#3f7f55'; g.fillRect(X(-11.885), Y(-5.485), 23.77 * 16, 10.97 * 16); g.fillStyle = '#f4f6f2';
