@@ -2222,6 +2222,13 @@ await yieldIf(); { const g = fixed;
     mesh(RB(.055, .055, .26, .022, 3), ch, wx - .03, .8, bz + .2, tub); for (const dz of [-.15, .15]) { const kb = mesh(CY(.026, .026, .04, 22), ch, wx - .03, .8, bz + .2 + dz, tub, { cast: false }); kb.rotation.x = Math.PI / 2; }
     { const sp = mesh(CY(.013, .013, .14, 14), ch, wx - .1, .755, bz + .2, tub, { cast: false }); sp.rotation.z = Math.PI / 2; mesh(CY(.013, .011, .02, 14), ch, wx - .165, .745, bz + .2, tub, { cast: false }); }
     { const hose = new THREE.CatmullRomCurve3([new V3(wx - .03, .77, bz + .13), new V3(wx - .06, .63, bz + .08), new V3(wx - .09, .61, bz + .02), new V3(bx - .04, .95, bz + .03), new V3(bx - .05, 1.32, bz + .03)]); mesh(new THREE.TubeGeometry(hose, 40, .006, 8, false), std(0xc9ccd0, .3, .85), 0, 0, 0, tub, { cast: false }); } }
+  if (!LOWMEM) { /* 12-07 루프 소품 퀄리티업(55B 욕실1 욕조): 비어 있던 수전 반대쪽 테두리 끝에 흰 펌프 샴푸병(둥근 어깨·은색 펌프 목·꺾인 노즐) + 호박색 유리 바디워시병(검정 펌프) + 둥근 천연 스펀지(구멍 무늬) — 끝 모서리 꽃병을 피해 그 앞쪽 */
+    const L = pts => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 32), wt = std(0xf3f2ee, .35), am = std(0x9a5a1e, .12, 0, { transparent: true, opacity: .85 }), bk = std(0x1d1d1f, .4), sv = std(0xd9dadc, .25, .85);
+    const bottle = (x, z, mat, cap, h) => { mesh(L([[0, 0], [.024, 0], [.026, .004], [.026, h - .025], [.021, h - .01], [.011, h - .002], [.011, h], [0, h]]), mat, x, .55, z, tub); mesh(CY(.0085, .0085, .018, 16), cap, x, .55 + h + .009, z, tub, { cast: false }); mesh(CY(.012, .012, .006, 16), cap, x, .55 + h + .021, z, tub, { cast: false }); const nz = mesh(CY(.003, .003, .03, 8), cap, x + .013, .55 + h + .021, z, tub, { cast: false }); nz.rotation.z = Math.PI / 2; };
+    bottle(-.345, .4, wt, sv, .16); bottle(-.345, .34, am, bk, .13);
+    { const c = mkCanvas(128, 64), q = c.getContext('2d'); q.fillStyle = '#d9b680'; q.fillRect(0, 0, 128, 64); for (let i = 0; i < 160; i++) { const s = Math.sin(i * 12.9898) * 43758.5453, f = s - Math.floor(s), s2 = Math.sin(i * 78.233) * 43758.5453, f2 = s2 - Math.floor(s2); q.fillStyle = 'rgba(120,80,40,.45)'; q.beginPath(); q.arc(f * 128, f2 * 64, 1 + (i % 4) * .7, 0, 7); q.fill(); }
+      const sp = mesh(new THREE.SphereGeometry(.04, 20, 14), std(0xffffff, .95, 0, { map: toTex(c) }), -.34, .575, .26, tub); sp.scale.set(.95, .62, 1.15); }
+  }
   await yieldIf(); ceilingPanel(5.2, 5.7, .6, 1.1, .8, 2.2);
 }
 // ── 욕실2(침실1 전용, 드레스룸에서 출입): 유리 샤워부스(북쪽) · 반다리 세면기 · 변기, 석재 타일 ──
