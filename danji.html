@@ -1344,6 +1344,19 @@ function makeSiteLabel() { const c = cnv(512, 122), g = c.getContext('2d'); g.fi
   siteLabel.center.set(.5, 0); siteLabel.position.set(0, 70, 10); siteLabel.renderOrder = 10; siteLabel.visible = false; scene.add(siteLabel); }
 const BLD = {}; /* dong → { pieces, center, top, info } */
 
+function buildHyunTower() { /* 12-06 루프 조감도 퀄리티업(데스크톱 전용, 촬영 제외): 현충탑 기념공원 화강석 광장(반지름 9m)이 탑 없이 빈 원판이던 것 → 가운데 3단 둥근 화강석 기단 + 위로 가늘어지는 흰 화강석 탑신(16m)·꼭대기 뿔 + 탑신 띠 2 + 공원 입구(태평로) 쪽 검은 돌 분향대·비석판 — 모양은 일반적인 현충탑 형식(실물 사진 없음) */
+  const [cx, cz] = HYUN_PLAZA, y0 = heightAt(cx, cz) - .05, G = new THREE.Group(), fx = -231 - cx, fz = -8 - cz, fl = Math.hypot(fx, fz), ang = Math.atan2(fx / fl, fz / fl);
+  const gw = new THREE.MeshStandardMaterial({ color: '#ebe8e1', roughness: .55 }), gb = new THREE.MeshStandardMaterial({ color: '#cdc8bd', roughness: .7 }), bk = new THREE.MeshStandardMaterial({ color: '#2a2b2d', roughness: .25, metalness: .1 });
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; G.add(m); envMeshes.push(m); return m; };
+  add(new THREE.CylinderGeometry(6.4, 6.4, 2.6, CQS(40)), gb, 0, -1.3, 0); /* 비탈 광장: 기단 아래 땅속 받침(떠 보이지 않게) */
+  [[6.4, .35], [5.4, .35], [4.4, .4]].reduce((y, [r, h]) => { add(new THREE.CylinderGeometry(r, r, h, CQS(40)), gb, 0, y + h / 2, 0); return y + h; }, 0);
+  const yb = 1.1; add(new THREE.BoxGeometry(2.6, .6, 2.6), gw, 0, yb + .3, 0);
+  add(new THREE.CylinderGeometry(.62, 1.1, 16, 4, 1).rotateY(Math.PI / 4), gw, 0, yb + .6 + 8, 0);
+  add(new THREE.ConeGeometry(.75, 1.6, 4).rotateY(Math.PI / 4), gw, 0, yb + .6 + 16 + .8, 0);
+  for (const h of [4.5, 11]) { const r = 1.1 - (1.1 - .62) * h / 16 + .06; add(new THREE.CylinderGeometry(r, r, .22, 4, 1).rotateY(Math.PI / 4), gb, 0, yb + .6 + h, 0); }
+  add(new THREE.BoxGeometry(1.8, .9, .7), bk, 0, yb + .45, 3.1); add(new THREE.BoxGeometry(2.1, .08, 1), gb, 0, yb + .94, 3.1);
+  add(new THREE.BoxGeometry(2.2, 1.2, .18), bk, 0, yb + .6 + .6, 1.4);
+  G.rotation.y = ang; G.position.set(cx, y0, cz); scene.add(G); }
 function earlyComp(up) { /* 12-06 루프(성능): 로딩 끝(98→100%)에서 GPU가 텍스처 수백 장 올리기·셰이더 컴파일을 끝낼 때까지 약 2초 기다리던 것 → 62%에 셰이더, 80%에 텍스처(약 250장)+셰이더를 미리 걸어 두고(기다리지 않음) CPU 작업(주변 건물·나무)과 겹침 — 80→100% 2.7초→1.95초(데스크톱 1400x860). 62%에 텍스처까지 올리면 중간에 0.9초 멈춰서 80%에만 */
   if (CAP_MODE || !renderer.compileAsync) return; try { if (up) { const tx = new Set(); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap', 'emissiveMap', 'metalnessMap', 'alphaMap', 'aoMap']) if (m[k] && m[k].isTexture) tx.add(m[k]); }); for (const t of tx) renderer.initTexture(t); } renderer.compileAsync(scene, camera).catch(() => {}); } catch (e) {} }
 async function build() {
@@ -1669,6 +1682,7 @@ async function build() {
 
   /* ===== 주변 건물: 실제 데이터(OSM 윤곽·층수)가 있으면 그것으로, 없으면 개략 생성 ===== */
   if (GEO.ok && GEO.bld) { await buildOSM(); await YLD(); await buildSchools(); await YLD(); await buildRoads(); await YLD(); buildTraffic(); buildDeer(); buildStation(); } else buildSurroundings(T);
+  if (DESK && GEO.ok && !/[?&]cap=/.test(location.search)) buildHyunTower(); /* 12-06 루프(조감도 데스크톱) */
   prog(80); await tick(); earlyComp(1); /* 나무 짓는 동안 지금까지의 텍스처를 GPU로 미리 올림 */
 
   /* ===== 나무 ===== */
