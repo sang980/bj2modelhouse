@@ -636,7 +636,12 @@ const M = {
   white: std(0xf3f2ef, .55),
   matte: std(0xf1efea, .85),
   black: std(0x1c1d20, .45),
-  metalDark: std(0x3b3e42, .4, .6),
+  metalDark: (() => { /* 12-06 루프 실내 퀄리티업: 짙은 금속(현관문·중문 레일·손잡이 등) — 색·광택 평균 그대로, 매끈한 반사 → 분체도장의 고운 귤껍질 요철(부드러운 얼룩 + 알갱이) */
+    const S = LOWMEM ? 64 : 128, c = mkCanvas(S, S), x = c.getContext('2d'), hh = (a, b) => { const v = Math.sin(a * 37.7 + b * 71.3) * 43758.5453; return v - Math.floor(v); };
+    x.fillStyle = 'rgb(102,102,102)'; x.fillRect(0, 0, S, S);
+    for (let i = 0, N = S * S / 6; i < N; i++) { const v = 102 + ((hh(i, 1) - .5) * 30) | 0, r = 1 + (hh(i, 4) * 2 | 0); x.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',.6)'; x.beginPath(); x.arc(hh(i, 2) * S, hh(i, 3) * S, r, 0, 6.2832); x.fill(); }
+    const t = toTex(c, { srgb: false, rep: [6, 6] });
+    return std(0x3b3e42, 1, .6, { roughnessMap: t, bumpMap: t, bumpScale: .05 }); })(),
   chrome: std(0xe8e9ea, .12, 1),
   glass: new THREE.MeshStandardMaterial({ color: 0xdfe9ee, roughness: .03, metalness: 0, transparent: true, opacity: .14, depthWrite: false, envMapIntensity: 1.6 }),
   smoke: new THREE.MeshStandardMaterial({ color: 0x2a3036, roughness: .04, metalness: .3, transparent: true, opacity: .62, envMapIntensity: 1.4 }),
