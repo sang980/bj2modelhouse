@@ -2185,14 +2185,6 @@ decorStart('복도 그림'); { const g = fixed, x = 4.565;
   pbox(a + .02, b - .02, 0, .1, 4.22, z - .04, M.black, g);
   shoeCabinet({ parent: g, axis: 'z', front: 4.18, back: z, a0: a, a1: b, n: 3, mat: M.mirrorEntry, frame: true }); // VR: 블랙 테 전신거울 문 3짝(클릭하면 열림) + 안쪽 선반·신발
   /* 11-23 루프 현관 소품: 현관 바닥에 벗어 둔 운동화 한 켤레 — 뒤꿈치는 실내 단 쪽, 앞코는 현관문 쪽(신발장 안 운동화와 같은 모양, 흰 테라조에 묻히지 않게 진한 색 + 흰 밑창) */ shoePair(g, WX(5.94), OV + .002, WZ(3.5), Math.PI / 2 - .07, 'sneaker', 0x3a3c40);
-  { /* 12-07 루프 소품 퀄리티업(55B 현관): 거울 신발장 동쪽 끝 문 앞에 기대 세운 호두나무 긴 구두주걱(75cm, 폭 4cm, 방 쪽으로 돌림) — 아래 오목한 주걱(열린 원통 조각, 안팎 다 보이게) + 가늘어지는 대 + 둥근 머리·구멍에 갈색 가죽 고리, 우산과 50cm 떨어짐 */
-    const hg = new THREE.Group(); hg.position.set(WX(6.84), OV + .002, WZ(4.1)); hg.rotation.set(.1, .9, 0); g.add(hg); const SG = LOWMEM ? 12 : 28;
-    const wd = std(0x6a4a31, .42), lc = std(0x7a4b2a, .6);
-    mesh(new THREE.CylinderGeometry(.031, .026, .16, SG, 1, true, Math.PI - 1.15, 2.3).translate(0, .08, .031), new THREE.MeshStandardMaterial({ color: 0x6a4a31, roughness: .42, side: THREE.DoubleSide }), 0, 0, 0, hg, { cast: false });
-    mesh(new THREE.BoxGeometry(.04, .5, .007), wd, 0, .41, .0035, hg, { cast: false }).geometry.attributes.position.array.forEach((v, i, a) => { if (i % 3 === 0 && a[i + 1] > 0) a[i] = v * .72; });
-    mesh(new THREE.CylinderGeometry(.019, .019, .007, SG), wd, 0, .67, .0035, hg, { cast: false }).rotation.x = Math.PI / 2;
-    mesh(new THREE.CylinderGeometry(.005, .005, .009, 12), std(0x1c1410, .9), 0, .675, .0035, hg, { cast: false }).rotation.x = Math.PI / 2;
-    mesh(new THREE.TorusGeometry(.03, .0022, 6, SG), lc, 0, .64, .0035, hg, { cast: false }).scale.set(.55, 1, 1); }
   { /* 11-23 루프 현관 소품(55A·55C와 같은 우산): 거울 신발장(앞면 z 4.18) 문 앞에 기대 세운 카키 장우산 — 8갈래 주름 접힌 천 + 감는 띠·똑딱단추 + 크롬 끝 꼭지·위 꼭지 + 가는 대 + 짙은 원목 J 손잡이(갈고리는 신발장 면을 따라 실내 쪽으로) */
     const ug = new THREE.Group(); ug.position.set(WX(6.4), OV + .002, WZ(4.085)); ug.rotation.set(.09, 0, -.03); g.add(ug); const u = new THREE.Group(); ug.add(u);
     const kh = std(0xa38a63, .82), V2 = THREE.Vector2, cg = new THREE.LatheGeometry([[0, .03], [.006, .034], [.024, .12], [.031, .21], [.029, .36], [.022, .54], [.013, .66], [.006, .69], [0, .695]].map(([a, b]) => new V2(a, b)), 40), pa = cg.attributes.position;
