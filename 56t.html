@@ -289,6 +289,7 @@ const loadBar = document.getElementById('loadBar');
 // 화면이 보이면 한 프레임 그릴 틈을 주고(진행 막대 갱신), 백그라운드 탭이면 타이머 지연이 없는 MessageChannel로 바로 이어감
 const yieldChan = new MessageChannel(), yieldQ = [];
 yieldChan.port1.onmessage = () => { const r = yieldQ.shift(); if (r) r(); };
+const yieldIf = async () => { if (performance.now() - yieldIf.t > 50) { await new Promise(r => { yieldQ.push(r); yieldChan.port2.postMessage(0); }); yieldIf.t = performance.now(); } }; yieldIf.t = 0; /* 12-06 루프(성능): 50ms 넘게 일했을 때만 메시지 채널로 짧게 양보(프레임 기다림 없음) — 옵션 가구 만들기 같은 긴 구간을 잘게 나눔 */
 const yieldUI = () => new Promise(r => {
   if (document.hidden) { yieldQ.push(r); yieldChan.port2.postMessage(0); return; }
   let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } };
@@ -3836,12 +3837,12 @@ function doorSeams(g, face, a0, a1, n, y0 = .1, y1 = 2.28) { // face: {axis:'x'|
 // ═════ 56T 붙박이 가구 + 옵션 (분양 홈페이지 56T 공간옵션·물품옵션 그림 기준) ═════
 let b6door = null;
 // 1 현관창고 시스템선반: 블랙 기둥 + 화이트 선반(동쪽·북쪽 벽 ㄱ자)
-{ const g = item('b1', '현관창고 시스템선반', false), post = std(0x1b1c1e, .4, .3);
+await yieldIf(); { const g = item('b1', '현관창고 시스템선반', false), post = std(0x1b1c1e, .4, .3);
   for (const z of [2.7, 3.4, 4.08]) pbox(4.36, 4.39, 0, 2.3, z - .012, z + .012, post, g);
   for (const y of [.35, .75, 1.15, 1.55, 1.95]) { pbox(4.0, 4.39, y, y + .022, 2.67, 4.1, shelfMatB, g); pbox(3.6, 4.0, y, y + .022, 2.67, 3.0, shelfMatB, g); }
   for (const [k, z, y, c] of [['basket', 3.05, .372, 0xc49a5c], ['fabric', 3.75, .372, 0xd8cdb8], ['shoe', 3.05, .772, 0xf2f0eb], ['shoe', 3.75, .772, 0x2b2c2f], ['blanket', 3.75, 1.172, 0xe8e2d6], ['basket', 3.05, 1.172, 0xb48a52], ['fabric', 3.05, 1.572, 0xc9c4ba]]) storeItem(g, k, 4.19, y, z, c, .3, k === 'blanket' ? .3 : .26); } /* 물품: 바구니·수납함·신발상자·담요 */
 // 2 현관중문: 블랙 프레임 3연동 슬라이딩 유리문(현관 단 경계, z≈4.17) — 열면 서쪽(신발장 쪽)으로 겹쳐짐
-{ const g = item('b2', '현관중문', false), blk = std(0x151618, .35, .3);
+await yieldIf(); { const g = item('b2', '현관중문', false), blk = std(0x151618, .35, .3);
   const smoke = new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: .12, metalness: .1, transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false });
   const x0 = 1.9, x1 = 3.46, top = 2.12, n = 3, pw = (x1 - x0) / n + .03, ph = top - .02; /* 현관 폭 전체: 욕실1 벽면(1.90) ~ 창고 벽면(3.46) — 예전 2.38부터라 왼쪽(신발장 쪽)이 비어 보였음 */
   pbox(x0, x1, top, H, 4.125, 4.25, M.white, g); pbox(x0, x1, top - .03, top, 4.125, 4.23, blk, g); /* 상부틀은 신발장 끝면(4.12)보다 뒤에서 시작 */
@@ -3856,7 +3857,7 @@ let b6door = null;
     box: { minX: WX(x0), maxX: WX(x1), minZ: WZ(4.1), maxZ: WZ(4.25) }, apply: v => panels.forEach((p, i) => { p.position.x = xc(i) + (xo(i) - xc(i)) * v; }) };
   d.apply(1); for (const m of parts) { m.userData.door = d; doorMeshes.push(m); } doors.push(d); }
 // 6 침실1 드레스룸(도어 및 시스템선반 설치) — VR 옵션 그림: 검은 테 격자 유리 여닫이문(입구, 침실 쪽으로 열림) + 동쪽 벽 블랙 기둥·화이트 선반(행거)
-{ const g = item('b6', '드레스룸 도어', false), ox0 = 10.17, ox1 = 10.97, zf = 4.44, top = 2.12, pw = ox1 - ox0 + .06, ph = top - .02; /* 다른 타입(55B)과 같은 블랙 프레임 검은빛 반투명 유리 슬라이딩 도어 — 침실 쪽 벽면, 열면 동쪽(화장대 쪽 벽 앞)으로 */
+await yieldIf(); { const g = item('b6', '드레스룸 도어', false), ox0 = 10.17, ox1 = 10.97, zf = 4.44, top = 2.12, pw = ox1 - ox0 + .06, ph = top - .02; /* 다른 타입(55B)과 같은 블랙 프레임 검은빛 반투명 유리 슬라이딩 도어 — 침실 쪽 벽면, 열면 동쪽(화장대 쪽 벽 앞)으로 */
   cab(g, ox0 - .04, ox1 + pw - .02, top, top + .05, 4.42, 4.47, std(0x1b1c1e, .4, .4)); /* 레일 */
   const smoke = new THREE.MeshStandardMaterial({ color: 0x24272b, roughness: .18, metalness: .1, transparent: true, opacity: .58, side: THREE.DoubleSide, depthWrite: false });
   const blk = std(0x151618, .35, .3), p = new THREE.Group(); g.add(p); const parts = [], add = m => { p.add(m); parts.push(m); return m; };
@@ -3878,7 +3879,7 @@ let b6door = null;
   for (let i = 0; i < 7; i++) garment(sh, 'shirt', [0xf2efe8, 0xcdb9a0, 0x2d2e31][i % 3], WX(11.415), 1.76, WZ(3.15 + i * .15 + (rnd() - .5) * .02), (rnd() - .5) * .1);
   suitcase(item('b6', '캐리어', false), 10.4, 3.4, .2); }
 // 드레스룸 기본(옵션 6 미선택): 들어가서 오른쪽(동쪽) 벽 쪽에 간단한 스탠드 행거 + 옷 몇 벌 + 아래 3단 서랍장
-{ const g = item('b6none', '드레스룸 행거·서랍장'), blk = std(0x1b1c1e, .4, .4), wht = std(0xf4f3f0, .45);
+await yieldIf(); { const g = item('b6none', '드레스룸 행거·서랍장'), blk = std(0x1b1c1e, .4, .4), wht = std(0xf4f3f0, .45);
   const xr = 11.56, z0 = 3.2, z1 = 4.2;                                                       // 행거봉(벽에서 0.27m), 길이 1.0m
   for (const z of [z0, z1]) { pbox(xr - .012, xr + .012, .03, 1.62, z - .012, z + .012, blk, g); pbox(xr - .22, xr + .22, 0, .03, z - .016, z + .016, blk, g); }
   pbox(xr - .012, xr + .012, 1.6, 1.624, z0 - .012, z1 + .012, blk, g);                       // 위 봉
@@ -3890,9 +3891,9 @@ let b6door = null;
   const pal = [0xf6f5f1, 0x1c1d22, 0xe9e1d2, 0xdfe6ee, 0x2a2f3a, 0xeee8dc];
   let i = 0; for (let z = z0 + .1; z < z1 - .06; z += .13 + rnd() * .03, i++) garment(g, i % 4 === 1 ? 'long' : 'shirt', pal[i % pal.length], WX(xr), 1.6, WZ(z), (rnd() - .5) * .12); }
 // 7-1 침실1 붙박이장(슬라이딩장): 동쪽 벽 전체 6짝
-{ const g = item('b7-1', '침실1 붙박이장'); wardrobe(g, 11.63, 12.21, 4.42, 8.07, 'x-', 3); } // VR 옵션 그림: 큰 슬라이딩 문 3짝
+await yieldIf(); { const g = item('b7-1', '침실1 붙박이장'); wardrobe(g, 11.63, 12.21, 4.42, 8.07, 'x-', 3); } // VR 옵션 그림: 큰 슬라이딩 문 3짝
 // 7-2 슬라이딩장 + 화장대(VR 옵션 그림): 드레스룸 쪽(북쪽) 끝 화장대 칸(벽 속 거울장·2단 서랍·스툴) + 슬라이딩장 2짝
-{ const g = item('b7-2', '침실1 붙박이장(화장대)'); wardrobe(g, 11.63, 12.21, 5.64, 8.07, 'x-', 2); // VR 옵션 그림: 화장대는 드레스룸 쪽(북쪽) 끝, 나머지 슬라이딩 2짝
+await yieldIf(); { const g = item('b7-2', '침실1 붙박이장(화장대)'); wardrobe(g, 11.63, 12.21, 5.64, 8.07, 'x-', 2); // VR 옵션 그림: 화장대는 드레스룸 쪽(북쪽) 끝, 나머지 슬라이딩 2짝
   const v = item('b7-2', '화장대'), z0 = 4.47, z1 = 5.62, xb = 12.21, top = std(0xf4f3ef, .45); /* 북쪽 벽에서 5cm 띄움 — 열린 드레스룸 슬라이딩 문(벽 앞 z 4.42~4.46)과 겹치지 않게 */
   cab(v, 11.63, xb, 0, 2.25, z0, z0 + .02, M.kdoor); /* 북쪽 끝 옆판(띄운 쪽을 깔끔하게 마감) */
   cab(v, 11.63, xb, 2.05, 2.25, z0, z1, M.kdoor); /* 윗단을 슬라이딩장(2.25)과 맞춤 — 예전엔 천장까지 올라가 단차 */ cab(v, 11.63, 11.65, 0, 2.25, z1 - .02, z1, M.kdoor);
@@ -3908,7 +3909,7 @@ let b6door = null;
 // 8 침실2 붙박이장 — VR 옵션 그림: 55A와 같은 유닛(2짝 옷장 | 거울장 니치·서랍 | 문 쪽 오픈칸 기둥), 북쪽 벽 서쪽 끝~문 옆
 //   55A 좌표(벽 z 5.16)로 만든 뒤 56T 침실2 북쪽 벽(면 z 5.38)으로 0.22m 평행 이동
 { const OGB = og('b8');
-{ const g = item('b8', '침실2 붙박이장'), z0 = 5.16, z1 = 5.76, top = 2.3;
+await yieldIf(); { const g = item('b8', '침실2 붙박이장'), z0 = 5.16, z1 = 5.76, top = 2.3;
   const body = std(0xebe9e4, .5), seam = std(0x8f8c87, .8), inner = std(0xdcd9d2, .55), kick = std(0x2a2b2d, .8);
   const sH = (y, x0, x1) => cab(g, x0, x1, y - .0015, y + .0015, z1, z1 + .003, seam);
   // 영상 기준: [2짝 옷장(가운데 검정 줄눈, 손잡이 없음)] [거울장 니치: 위 2/3 거울 · 아래 오픈 선반 · 그 밑 서랍 2단] [옆구리 오픈칸 4칸 기둥]
@@ -3971,9 +3972,9 @@ let b6door = null;
   for (const d of doors) if (d.name === '거울장 문' && !d._tMoved) { d.box = { ...d.box, minZ: d.box.minZ + dz, maxZ: d.box.maxZ + dz }; d._tMoved = true; }
 }
 // 9 침실2+알파룸 통합형 붙박이장(1-1 선택 시): 북쪽 벽, 두 방문 사이
-{ const g = item('b9', '통합형 붙박이장'); wardrobe(g, .11, 1.92, 5.38, 5.96, 'z+', 3); } // VR 옵션 그림: 통합된 방 북쪽 벽 서쪽 끝
+await yieldIf(); { const g = item('b9', '통합형 붙박이장'); wardrobe(g, .11, 1.92, 5.38, 5.96, 'z+', 3); } // VR 옵션 그림: 통합된 방 북쪽 벽 서쪽 끝
 // 10 알파룸 특화형 붙박이장(1-2 선택 시): 꺾인 벽 안쪽(알파룸 쪽), 벽면과 같은 면으로
-{ const g = item('b10', '알파룸 특화형 붙박이장'); wardrobe(g, 2.92, 3.48, 6.46, 8.04, 'x+', 2); } // VR 옵션 그림: 알파룸 창가 쪽 홈(꺾인 벽 아래~창 벽), 문 쪽 벽 앞면과 같은 면
+await yieldIf(); { const g = item('b10', '알파룸 특화형 붙박이장'); wardrobe(g, 2.92, 3.48, 6.46, 8.04, 'x+', 2); } // VR 옵션 그림: 알파룸 창가 쪽 홈(꺾인 벽 아래~창 벽), 문 쪽 벽 앞면과 같은 면
 // 11 다기능 욕실팬(공용욕실) / 기본 일반 배기팬
 { const b = item('b11base', '배기팬', false, ceilingGroup); ventGrille(b, WX(1.425), H, WZ(4.725), .25, .25);
   // 다기능 욕실팬(VR 옵션 그림): 흰 정사각 패널 + 세로 타원 LED 링 + 아래 둥근 흡입 그릴 + 온습도 표시
@@ -4007,7 +4008,7 @@ function acUnit(k, x, z, w, alongX) { const g = item(k, '시스템에어컨', fa
 acUnit('ac-liv', 7.0, 7.33, 1.05, true); /* 거실: 우물천장 테두리·간접등에 묻히지 않게 */ acUnit('ac-bed1', 10.4, 7.6, 1.05, true);
 acUnit('ac-merged', 2.6, 7.55, .9, true); acUnit('ac-bed2', 1.4, 7.6, .9, true); acUnit('ac-alpha', 4.0, 7.6, .9, true);
 // 15 기능성 룸카펫(침실1)
-{ const g = item('b15', '룸카펫', false); pbox(8.97, 11.62, .002, .008, 4.43, 8.08, std(0xffffff, .85, 0, { map: toTex(woodCanvas([214, 210, 202], 5), { rep: [2, 2] }) }), g, { cast: false }); } // VR 옵션 그림: 화이트워시 원목무늬 룸카펫
+await yieldIf(); { const g = item('b15', '룸카펫', false); pbox(8.97, 11.62, .002, .008, 4.43, 8.08, std(0xffffff, .85, 0, { map: toTex(woodCanvas([214, 210, 202], 5), { rep: [2, 2] }) }), g, { cast: false }); } // VR 옵션 그림: 화이트워시 원목무늬 룸카펫
 
 await yieldUI(); // 옵션 모형 만들기와 나머지 준비 사이에 양보(로딩 화면이 멈추지 않게)
 const OPTS = [

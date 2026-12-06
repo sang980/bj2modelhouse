@@ -288,6 +288,7 @@ const loadBar = document.getElementById('loadBar');
 // 화면이 보이면 한 프레임 그릴 틈을 주고(진행 막대 갱신), 백그라운드 탭이면 타이머 지연이 없는 MessageChannel로 바로 이어감
 const yieldChan = new MessageChannel(), yieldQ = [];
 yieldChan.port1.onmessage = () => { const r = yieldQ.shift(); if (r) r(); };
+const yieldIf = async () => { if (performance.now() - yieldIf.t > 50) { await new Promise(r => { yieldQ.push(r); yieldChan.port2.postMessage(0); }); yieldIf.t = performance.now(); } }; yieldIf.t = 0; /* 12-06 루프(성능): 50ms 넘게 일했을 때만 메시지 채널로 짧게 양보(프레임 기다림 없음) — 옵션 가구 만들기 같은 긴 구간을 잘게 나눔 */
 const yieldUI = () => new Promise(r => {
   if (document.hidden) { yieldQ.push(r); yieldChan.port2.postMessage(0); return; }
   let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } };
@@ -3647,7 +3648,7 @@ function doorSeams(g, face, a0, a1, n, y0 = .1, y1 = 2.28) { // face: {axis:'x'|
   for (let i = 1; i < n; i++) { const u = a0 + (a1 - a0) * i / n; face.axis === 'x' ? cab(g, face.at - .004, face.at + .004, y0, y1, u - .003, u + .003, M.metalDark) : cab(g, u - .003, u + .003, y0, y1, face.at - .004, face.at + .004, M.metalDark); }
   face.axis === 'x' ? cab(g, face.at - .004, face.at + .004, y0 - .005, y0, a0, a1, M.ledStrip, { cast: false }) : cab(g, a0, a1, y0 - .005, y0, face.at - .004, face.at + .004, M.ledStrip, { cast: false });
 }
-{ const g = item('o1', '현관장'); // west-facing shoe cabinet, full width of the old closet
+await yieldIf(); { const g = item('o1', '현관장'); // west-facing shoe cabinet, full width of the old closet
   cab(g, 3.38, 3.84, 0, .1, 2.41, 3.64, M.black);
   shoeCabinet({ parent: g, axis: 'x', front: 3.34, back: 3.84, a0: 2.41, a1: 3.64, n: 2, mat: M.mirrorEntry, frame: true }); /* VR: 블랙 테 전신거울 문 2짝 */ // 흰 문 3짝(클릭하면 열림) + 안쪽 선반·신발
   cab(g, 3.336, 3.344, .095, .1, 2.41, 3.64, M.ledStrip, { cast: false }); // 아래 간접등 줄
@@ -3655,7 +3656,7 @@ function doorSeams(g, face, a0, a1, n, y0 = .1, y1 = 2.28) { // face: {axis:'x'|
   cab(g, 3.3, 3.46, 2.3, H, 2.41, 3.64, M.wall); // bulkhead above 현관장
 }
 /* 기본 신발장(평면도, 모든 선택에서 있음): 욕실1 벽(면 x 1.77)에 붙어 현관 쪽(동쪽)을 향함, 앞벽(z 2.41)부터 현관 끝(z 3.6)까지, 문 3칸 */
-{ const g = item('shoeBase', '기본 신발장');
+await yieldIf(); { const g = item('shoeBase', '기본 신발장');
   cab(g, 1.8, 2.12, 0, .1, 2.41, 3.6, M.black);
   shoeCabinet({ parent: g, axis: 'x', front: 2.14, back: 1.77, a0: 2.41, a1: 3.6, n: 3, name: '기본 신발장 문' }); /* 평면도: 문 3칸 */
   cab(g, 2.136, 2.144, .095, .1, 2.41, 3.6, M.ledStrip, { cast: false }); /* 아래 간접등 줄 */
@@ -3679,7 +3680,7 @@ function doorSeams(g, face, a0, a1, n, y0 = .1, y1 = 2.28) { // face: {axis:'x'|
 // 복도팬트리: 주방 쪽으로 확장된 공간(x 3.96–4.94), 도어는 복도(남쪽, z=4.2)를 향함
 const PAN = { x0: 3.96, x1: 4.94, z0: 2.41, z1: 3.70 }; /* 평면도: 남쪽 벽 z 3.72 */
 // 복도팬트리: 안으로 들어가는 워크인 공간 + 복도 쪽 양여닫이 문(클릭으로 열고 닫기)
-{ const g = item('o1closed', '복도팬트리 문틀벽', false);
+await yieldIf(); { const g = item('o1closed', '복도팬트리 문틀벽', false);
   // 벽 두께(z 4.14–4.26)에 정확히 맞춰 채움 — 예전엔 6cm 뒤로 밀려 문 옆으로 틈이 보였음
   const wz0 = PAN.z1 - .06, wz1 = PAN.z1 + .06;
   cab(g, PAN.x0, PAN.x1, 2.3, H, wz0, wz1, M.wall); // 문 위 벽
@@ -3748,7 +3749,7 @@ function pantryGoods(g, lv, y) {
   if (lv === 5) { const ln = std(0xd9cfbf, .9, 0, { map: M.navy.map }), lid = std(0xcabfad, .9); /* 뚜껑 있는 패브릭 수납함 */
     for (const [x, z] of [[4.15, 2.58], [4.45, 2.58], [4.77, 3.2], [4.77, 3.48]]) { at(RB(.24, .16, .24, .015, 2), ln, x, y + .08, z); at(RB(.25, .025, .25, .01, 2), lid, x, y + .17, z); } }
 }
-{ const g = item('o1open', '팬트리 시스템선반'); // 사진: ㄱ자 선반(안쪽 벽 + 주방 쪽 벽), 곡선 코너, 검정 지주
+await yieldIf(); { const g = item('o1open', '팬트리 시스템선반'); // 사진: ㄱ자 선반(안쪽 벽 + 주방 쪽 벽), 곡선 코너, 검정 지주
   cab(g, PAN.x0, PAN.x1, 2.28, 2.3, PAN.z0, PAN.z1 - .06, shelfMat);
   const posts = std(0x1f2124, .4, .4);
   for (const x of [4.0, 4.3, 4.6]) cab(g, x - .015, x + .015, 0, 2.25, 2.7, 2.73, posts);
@@ -3763,7 +3764,7 @@ function pantryGoods(g, lv, y) {
 
   }); }
 // 2-1 현관창고 시스템선반 (기본형 창고 안쪽 코너, 동쪽 벽 기준)
-{ const g = item('o2-1', '현관창고 시스템선반', false, tagGroup('storage'));
+await yieldIf(); { const g = item('o2-1', '현관창고 시스템선반', false, tagGroup('storage'));
   for (const z of [2.68, 3.2]) cab(g, 4.648, 4.678, 0, 2.2, z, z + .03, postMat);
   for (const x of [3.55, 4.0]) cab(g, x, x + .03, 0, 2.2, 2.662, 2.692, postMat);
   for (const y of [.35, .8, 1.25, 1.7, 2.1]) { cab(g, 4.32, 4.678, y, y + .02, 2.662, 3.25, shelfMat); cab(g, 3.5, 4.32, y, y + .02, 2.662, 3.0, shelfMat); /* 벽면에서 2mm 띄움(z-fighting 방지) */ }
@@ -3844,7 +3845,7 @@ peninsula('o4islandS', '아일랜드식탁(소형)', 6.3, 7.2, 1.65, 2.2);
 const COOK = { x0: 5.66, x1: 6.14, z0: 1.07, z1: 1.68, y: .9 }; // 폭 61cm, 다리 가운데
 const BURN = [[5.79, 1.22], [5.79, 1.53], [6.01, 1.375]];
 function burnerRing(g, x, z, r, mat) { const t = new THREE.Mesh(new THREE.TorusGeometry(r, .004, 6, 40), mat); t.rotation.x = Math.PI / 2; t.position.set(WX(x), COOK.y + .012, WZ(z)); g.add(t); }
-{ const g = item('o5base', '3구 가스쿡탑', false); cookPot(g, ...BURN[0], COOK.y + .042); cab(g, COOK.x0, COOK.x1, COOK.y, COOK.y + .008, COOK.z0, COOK.z1, std(0x2b2c2e, .35, .6));
+await yieldIf(); { const g = item('o5base', '3구 가스쿡탑', false); cookPot(g, ...BURN[0], COOK.y + .042); cab(g, COOK.x0, COOK.x1, COOK.y, COOK.y + .008, COOK.z0, COOK.z1, std(0x2b2c2e, .35, .6));
   const gasBurner = (par, X, Z, r, y0, yt) => { const L = pts => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 32), dk = std(0x2e3033, .45, .55), ir = std(0x1a1b1d, .6, .35); /* 11-22 주방 소품 퀄리티업: 가스 화구 — 검은 원통 + 십자 막대 → 금속 버너 받침 + 불꽃 구멍 고리 + 검은 뚜껑 + 주철 받침(손가락 4 + 고리 + 발 4) */
     mesh(L([[r * .32, 0], [r * .62, 0], [r * .64, .01], [r * .58, .02], [r * .34, .02]]), dk, X, y0, Z, par); { const t = mesh(new THREE.TorusGeometry(r * .47, .0045, 6, 32), std(0x8c7a5a, .35, .7), X, y0 + .021, Z, par, { cast: false }); t.rotation.x = Math.PI / 2; } mesh(L([[0, 0], [r * .4, 0], [r * .41, .004], [r * .3, .009], [0, .01]]), ir, X, y0 + .021, Z, par);
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, d = r * .82; const f = mesh(BX(r * .8, .009, .01), ir, X + Math.cos(a) * d, yt - .0045, Z + Math.sin(a) * d, par); f.rotation.y = -a; const ft = mesh(BX(.01, yt - y0 - .012, .01), ir, X + Math.cos(a) * r * 1.2, (y0 + yt - .012) / 2, Z + Math.sin(a) * r * 1.2, par, { cast: false }); }
@@ -3865,8 +3866,8 @@ const indRing = std(0x8a8c90, .3);
     for (const [x0, x1, z0, z1] of [[COOK.x0 - .002, COOK.x1 + .002, COOK.z0 - .002, COOK.z0 + .002], [COOK.x0 - .002, COOK.x1 + .002, COOK.z1 - .002, COOK.z1 + .002], [COOK.x0 - .002, COOK.x0 + .002, COOK.z0 + .002, COOK.z1 - .002], [COOK.x1 - .002, COOK.x1 + .002, COOK.z0 + .002, COOK.z1 - .002]]) cab(g, x0, x1, COOK.y, COOK.y + .0065, z0, z1, trim, { cast: false });
     if (id === 'o5-1') mesh(CY(.085, .085, .001, 32), std(0x6b1b14, .3, 0, { emissive: 0x9b1a0c, emissiveIntensity: .6, transparent: true, opacity: .8 }), WX(BURN[0][0]), COOK.y + .0065, WZ(BURN[0][1]), g, { cast: false }); } }
 // 6 냉장고장 옆 유닛 — 서쪽 키큰장 (z 2.17–2.8, 앞면 x=6.2)
-{ const g = item('o6base', '김치냉장고장', false); cab(g, 5.64, 6.2, 0, 1.85, 2.18, 2.79, M.appliance); cab(g, 5.6, 6.2, 1.85, 2.15, 2.17, 2.8); cab(g, 6.2, 6.22, .95, 1.6, 2.72, 2.75, M.chrome); for (const y of [.62, 1.24]) cab(g, 6.195, 6.202, y, y + .005, 2.19, 2.78, M.metalDark); }
-{ const g = item('o6-1', '키큰장(수납중심형)', false); /* 11-29 사용자 요청(견본주택 사진 2장): '이것도 구현해줘. 문 열리게 해줘' — 통짜 상자 + 줄눈 선이던 키큰장 → 속이 빈 흰 수납장(뒤판·옆판·윗판·바닥 + 가운데 세로 칸막이 + 0.8m 두꺼운 가로 칸막이 + 칸마다 선반) + 문 4짝(위 2·아래 2, 바깥쪽 경첩으로 가운데서 양쪽으로 열림, 클릭·E로 한꺼번에 열고 닫음, 안쪽 컵 경첩) + 사진 속 소품(파스타 상자·와인잔·파스타 유리병·스테인리스 통·찻주전자 세트·피클 병·회색 라탄·대나무 바구니) + 냉장고 쪽 문 안쪽 검은 철제 양념 랙(올리브 병·초콜릿 캔). 주방 묶음이 좌우 반전되므로 사진의 왼쪽(냉장고 쪽) 칸·문 = 여기서 z 큰 쪽 */
+await yieldIf(); { const g = item('o6base', '김치냉장고장', false); cab(g, 5.64, 6.2, 0, 1.85, 2.18, 2.79, M.appliance); cab(g, 5.6, 6.2, 1.85, 2.15, 2.17, 2.8); cab(g, 6.2, 6.22, .95, 1.6, 2.72, 2.75, M.chrome); for (const y of [.62, 1.24]) cab(g, 6.195, 6.202, y, y + .005, 2.19, 2.78, M.metalDark); }
+await yieldIf(); { const g = item('o6-1', '키큰장(수납중심형)', false); /* 11-29 사용자 요청(견본주택 사진 2장): '이것도 구현해줘. 문 열리게 해줘' — 통짜 상자 + 줄눈 선이던 키큰장 → 속이 빈 흰 수납장(뒤판·옆판·윗판·바닥 + 가운데 세로 칸막이 + 0.8m 두꺼운 가로 칸막이 + 칸마다 선반) + 문 4짝(위 2·아래 2, 바깥쪽 경첩으로 가운데서 양쪽으로 열림, 클릭·E로 한꺼번에 열고 닫음, 안쪽 컵 경첩) + 사진 속 소품(파스타 상자·와인잔·파스타 유리병·스테인리스 통·찻주전자 세트·피클 병·회색 라탄·대나무 바구니) + 냉장고 쪽 문 안쪽 검은 철제 양념 랙(올리브 병·초콜릿 캔). 주방 묶음이 좌우 반전되므로 사진의 왼쪽(냉장고 쪽) 칸·문 = 여기서 z 큰 쪽 */
   const inner = std(0xf3f1ec, .55), T = .018, X0 = 5.6, X1 = 6.2, Z0 = 2.17, Z1 = 2.8, ZM = 2.485, YM = .8, TOP = 2.15, hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   cab(g, X0, X0 + T, .08, TOP, Z0, Z1, inner); cab(g, X0, X1, 0, TOP, Z0, Z0 + T, inner); cab(g, X0, X1, 0, TOP, Z1 - T, Z1, inner); cab(g, X0, X1, TOP - T, TOP, Z0 + T, Z1 - T, inner);
   cab(g, X0 + .02, X1 - .06, 0, .08, Z0 + T, Z1 - T, std(0x2a2b2d, .8)); cab(g, X0 + T, X1, .08, .08 + T, Z0 + T, Z1 - T, inner); cab(g, X0 + T, X1, YM - .02, YM + .02, Z0 + T, Z1 - T, inner); cab(g, X0 + T, X1, .098, TOP - T, ZM - T / 2, ZM + T / 2, inner);
@@ -3912,7 +3913,7 @@ const indRing = std(0x8a8c90, .3);
     const d = { pivot: pv, thetaC: 0, thetaO: dir < 0 ? -1.92 : 1.92, lw: w, open: false, cur: 0, target: 0, name: '키큰장 문', box }; for (const m of parts) { m.userData.door = d; doorMeshes.push(m); } doors.push(d); };
   mkDoor(Z1 - .002, -1, YM + .015, TOP - .02, true); mkDoor(Z0 + .002, 1, YM + .015, TOP - .02, false); mkDoor(Z1 - .002, -1, .08, YM - .015, false); mkDoor(Z0 + .002, 1, .08, YM - .015, false); }
 // 6-2: 가운데가 깊게 열린 흰색 오픈 수납(가전 놓는 칸) + 위·아래 여닫이
-{ const g = item('o6-2', '키큰장(수납+오픈형)', false), inner = std(0xebe9e4, .5);
+await yieldIf(); { const g = item('o6-2', '키큰장(수납+오픈형)', false), inner = std(0xebe9e4, .5);
   cab(g, 5.6, 6.2, 0, .9, 2.17, 2.8); cab(g, 5.6, 6.2, 1.52, 2.15, 2.17, 2.8);
   cab(g, 5.6, 5.64, .9, 1.52, 2.17, 2.8, inner);                                   // 안쪽 뒤판
   cab(g, 5.6, 6.2, .9, 1.52, 2.17, 2.19, inner); cab(g, 5.6, 6.2, .9, 1.52, 2.78, 2.8, inner); // 옆판
@@ -3946,7 +3947,7 @@ wall(10.75, 2.5, 12.32, 2.5, TI, [{ from: 10.95, to: 11.75, y1: 2.15, kind: 'ope
 // 7-2 대형 드레스룸 슬라이딩도어
 // 분양 자료 7-2: 한 짝 슬라이딩 도어 — 블랙 프레임 + 검은빛 반투명 유리, 가로 띠 2줄(3칸)
 /* 기존 드레스룸 앞벽(침실 쪽 면 z 4.06)에 상부 레일을 달고, 열면 왼쪽(서쪽) 빈 벽 앞으로 미끄러짐 — 입구를 다 비우고 화장대·붙박이장과 겹치지 않게 */
-{ const g = item('o7-2', '드레스룸 슬라이딩도어', false);
+await yieldIf(); { const g = item('o7-2', '드레스룸 슬라이딩도어', false);
   const ox0 = 10.9, ox1 = 11.65, zf = 4.08, top = 2.12, pw = ox1 - ox0 + .06, ph = top - .02; /* 7-2도 벽은 그대로 — 기존 드레스룸 앞벽(z 4.0, 침실 쪽 면 4.06) 입구에 슬라이딩 도어만 설치(예전엔 드레스룸을 침실 쪽으로 0.9m 넓히는 벽이 튀어나왔음) */
   cab(g, 10.08, 11.69, top, top + .05, 4.06, 4.115, std(0x1b1c1e, .4, .4));           // 상부 레일
   const smoke = new THREE.MeshStandardMaterial({ color: 0x24272b, roughness: .18, metalness: .1, transparent: true, opacity: .58, side: THREE.DoubleSide, depthWrite: false });
@@ -3969,10 +3970,10 @@ wall(10.75, 2.5, 12.32, 2.5, TI, [{ from: 10.95, to: 11.75, y1: 2.15, kind: 'ope
   suitcase(item('o8-1', '캐리어', false), 11.985, 2.25, .12); /* 낮은 2단 선반(z ~2.06)을 뚫지 않게 선반 끝과 벽 사이에 세로로 */
   // (사진: 작은 창에는 블라인드 없음)
 }
-{ const g = item('o8-2', '대형 드레스룸 시스템선반'); systemShelf(g, 11.7, 12.21, .2, 3.92, true, { chest: true, chestStart: true, low: true }); }
-{ const g = item('o8-2', '대형 드레스룸 시스템선반(서쪽)'); systemShelf(g, 10.81, 11.3, 1.35, 2.45, true, { wallMin: true }); } // 따로 둬야 충돌 상자가 통로를 덮지 않음, 입구 앞은 비워 둠
+await yieldIf(); { const g = item('o8-2', '대형 드레스룸 시스템선반'); systemShelf(g, 11.7, 12.21, .2, 3.92, true, { chest: true, chestStart: true, low: true }); }
+await yieldIf(); { const g = item('o8-2', '대형 드레스룸 시스템선반(서쪽)'); systemShelf(g, 10.81, 11.3, 1.35, 2.45, true, { wallMin: true }); } // 따로 둬야 충돌 상자가 통로를 덮지 않음, 입구 앞은 비워 둠
 // 9 파우더룸 화장대 (사진): 동쪽 벽, 상판+서랍, 3도어 거울장, 상부 매입등
-{ const g = item('o9', '파우더룸 화장대');
+await yieldIf(); { const g = item('o9', '파우더룸 화장대');
   // 사진: 벽 사이에 꽉 낀 화장대 — 얇은 화이트 상판 / 서랍 좌우 2 / 아래 문 좌우 2 / 띄운 걸레받이,
   //       위에는 블랙 프레임 4도어 거울장(방 안이 비침), 옆벽 2구 콘센트, 상판 소품
   const x0 = 11.72, x1 = 12.21, z0 = 2.57, z1 = 3.93, zm = (z0 + z1) / 2, fr = x0 + .02;
@@ -4022,10 +4023,10 @@ wall(10.75, 2.5, 12.32, 2.5, TI, [{ from: 10.95, to: 11.75, y1: 2.15, kind: 'ope
 /* 북쪽 끝은 드레스룸 벽(z 4.06)까지 꽉 채움 — 7-2 슬라이딩 문은 반대쪽(서쪽)으로 열려 겹치지 않음 */
 const wrLong = [], wrShort = [];
 const wrVar = (g, z1, nLong, nShort) => { for (const [arr, z0, n] of [[wrLong, 4.06, nLong], [wrShort, 4.06, nShort]]) { const sg = new THREE.Group(); g.add(sg); wardrobe(sg, 11.65, 12.21, z0, z1, 'x-', n); arr.push(sg); } };
-{ const g = item('o10-1', '침실1 붙박이장'); wrVar(g, 7.9, 6, 6); }
+await yieldIf(); { const g = item('o10-1', '침실1 붙박이장'); wrVar(g, 7.9, 6, 6); }
 // 10-2(분양 자료): 붙박이장 4칸 중 왼쪽(드레스룸 쪽, 북쪽) 1칸이 화장대 — 나머지 3칸은 붙박이장 문
 //   화장대 칸: 위는 거울(움푹 들어간 공간 뒤판), 가운데 테이블, 테이블 밑은 의자가 들어가는 빈 공간 + 한쪽에 서랍 2단
-{ const g = item('o10-2', '침실1 붙박이장+화장대');
+await yieldIf(); { const g = item('o10-2', '침실1 붙박이장+화장대');
   for (const [arr, z0] of [[wrLong, 4.06], [wrShort, 4.06]]) {
     const sg = new THREE.Group(); g.add(sg); arr.push(sg);
     const bay = (7.9 - z0) / 4, zv = z0 + bay, x0 = 11.65, x1 = 12.21, body = std(0xebe9e4, .5), inner = std(0xe2dfd9, .55);
@@ -4059,11 +4060,11 @@ const wrVar = (g, z1, nLong, nShort) => { for (const [arr, z0, n] of [[wrLong, 4
 /* (옛 동쪽 벽 장 없앰 — 11-17 버그 제보: 미설치인데 VR 붙박이장이 늘 있고, 선택하면 옆에 하나 더 생김 → 옵션 11 = 아래 견본주택 VR 붙박이장 하나만) */
 // 12 침실2+알파룸 통합형 붙박이장
 // 분양 자료: 통합된 방의 서쪽(왼쪽) 벽을 따라 북쪽 벽부터 창 앞까지
-{ const g = item('o12', '통합형 붙박이장'); wardrobe(g, .11, .71, 5.05, 7.6, 'x+', 5); }
+await yieldIf(); { const g = item('o12', '통합형 붙박이장'); wardrobe(g, .11, .71, 5.05, 7.6, 'x+', 5); }
 // 침실2 붙박이장(견본주택 VR): 문 쪽(북쪽) 벽을 서쪽 끝~문 옆까지 꽉 채움
 //   서쪽부터 2짝 여닫이 옷장 | 거울 문 + 그 위 상부장 | 문 쪽 기둥(앞은 막힘, 옆구리(문 쪽)에 오픈 수납 4칸 + 아래 여닫이)
 //   + 침대 뒤 서쪽 벽 하늘색 벽판. 통합형 붙박이장(12) 선택 시에는 숨김
-{ const g = item('o11', '침실2 붙박이장'), z0 = 5.05, z1 = 5.65, top = 2.3; /* 벽 면 5.05(평면도) */
+await yieldIf(); { const g = item('o11', '침실2 붙박이장'), z0 = 5.05, z1 = 5.65, top = 2.3; /* 벽 면 5.05(평면도) */
   const body = std(0xebe9e4, .5), seam = std(0x8f8c87, .8), inner = std(0xdcd9d2, .55), kick = std(0x2a2b2d, .8);
   const sH = (y, x0, x1) => cab(g, x0, x1, y - .0015, y + .0015, z1, z1 + .003, seam);
   // 영상 기준: [2짝 옷장(가운데 검정 줄눈, 손잡이 없음)] [거울장 니치: 위 2/3 거울 · 아래 오픈 선반 · 그 밑 서랍 2단] [옆구리 오픈칸 4칸 기둥]
@@ -4130,7 +4131,7 @@ const wrVar = (g, z1, nLong, nShort) => { for (const [arr, z0, n] of [[wrLong, 4
     for (let k = 1; k <= 5; k++) pbox(.1268, .1282, .14, .91, 5.9 + k * 2.2 / 6 - .002, 5.9 + k * 2.2 / 6 + .002, grv, g, { cast: false });
     mesh(RB(.055, .02, 2.26, .006, 3), oak, WX(.1375), .962, WZ(7.0), g); decorGroup('하늘색 벽판', g.children.slice()); } /* 11-21 사용자: 지울 수 있게 */ // 충돌 없음(붙박이장 충돌 상자가 침대 쪽으로 늘어나지 않게)
 /* VR: 알파룸 서쪽 벽 큰 파란 추상화(흰 액자) — 통합형(1-1)이면 벽이 없어 숨김 */
-{ const g = item('a-alphaart', '파란 추상화', false);
+await yieldIf(); { const g = item('a-alphaart', '파란 추상화', false);
   /* VR: 파란 그림 — 가로 붓질이 층층이 쌓인 세로 덩어리 */
   const art = toTex((() => { const c = mkCanvas(768, 1260), x = c.getContext('2d'); x.scale(3, 3); x.fillStyle = '#f2f1ed'; /* 3배 해상도 */ x.fillRect(0, 0, 256, 420);
     const cols = ['#1d4ea6', '#2459b5', '#173f8c', '#2b62bd'], BARS = [];
@@ -4154,7 +4155,7 @@ const wrVar = (g, z1, nLong, nShort) => { for (const [arr, z0, n] of [[wrLong, 4
   const framed = (y0, y1, z0, z1, tex, aw, ah) => wallArt(g, { cx: 2.82, cy: (y0 + y1) / 2, cz: (z0 + z1) / 2, nx: 1, nz: 0, w: z1 - z0, h: y1 - y0, fw: .022, d: .04, frame: frameM, mat: (z1 - z0 - .055 - aw) / 2, matColor: '#fbfaf7', art: tex, fit: 'contain' }); /* 공통 고품질 액자(그림자·턱·베벨 매트·유리) */
   framed(.98, 1.98, 5.3, 6.08, yel, .6, .75); framed(1.05, 1.88, 6.16, 6.66, art, .36, .59); }
 /* VR: 동쪽 벽 로켓 포스터(남색 바탕·별·흰 로켓) — 침실2 장(11)·통합형(1-1)이면 숨김 */
-{ const g = item('a-rocket', '로켓 포스터', false);
+await yieldIf(); { const g = item('a-rocket', '로켓 포스터', false);
   const art = toTex((() => { const PS = LOWMEM ? 3 : 6, c = mkCanvas(256 * PS, 360 * PS), x = c.getContext('2d'); x.scale(PS, PS); x.fillStyle = '#1f2d55'; /* 3배 해상도 */ x.fillRect(0, 0, 256, 360);
     x.fillStyle = '#ffffff'; for (let i = 0; i < 40; i++) { x.globalAlpha = .4 + rnd() * .6; x.beginPath(); x.arc(rnd() * 256, rnd() * 260, .8 + rnd() * 1.4, 0, 7); x.fill(); } x.globalAlpha = 1;
     const star = (cx, cy, r) => { x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.fill(); };
@@ -4180,7 +4181,7 @@ const wrVar = (g, z1, nLong, nShort) => { for (const [arr, z0, n] of [[wrLong, 4
     return c; })());
   framed(5.95, 6.55, astro); }
 /* VR(55A 침실2): 침대 위 서쪽 벽 흰 플로팅 선반 + 파란 도자기 곰 2, 그 아래 달 무드등 — 통합형 붙박이장(12)이면 숨김 */
-{ const g = item('b2unit', '침실2 벽선반', false), wt = std(0xf6f5f2, .4), blu = std(0x8fb6de, .25, .05);
+await yieldIf(); { const g = item('b2unit', '침실2 벽선반', false), wt = std(0xf6f5f2, .4), blu = std(0x8fb6de, .25, .05);
   mesh(RB(.2, .036, .6, .007, 3), wt, WX(.21), 1.527, WZ(6.92), g); pbox(.11, .113, 1.509, 1.545, 6.6, 7.24, std(0xc9c6bf, .8), g, { cast: false }); /* 11-28 루프: 2.5cm 각진 판 → 3.6cm 둥근 모서리 플로팅 선반 + 벽과 맞닿는 그늘 띠(숨은 받침) */
   for (const [z, s, ry] of [[6.84, 1, .5], [6.97, .85, -.3]]) { const b = new THREE.Group(); b.position.set(WX(.21), 1.545, WZ(z)); b.rotation.y = Math.PI / 2 + ry; b.scale.setScalar(s); g.add(b);
     /* 11-22 소품 퀄리티업: 공 몇 개이던 파란 도자기 곰 → 앉은 곰(배 불룩한 몸통·앞으로 뻗은 다리 + 연한 발바닥·옆에 붙인 팔), 툭 튀어나온 연한 주둥이 + 남색 코·눈, 귀 안쪽 연한 유약, 반짝이는 유약 */
@@ -4205,11 +4206,11 @@ const wrVar = (g, z1, nLong, nShort) => { for (const [arr, z0, n] of [[wrLong, 4
 }
 // 13 알파룸 특화형 붙박이장 (닫힌장 + 오픈 선반)
 // 분양 자료 13: 꺾음 시공(1-2)으로 생긴 알파룸 쪽 오목한 자리(창 쪽)에 큰 문 2짝 붙박이장, 문은 알파룸(동쪽)을 향함
-{ const g = item('o13', '알파룸 특화형 붙박이장'); wardrobe(g, 2.42, 2.82, 6.66, 8.11, 'x+', 2); // 벽선(알파룸 쪽 면 x 2.82)과 앞면을 맞춰 튀어나오지 않게
+await yieldIf(); { const g = item('o13', '알파룸 특화형 붙박이장'); wardrobe(g, 2.42, 2.82, 6.66, 8.11, 'x+', 2); // 벽선(알파룸 쪽 면 x 2.82)과 앞면을 맞춰 튀어나오지 않게
   for (const z of [7.33, 7.44]) cab(g, 2.82, 2.834, .95, 1.3, z - .006, z + .006, std(0xc9c7c2, .4, .3)); } // 세로 손잡이
 // 14 욕실 배기팬 (천장)
-{ const g = item('o14base', '일반 배기팬', false, ceilingGroup); ventRound(g, WX(.95), H, WZ(3.9), .1); }
-{ const g = item('o14', '다기능 욕실팬', false, ceilingGroup); mesh(RB(.34, .024, .34, .006, 2), M.white, WX(.95), H - .012, WZ(3.9), g, { cast: false }); ventGrille(g, WX(.95), H - .0235, WZ(3.92), .26, .22);
+await yieldIf(); { const g = item('o14base', '일반 배기팬', false, ceilingGroup); ventRound(g, WX(.95), H, WZ(3.9), .1); }
+await yieldIf(); { const g = item('o14', '다기능 욕실팬', false, ceilingGroup); mesh(RB(.34, .024, .34, .006, 2), M.white, WX(.95), H - .012, WZ(3.9), g, { cast: false }); ventGrille(g, WX(.95), H - .0235, WZ(3.92), .26, .22);
   mesh(BX(.04, .004, .02), M.ledStrip, WX(1.08), H - .026, WZ(3.76), g, { cast: false }); }
 // 15 시스템에어컨 (천장 카세트)
 /* 11-21 사용자: 시스템에어컨 퀄리티업 — 1-way 슬림 카세트 아랫면 그림(앞쪽 = 그림 위): 토출구 슬롯, 슬롯 둘레 무풍 미세 타공, 뒤쪽 가는 흡입 그릴, 앞 모서리 표시창(LED 2개) */
