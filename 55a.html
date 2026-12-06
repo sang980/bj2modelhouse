@@ -584,7 +584,7 @@ function paintSkyOne(evening, cv, ti) {
 }
 await phase('하늘과 바깥 풍경을 그리는 중', 6);
 paintSky(false);
-const skyTexs = skyTiles.map(c => { const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; }), skySync = () => skyTexs.forEach(t => { t.needsUpdate = true; });
+const skyTexs = skyTiles.map(c => { const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.userData.live = 1; return t; }), skySync = () => skyTexs.forEach(t => { t.needsUpdate = true; });
 const skyPart = i => new THREE.Mesh(new THREE.CylinderGeometry(70, 70, 90, Math.round(64 / SKYT), 1, true, i * 2 * Math.PI / SKYT, 2 * Math.PI / SKYT), new THREE.MeshBasicMaterial({ map: skyTexs[i], side: THREE.BackSide, toneMapped: false, fog: false }));
 const sky = skyPart(0), skyParts = [sky]; for (let i = 1; i < SKYT; i++) { const m = skyPart(i); sky.add(m); skyParts.push(m); }
 sky.position.y = -1; scene.add(sky);
@@ -5306,6 +5306,12 @@ setTimeout(() => (async () => { /* 12-07 루프(메모리): 옵션 두 갈래(�
   const px = im => { const g = im.getContext('2d'); return g ? g.getImageData(0, 0, im.width, im.height).data : null; }, same = (a, b) => { if (!a || !b || a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
   let n = 0, px2 = 0; for (const b of G.values()) { if (b.length < 2) continue; const reps = []; for (const im of b) { const d = px(im); await Y(); if (!d) continue; const r = reps.find(r => same(r.d, d)); if (!r) { reps.push({ im, d, src: byImg.get(im)[0].source }); continue; } if (byImg.get(im).some(t => t.version > 1)) continue; for (const t of byImg.get(im)) { t.dispose(); t.source = r.src; } n++; px2 += im.width * im.height; } }
   window.__texDedup = [n, Math.round(px2 * 4 / 1e6), Math.round(performance.now() - t0)]; })().catch(e => console.warn('texDedup', e)), 2000);
+if (!/[?&]cap=/.test(location.search)) { /* 12-07 루프(메모리): GPU에 이미 올라간 캔버스 그림은 원본 캔버스 픽셀을 비움(1×1) — 55A 기준 252장 ≈ 577MB를 GPU와 페이지 메모리에 두 번 들고 있던 것. 그 캔버스를 쓰는 텍스처가 모두 올라갔고 그 뒤로 다시 그린 적 없을 때(버전 1·올린 버전 일치)만, 256×256 미만(달 등)·하늘 판처럼 다시 그리는 그림(userData.live)은 그대로. 방을 옮겨 다니며 새로 올라간 것도 20초마다 비움 */
+  const TF_K = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'aoMap', 'clearcoatMap', 'clearcoatRoughnessMap', 'clearcoatNormalMap', 'specularIntensityMap', 'specularColorMap', 'lightMap', 'displacementMap', 'transmissionMap', 'thicknessMap', 'sheenColorMap', 'sheenRoughnessMap', 'iridescenceMap', 'anisotropyMap'];
+  const texFree = () => { const bySrc = new Map(), bad = new Set(); scene.traverse(o => { if (!o.material) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { if (!m) continue; const pd = m.userData && m.userData.pad; for (const k in m) { const t = m[k]; if (!t || !t.isTexture) continue; const im = t.image; if (!(im instanceof HTMLCanvasElement) || !(im.width > 1)) continue; if (!TF_K.includes(k) || t.isRenderTargetTexture || t.version > 1 || (t.userData && t.userData.live) || im.width * im.height < 65536) { bad.add(im); continue; } let a = bySrc.get(im); if (!a) bySrc.set(im, a = new Set()); a.add(t); } if (pd) for (const v of pd) for (const t of v) if (t && t.image) bad.add(t.image); } });
+    let n = 0, b = 0; for (const [im, ts] of bySrc) { if (bad.has(im)) continue; let ok = true; for (const t of ts) { const p = renderer.properties.get(t); if (!p || !p.__webglTexture || p.__version !== t.version) { ok = false; break; } } if (!ok) continue; b += im.width * im.height * 4; n++; im.width = im.height = 1; }
+    if (n) { const w = window.__texFree || (window.__texFree = [0, 0]); w[0] += n; w[1] += Math.round(b / 1048576); } };
+  setTimeout(texFree, 6000); setInterval(texFree, 20000); }
 
 /* 일조 시뮬레이션(sun.js): 날짜·시각별 해·달·하늘 + 창으로 드는 햇빛 */
 /* 공용 파일(sun·interior·measure.js) 캐시 우회: 주소에 1분마다 바뀌는 꼬리표 — 푸시 뒤 브라우저가 10분짜리 캐시(GitHub Pages max-age 600)의 옛 파일을 쓰지 않게 */
