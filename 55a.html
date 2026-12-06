@@ -5171,7 +5171,7 @@ function scCompile(job, progs) {
 }
 async function runShaderJobs(jobs, budget, onSlice) {
   const props = renderer.properties;
-  let j = 0;
+  let j = 0, lastSlice = performance.now();
   while (j < jobs.length) {
     // 한 조각에 '새로 만드는' 셰이더는 몇 개만(병렬 컴파일 지원 3개, 미지원 1개) → 느린 기기에서도 한 번에 오래 멈추지 않게
     const t0 = performance.now(), progs = new Set(), p0 = renderer.info.programs.length, maxNew = PARALLEL_SC ? 8 : 1;
@@ -5181,7 +5181,7 @@ async function runShaderJobs(jobs, budget, onSlice) {
     }
     if (PARALLEL_SC) { const w0 = performance.now(); while ([...progs].some(p => !p.isReady()) && performance.now() - w0 < 10000) await new Promise(r => setTimeout(r, 4)); }
     for (const p of progs) { try { p.getUniforms(); } catch (e) {} } // 링크 확인·유니폼 조회도 지금(첫 화면에서 멈추지 않게)
-    await onSlice(j, jobs.length);
+    if (j >= jobs.length || performance.now() - lastSlice > 100) { await onSlice(j, jobs.length); lastSlice = performance.now(); } else await yieldIf(); /* 12-06 루프(성능): 8ms 조각마다 진행 표시(한 프레임 기다림)를 하던 것 → 0.1초마다 한 번만, 그 사이는 짧은 양보만(셰이더 준비 단계가 기다림으로 늘어지던 것) */
   }
 }
 {
