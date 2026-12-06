@@ -1777,7 +1777,7 @@ decorEnd(); /* 충돌은 이제 TV장 묶음이 맡음(지우면 지나갈 수 �
 // (TV장 왼쪽 끝 소품은 화분 함수 정의 뒤 'TV장 소품(VR)'에서 배치)
 // 소파 뒤 백라이트 아트(사진: 푸른 건물 그림, 테두리 간접광)
 // 소파 뒤 백라이트 아트는 서쪽 벽(x=5.18)
-decorStart('소파 뒤 그림'); pbox(5.185, 5.195, 1.08, 2.02, 5.6, 7.55, M.ledWarm, fixed, { cast: false });
+decorStart('소파 뒤 그림'); pbox(5.185, 5.195, 1.08, 2.02, 5.6, 7.55, M.ledWarm, fixed, { cast: false }); artGlow(5.195, 1.55, 6.575, 1, 0, 1.95, .94);
 wallArt(fixed, { cx: 5.195, cy: 1.55, cz: 6.575, nx: 1, nz: 0, w: 1.87, h: .86, d: .035, frame: null, art: toTex(artCanvas2('living')), edge: 0xf2f1ed, shadow: false }); /* 캔버스 그림: 앞면 그림 + 흰 옆면(예전엔 옆면에 그림이 늘어나 보였음) */
 ledRectWall(5.24, 1.55, 6.575, 2.0, 1.0, -1, 0, 0xffd9a8, 1.2, 2.4); decorEnd();
 // 창가 펜던트 2개(VR): 검정 천장캡 + 긴 줄 + 검정 윗마개 + 투명 유리 원통 속 필라멘트
@@ -1802,7 +1802,7 @@ curtainSet(5.25, 8.7, 5.54, 8.28);
 
 // ── 현관 끝 백라이트 액자 + 현관 평판등 ──
 /* VR: 액자가 크다(약 1.0×1.2m) — 알파룸 문 가까이까지, 문 높이 근처까지 */
-decorStart('현관 그림'); pbox(2.98, 4.08, .8, 2.05, 4.92, 4.93, M.ledWarm, fixed, { cast: false });
+decorStart('현관 그림'); pbox(2.98, 4.08, .8, 2.05, 4.92, 4.93, M.ledWarm, fixed, { cast: false }); artGlow(3.53, 1.425, 4.92, 0, -1, 1.1, 1.25);
 wallArt(fixed, { cx: 3.53, cy: 1.425, cz: 4.92, nx: 0, nz: -1, w: 1.02, h: 1.17, d: .03, frame: null, art: toTex(artCanvas2('hall')), edge: 0x16224f, shadow: false }); /* 캔버스 그림(남색 옆면) */
 ledRectWall(3.53, 1.425, 4.87, 1.1, 1.25, 0, -1, 0xffe4c2, .9, 1.8); decorEnd();
 ceilingPanel(2.4, 2.9, 2.7, 3.2, .9, 2.6);
@@ -3676,6 +3676,11 @@ function wardrobe(g, x0, x1, z0, z1, faceAxis, panels = 3) { // sliding-door bui
 /* 12-06 루프 조명 퀄리티업: 신발장 아래 간접등 — 저녁에 바닥으로 번지는 따뜻한 빛 자국(더하기 혼합 판, 낮엔 숨김, 광원 추가 없음). xFace: 문 면, dir: 방 쪽(-1/+1) */
 function shoeWash(g, xFace, dir, a0, a1) { if (LOWMEM) return; const m = window.__shoeWashM || (window.__shoeWashM = (() => { const c = mkCanvas(64, 8), q = c.getContext('2d'), gr = q.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, 'rgba(255,214,160,0)'); gr.addColorStop(.55, 'rgba(255,214,160,.35)'); gr.addColorStop(.88, 'rgba(255,214,160,.95)'); gr.addColorStop(1, 'rgba(255,214,160,.6)'); q.fillStyle = gr; q.fillRect(0, 0, 64, 8); const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); })());
   const geo = new THREE.PlaneGeometry(.42, a1 - a0 - .04); geo.rotateX(-Math.PI / 2); const w = mesh(geo, m, WX(xFace + dir * .17), .004, WZ((a0 + a1) / 2), g, { cast: false, recv: false }); if (dir > 0) w.rotation.y = Math.PI; w.renderOrder = 4; w.visible = !!window.__eveNow; (window.__penHalo = window.__penHalo || []).push(w); }
+/* 12-06 루프 조명 퀄리티업: 그림 뒤 간접등 — 저녁에 그림 둘레 벽으로 번지는 따뜻한 빛(더하기 혼합 판, 낮엔 숨김, 광원 추가 없음). (x, z: 벽면 평면 좌표, nx/nz: 방 쪽, w·h: 빛 판 크기) */
+function artGlow(x, cy, z, nx, nz, w, h) { if (LOWMEM) return; const P = .5, c = mkCanvas(128, 128), q = c.getContext('2d'), iw = 128 * w / (w + P), ih = 128 * h / (h + P);
+  q.shadowColor = 'rgba(255,214,160,.95)'; q.shadowBlur = 16; q.shadowOffsetX = 1000; q.fillStyle = 'rgba(255,214,160,1)'; q.fillRect((128 - iw) / 2 - 1000, (128 - ih) / 2, iw, ih);
+  const m = new THREE.MeshBasicMaterial({ map: toTex(c), transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const hw = mesh(new THREE.PlaneGeometry(w + P, h + P), m, WX(x + nx * .002), cy, WZ(z + nz * .002), fixed, { cast: false, recv: false }); hw.rotation.y = Math.atan2(nx, nz); hw.renderOrder = 4; hw.visible = !!window.__eveNow; (window.__penHalo = window.__penHalo || []).push(hw); }
 function doorSeams(g, face, a0, a1, n, y0 = .1, y1 = 2.28) { // face: {axis:'x'|'z', at}
   for (let i = 1; i < n; i++) { const u = a0 + (a1 - a0) * i / n; face.axis === 'x' ? cab(g, face.at - .004, face.at + .004, y0, y1, u - .003, u + .003, M.metalDark) : cab(g, u - .003, u + .003, y0, y1, face.at - .004, face.at + .004, M.metalDark); }
   face.axis === 'x' ? cab(g, face.at - .004, face.at + .004, y0 - .005, y0, a0, a1, M.ledStrip, { cast: false }) : cab(g, a0, a1, y0 - .005, y0, face.at - .004, face.at + .004, M.ledStrip, { cast: false });
