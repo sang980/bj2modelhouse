@@ -2518,7 +2518,15 @@ ceilingPanel(4.3, 4.7, 1.2, 1.6, .7, 2.0);
     mesh(BX(.004, .008, r * 2 * 1.42 + .002), _tp.blue, r - .002, L / 2 + .004, 0, t, { cast: false }); mesh(CY(.0065, .0065, .006, 16), _tp.neck, 0, -L / 2 - .003, 0, t, { cast: false }); mesh(CY(.0095, .0105, .018, 20), _tp.cap, 0, -L / 2 - .015, 0, t, { cast: false }); };
   toothSet(.95, 1.25, 4.865, 0, 0xe4e2dc); /* 11-22: 욕실1 돌 선반 — 다육 화분과 흰 돌 사이(세면기 위), 연회색 컵 */
   { const T = 1.25; succ(.58, T, 4.865, 0xf4f2ee); succ(.7, T, 4.865, 0xd9cdb6); /* VR 55C: 돌 선반 위 다육 화분 2 + 흰 매끈한 돌 2 */
-    for (const [x, s] of [[1.42, 1], [1.52, .8]]) { const st = mesh(new THREE.SphereGeometry(.04 * s, 20, 14), std(0xf6f5f2, .3), WX(x), T + .022 * s, WZ(4.865), g); st.scale.set(1.25, .55, 1); } }
+    if (LOWMEM) { for (const [x, s] of [[1.42, 1], [1.52, .8]]) { const st = mesh(new THREE.SphereGeometry(.04 * s, 20, 14), std(0xf6f5f2, .3), WX(x), T + .022 * s, WZ(4.865), g); st.scale.set(1.25, .55, 1); } }
+    else { /* 12-06 루프 소품 퀄리티업(55C 욕실 돌 선반 흰 매끈한 돌 2, 데스크톱): 20×14칸 완벽한 납작 구(민 흰색) → 64×40칸 강돌(한쪽이 살짝 더 부풀고 옆구리가 눌린 고르지 않은 둥근 모양, 돌마다 다름) + 흰 대리석 조약돌 그림(옅은 회색 실금 결 2~3줄·잔 회색 반점·아주 옅은 크림 얼룩) + 손때 묻은 반광 — 결정적 값 */
+      const pq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, c = mkCanvas(512, 256), q = c.getContext('2d'); q.fillStyle = '#f4f3ef'; q.fillRect(0, 0, 512, 256);
+      for (let i = 0; i < 26; i++) { q.fillStyle = 'rgba(226,218,200,' + (.1 + pq(i, 1) * .15).toFixed(3) + ')'; q.beginPath(); q.ellipse(pq(i, 2) * 512, pq(i, 3) * 256, 20 + pq(i, 4) * 50, 10 + pq(i, 5) * 25, pq(i, 6) * 3, 0, 7); q.fill(); }
+      q.lineCap = 'round'; for (let i = 0; i < 3; i++) { let x = pq(i, 7) * 512, y = 30 + pq(i, 8) * 196; q.strokeStyle = 'rgba(140,140,144,' + (.4 + pq(i, 9) * .2).toFixed(3) + ')'; q.lineWidth = 1.2 + pq(i, 10) * 1.4; q.beginPath(); q.moveTo(x, y); for (let k = 0; k < 14; k++) { x += 30 + pq(i * 20 + k, 11) * 20; y += (pq(i * 20 + k, 12) - .5) * 26; q.lineTo(x, y); } q.stroke(); }
+      for (let i = 0; i < 700; i++) { q.fillStyle = 'rgba(130,130,132,' + (.12 + pq(i, 13) * .3).toFixed(3) + ')'; q.beginPath(); q.arc(pq(i, 14) * 512, pq(i, 15) * 256, .4 + pq(i, 16) * .9, 0, 7); q.fill(); }
+      const pm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: toTex(c), roughness: .38, clearcoat: .2, clearcoatRoughness: .4 });
+      for (const [x, s, sd] of [[1.42, 1, 1], [1.52, .8, 2]]) { const geo = new THREE.SphereGeometry(.04 * s, 64, 40), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const vx = p.getX(i) / (.04 * s), vy = p.getY(i) / (.04 * s), vz = p.getZ(i) / (.04 * s), k = 1 + .05 * vx * (sd === 1 ? 1 : -1) + .04 * Math.sin(vz * 2.3 + sd) * Math.cos(vx * 1.7); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * (vy < 0 ? .8 : 1), p.getZ(i) * k); } geo.computeVertexNormals();
+        const st = mesh(geo, pm, WX(x), T + .022 * s, WZ(4.865), g); st.scale.set(1.25, .5, 1); st.rotation.y = sd * .9; } } }
 
 
   /* VR 욕실1: 세면대 위 접어 쌓은 줄무늬 흰 수건 2, 리드 디퓨저 */
