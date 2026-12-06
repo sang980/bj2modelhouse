@@ -1344,6 +1344,8 @@ function makeSiteLabel() { const c = cnv(512, 122), g = c.getContext('2d'); g.fi
   siteLabel.center.set(.5, 0); siteLabel.position.set(0, 70, 10); siteLabel.renderOrder = 10; siteLabel.visible = false; scene.add(siteLabel); }
 const BLD = {}; /* dong → { pieces, center, top, info } */
 
+function earlyComp(up) { /* 12-06 루프(성능): 로딩 끝(98→100%)에서 GPU가 텍스처 수백 장 올리기·셰이더 컴파일을 끝낼 때까지 약 2초 기다리던 것 → 62%에 셰이더, 80%에 텍스처(약 250장)+셰이더를 미리 걸어 두고(기다리지 않음) CPU 작업(주변 건물·나무)과 겹침 — 80→100% 2.7초→1.95초(데스크톱 1400x860). 62%에 텍스처까지 올리면 중간에 0.9초 멈춰서 80%에만 */
+  if (CAP_MODE || !renderer.compileAsync) return; try { if (up) { const tx = new Set(); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap', 'emissiveMap', 'metalnessMap', 'alphaMap', 'aoMap']) if (m[k] && m[k].isTexture) tx.add(m[k]); }); for (const t of tx) renderer.initTexture(t); } renderer.compileAsync(scene, camera).catch(() => {}); } catch (e) {} }
 async function build() {
   prog(3);
   const [planImg] = await Promise.all([loadImg('danji/ground.jpg'), loadGeo()]);
@@ -1663,11 +1665,11 @@ async function build() {
     cm.count = ci; cm.receiveShadow = true; scene.add(cm); console.log('walk curbs', ci); }
   await YLD(); for (const k in G) { if (!G[k].i.length) continue; const m = new THREE.Mesh(G[k].build(), MAT[k]); m.castShadow = true; m.receiveShadow = true; scene.add(m); }
   T_GREEN_REF.t = T.green; buildAmenities(MAT); await YLD(); buildYard(); await YLD(); buildEntrance(); await YLD(); if (GEO.ok) { buildNW(); await YLD(); buildCut(); await YLD(); } buildModelSigns();
-  prog(62); await tick();
+  prog(62); await tick(); earlyComp(); /* 12-06 루프(성능): 단지 재질 셰이더를 주변 건물 짓는 동안 드라이버 병렬 컴파일로 미리 */
 
   /* ===== 주변 건물: 실제 데이터(OSM 윤곽·층수)가 있으면 그것으로, 없으면 개략 생성 ===== */
   if (GEO.ok && GEO.bld) { await buildOSM(); await YLD(); await buildSchools(); await YLD(); await buildRoads(); await YLD(); buildTraffic(); buildDeer(); buildStation(); } else buildSurroundings(T);
-  prog(80); await tick();
+  prog(80); await tick(); earlyComp(1); /* 나무 짓는 동안 지금까지의 텍스처를 GPU로 미리 올림 */
 
   /* ===== 나무 ===== */
   await YLD(); await buildTrees(planData, PW, PH, PK);
