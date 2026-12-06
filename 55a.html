@@ -3730,7 +3730,7 @@ await yieldIf(); { const g = item('shoeBase', '기본 신발장');
   shoeCabinet({ parent: g, axis: 'x', front: 2.14, back: 1.77, a0: 2.41, a1: 3.6, n: 3, name: '기본 신발장 문' }); /* 평면도: 문 3칸 */
   cab(g, 2.136, 2.144, .095, .1, 2.41, 3.6, M.ledStrip, { cast: false }); shoeWash(g, 2.14, 1, 2.41, 3.6); /* 아래 간접등 줄 */
   cab(g, 1.77, 2.16, 2.3, H, 2.41, 3.6, M.wall); } /* 위 천장까지 막음 */
-/* 11-23 루프 현관 소품: 현관 바닥에 벗어 둔 운동화 한 켤레 — 뒤꿈치는 실내 단 쪽, 앞코는 현관문 쪽(신발장 안 운동화와 같은 모양, 흰 테라조에 묻히지 않게 진한 색 + 흰 밑창) */ shoePair(fixed, WX(2.78), OV + .002, WZ(3.44), Math.PI + .07, 'sneaker', 0x34405a);
+/* 11-23 루프 현관 소품: 현관 바닥에 벗어 둔 운동화 한 켤레 — 뒤꿈치는 실내 단 쪽, 앞코는 현관문 쪽(신발장 안 운동화와 같은 모양, 흰 테라조에 묻히지 않게 진한 색 + 흰 밑창) */ shoePair(fixed, WX(2.78), OV + .002, WZ(3.44), Math.PI + .07, 'sneaker', 0x34405a); shoePair(fixed, WX(3.12), OV + .002, WZ(3.22), Math.PI - .28, 'sneaker', 0xd8cbb6); /* 12-07 루프 소품 퀄리티업(55A 현관): 남색 운동화만 있던 바닥 오른쪽(거울장 앞 빈 테라조)에 베이지 운동화 한 켤레 더 — 앞코는 현관문 쪽, 살짝 비스듬히(로퍼는 위에서 보면 입구가 얼굴처럼 보여 운동화로) */
 { /* 11-23 루프 현관 소품: 현관문 옆 좁은 벽(스위치 아래)에 작은 크롬 걸이 + 구멍으로 걸어 둔 긴 원목 구둣주걱(아래 숟가락 끝은 오목하게 휨) */
   const sg = new THREE.Group(); sg.position.set(WX(2.27), 0, WZ(2.41)); fixed.add(sg);
   mesh(CY(.009, .009, .012, 16), M.chrome, 0, .975, .006, sg, { cast: false }).rotation.x = Math.PI / 2; mesh(CY(.0035, .0035, .03, 8), M.chrome, 0, .975, .025, sg, { cast: false }).rotation.x = Math.PI / 2;
