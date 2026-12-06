@@ -4674,7 +4674,7 @@ async function buildTrees(planData, PW, PH, PK) { if (!LOW) acUnits1130(); /* 12
   await YLD(); for (const [list, det, lumps, withTrunk, shadow] of TL) {
     const n = list.length; if (!n) continue;
     const canopy = new THREE.InstancedMesh(CAPQ && list === TL[2][0] ? crownDanji() : crown(det, lumps), leafDet(new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true })), n); if (LOW && list === TL[2][0]) window.__farTree = canopy; /* 끝에서 삼각형 예산 맞출 때 줄일 먼 나무 */
-    const trunk = withTrunk ? new THREE.InstancedMesh(!CAPQ ? new THREE.CylinderGeometry(.16, .24, 1, 5).translate(0, .5, 0) : trunkHD1130(), barkDet(new THREE.MeshLambertMaterial({ color: '#5a4636' })), n) : null;
+    const trunk = withTrunk ? new THREE.InstancedMesh(!CAPQ ? new THREE.CylinderGeometry(.16, .24, 1, 5, 1, true).translate(0, .5, 0) /* 12-07 루프(성능): 화면용 줄기 위·아래 뚜껑 없앰(위는 수관 속, 아래는 땅 속) — 줄기 2,056개 20 → 10삼각형 */ : trunkHD1130(), barkDet(new THREE.MeshLambertMaterial({ color: '#5a4636' })), n) : null;
     list.forEach((t, i) => { const r = t[3], th = t[4] ? r * 1.1 : r * .9 + .8;
       ps.set(t[0], t[1] + th + r * .95, t[2]); sc.set(r, r * (1.05 + rand() * .3), r); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * 6.28); m4.compose(ps, q, sc); canopy.setMatrixAt(i, m4); const cm = HI && HI.lists.has(list) && HI.near(t) ? m4.clone() : null, cm2 = !cm && HI && HI.lists.has(list) && HI.near2(t) ? m4.clone() : null;
       let tmx = null; if (trunk) { ps.set(t[0], t[1], t[2]); sc.set(1, th + r * .5, 1); m4.compose(ps, q, sc); trunk.setMatrixAt(i, m4); if (cm) { tmx = m4.clone(); trunk.setMatrixAt(i, HI.Z); } else if (HI && (cm2 || list === TL[2][0])) { HI.tk2.push(m4.clone()); trunk.setMatrixAt(i, HI.Z); } }
