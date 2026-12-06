@@ -1244,7 +1244,7 @@ function texSideT() { const c = cnv(1024 * FSC, 256 * FSC), g = c.getContext('2d
   for (const [x, w, y, h] of [[292, 84, 64, 150], [652, 84, 64, 150]]) { g.fillStyle = '#7f949c'; g.fillRect(x - 4, y - 4, w + 8, h + 8); g.fillStyle = '#d6d3cc'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, y, w, h * .32); g.fillStyle = '#b9b6ae'; g.fillRect(x + w / 2 - 2, y, 4, h); } /* 11-17 모형 VE26(113)·VE30(111): 청록 판에 층마다 큰 연회색 세로 창 2개(좌·우) — 전엔 아주 작은 창 4개 */
   g.fillStyle = '#3c5560'; g.fillRect(156, 248, 712, 8); return tex(c); }
 /* 유리는 매끈하게(하늘이 비침), 벽은 거칠게: 색 텍스처에서 거칠기 지도를 만듦 */
-function roughFrom(t) { const src = t.image, w = src.width, h = src.height, c = cnv(w, h), g = c.getContext('2d'); g.drawImage(src, 0, 0); const d = g.getImageData(0, 0, w, h), a = d.data;
+function roughFrom(t) { const src = t.image, w = src.width, h = src.height, c = cnv(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0); const d = g.getImageData(0, 0, w, h), a = d.data; /* 12-07 루프(성능): 거칠기 그림 16장 — CPU 캔버스로 픽셀 읽기·되쓰기(GPU 왕복 없앰), 합 0.25→0.20초, 같은 그림 */
   for (let i = 0; i < a.length; i += 4) { const r = a[i], gg = a[i + 1], b = a[i + 2], l = .3 * r + .59 * gg + .11 * b, gl = b > r + 6 && l < 200; const v = gl ? 22 : 228; a[i] = a[i + 1] = a[i + 2] = v; }
   g.putImageData(d, 0, 0); const rt = new THREE.CanvasTexture(c); rt.wrapS = t.wrapS; rt.wrapT = t.wrapT; rt.anisotropy = ANISO; return rt; }
 /* 11-28 사용자: 우리 단지(복정2 A-1)·신흥초(새나리관·증축)·성남여중·도서관·수영장 건물만 PBR(데스크톱) — 55A 실내 OpenPBR과 같은 방식: Standard/Lambert → MeshPhysical 복사 + 재질별 IOR·스페큘러·클리어코트·금속도·요철. 주변 다른 건물·땅은 그대로, 폰(LOW)도 그대로 */
