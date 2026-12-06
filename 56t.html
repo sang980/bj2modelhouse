@@ -1243,6 +1243,12 @@ function addOpening(horiz, line, t, o, parent = structure) {
         for (const sd of [-1, 1]) { const vv = (a, b) => sd > 0 ? [a, b] : [-b, -a];
           const cg = new THREE.Group(); cg.position.set(horiz ? WX(u) : WX(line + sd * .04), yh, horiz ? WZ(line + sd * .04) : WZ(u)); cg.rotation.y = horiz ? (sd > 0 ? 0 : Math.PI) : (sd > 0 ? Math.PI / 2 : -Math.PI / 2); grp.add(cg); crescentParts(cg); } }
       put(o.from + ft, o.to - ft, y0 + ft, y1 - ft, -.006, .006, M.glass, { cast: false, recv: false });
+      { /* 12-06 루프 실내 퀄리티업: 유리 둘레 고무 패킹 — 창틀·가운데 살과 유리가 만나는 네 변에 짙은 회색 띠(폭 8mm, 유리 앞뒤로 5mm 도톰) → 유리가 비어 보이지 않고 끼워진 판유리로 보임 */
+        const gk = addOpening._gk || (addOpening._gk = std(0x2b2d2f, .75)), gw = .008, yb = y0 + ft, yt = y1 - ft, us = [o.from + ft];
+        for (let i = 1; i < panes; i++) { const u = o.from + w * i / panes; us.push(u - .03, u + .03); } us.push(o.to - ft);
+        for (let k = 0; k < us.length; k += 2) { const a = us[k], b = us[k + 1]; for (const [v0, v1] of [[.006, .011], [-.011, -.006]]) {
+          put(a, b, yb, yb + gw, v0, v1, gk, { cast: false }); put(a, b, yt - gw, yt, v0, v1, gk, { cast: false });
+          put(a, a + gw, yb + gw, yt - gw, v0, v1, gk, { cast: false }); put(b - gw, b, yb + gw, yt - gw, v0, v1, gk, { cast: false }); } } }
       if (o.sill !== false && y0 > .2) put(o.from - .04, o.to + .04, y0 - .028, y0 + .002, -t / 2 - .04, t / 2 + .01, M.white); // 양쪽 벽면보다 나오고 윗면도 창 아래 벽 윗면보다 2mm 위(같은 면이면 깜빡임)
     }
     if (o.rail) {
