@@ -2120,8 +2120,8 @@ const YA = -.231, YU = [Math.cos(YA), Math.sin(YA)]; /* 104·105동과 나란한
 const YRECT = (cx, cz, L, D) => { const fx = -YU[1], fz = YU[0]; return [[cx - YU[0] * L / 2 - fx * D / 2, cz - YU[1] * L / 2 - fz * D / 2], [cx + YU[0] * L / 2 - fx * D / 2, cz + YU[1] * L / 2 - fz * D / 2], [cx + YU[0] * L / 2 + fx * D / 2, cz + YU[1] * L / 2 + fz * D / 2], [cx - YU[0] * L / 2 + fx * D / 2, cz - YU[1] * L / 2 + fz * D / 2]]; };
 const YAC = Math.atan2(-.4985, .86689), YUC = [Math.cos(YAC), Math.sin(YAC)], COURT = { c: [-9.2, 88.9], L: 16, D: 10 }; /* 11-16 공사계획평면도: 테니스장은 동과 나란히(-30°), 중심 (-9.2, 88.9) */
 const YRECTU = (cx, cz, L, D, U) => { const fx = -U[1], fz = U[0]; return [[cx - U[0] * L / 2 - fx * D / 2, cz - U[1] * L / 2 - fz * D / 2], [cx + U[0] * L / 2 - fx * D / 2, cz + U[1] * L / 2 - fz * D / 2], [cx + U[0] * L / 2 + fx * D / 2, cz + U[1] * L / 2 + fz * D / 2], [cx - U[0] * L / 2 + fx * D / 2, cz - U[1] * L / 2 + fz * D / 2]]; };
-const YARD = { court: YRECTU(COURT.c[0], COURT.c[1], COURT.L, COURT.D, YUC), teal: YRECT(-29.5, 102, 19, 12), sand: [[27.8, 62.5], [56.5, 50.8], [65.6, 62.5], [38.2, 76.8]],
-  sandN: [[-13.3, -59.6], [23.6, -81.6], [29.5, -72.1], [-7.0, -49.8]], sandW: [[-98.8, 8.3], [-82.7, -3.7], [-76.0, 3.9], [-94.7, 12.3]] } /* 122동 옆 놀이터: 배치도 노란 모래 구역 그대로(더 큼, 비스듬) */; /* 배치도 모래 놀이터: 115·120·121동 사이(큰), 122동 옆(작은) */
+const YARD = { court: YRECTU(COURT.c[0], COURT.c[1], COURT.L, COURT.D, YUC), teal: YRECT(-29.5, 102, 19, 12), sand: RECT4([[27.8, 62.5], [56.5, 50.8], [65.6, 62.5], [38.2, 76.8]]),
+  sandN: RECT4([[-13.3, -59.6], [23.6, -81.6], [29.5, -72.1], [-7.0, -49.8]]), sandW: RECT4([[-98.8, 8.3], [-82.7, -3.7], [-76.0, 3.9], [-94.7, 12.3]]) } /* 122동 옆 놀이터: 배치도 노란 모래 구역 그대로(더 큼, 비스듬) */; /* 배치도 모래 놀이터: 115·120·121동 사이(큰), 122동 옆(작은) */
 /* 11-21: 실제로 칠한 청록 운동마당(ㄱ자) 모양 — YARD.teal(19×12 네모)은 둘레 잔디까지 포함해 나무가 그 안에 안 섰음 */
 { const T = YARD.teal, cx = T.reduce((s2, p) => s2 + p[0], 0) / 4, cz = T.reduce((s2, p) => s2 + p[1], 0) / 4; YARD.tealShape = [[.5, -6], [8.3, -6], [9.5, -4.8], [9.5, 3.2], [6.6, 6.3], [-8.2, 6.3], [-9.6, 4.9], [-9.6, 3], [-8.2, 1.8], [-.7, 1.8], [.5, .6]].map(([a, b]) => [cx + YU[0] * a - YU[1] * b, cz + YU[1] * a + YU[0] * b]); }
 /* 남쪽 마당 산책로(모형 사진: 104·105동 앞 숲 사이를 구불구불 지나는 회색 보도블록 길 + 테니스장·놀이터로 가지길) */
@@ -3134,6 +3134,10 @@ function drapePoly(P, mat, lift, maxE = 3, hf = null, uvf = null) { const out = 
   for (const [i0, i1, i2] of THREE.ShapeUtils.triangulateShape(P.map(p => new THREE.Vector2(p[0], p[1])), [])) split([P[i0][0], 0, P[i0][1]], [P[i1][0], 0, P[i1][1]], [P[i2][0], 0, P[i2][1]], 0);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 3; m.userData.mg = 1; scene.add(m); return m; }
+function RECT4(P) { /* 12-06 루프(사용자: 반듯한 직사각형): 배치도에서 옮긴 네 점 모래 마당이 평행사변형(모서리 74~106°) → 같은 자리·같은 방향(긴 두 변 평균)·같은 크기(꼭짓점 투영 평균)의 직사각형, 꼭짓점 순서 그대로 */
+  const cx = P.reduce((a, p) => a + p[0], 0) / 4, cz = P.reduce((a, p) => a + p[1], 0) / 4, ex = (P[1][0] - P[0][0]) + (P[2][0] - P[3][0]), ez = (P[1][1] - P[0][1]) + (P[2][1] - P[3][1]), l = Math.hypot(ex, ez) || 1, ux = ex / l, uz = ez / l, vx = -uz, vz = ux;
+  const st = P.map(p => [(p[0] - cx) * ux + (p[1] - cz) * uz, (p[0] - cx) * vx + (p[1] - cz) * vz]), hl = st.reduce((a, q) => a + Math.abs(q[0]), 0) / 4, hw = st.reduce((a, q) => a + Math.abs(q[1]), 0) / 4;
+  return st.map(([a, b]) => { const sa = a < 0 ? -hl : hl, sb = b < 0 ? -hw : hw; return [+(cx + ux * sa + vx * sb).toFixed(2), +(cz + uz * sa + vz * sb).toFixed(2)]; }); }
 function mergeFlat() { /* 12-06 루프(프레임): 바닥에 까는 칠·띠 조각(drapePoly·flatP — 차선·주차선·빗금·길 띠 수백 개)을 같은 재질·같은 그리기 순서·같은 160m 칸끼리 한 덩어리로 — 그리기 호출 수백 번 줄임(모양·자리 그대로, 칸으로 나눠 화면 밖 빼기는 유지). 창밖 촬영 모드는 그대로 */
   const t0 = performance.now(), envS = new Set(envMeshes), pk = new Set(pickables), G = new Map(), OBR = THREE.Object3D.prototype.onBeforeRender;
   const plain = g => Object.values(g.attributes).every(q => !q.isInterleavedBufferAttribute && q.array instanceof Float32Array && !q.normalized);
