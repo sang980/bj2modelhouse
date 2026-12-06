@@ -6908,9 +6908,10 @@ function loop() {
   sky.position.copy(camera.position);
   scene.fog.density = .000205 * FOGK * (1 - .55 * smooth(350, 1800, camera.position.y)); /* 높이 올라가면 시정이 넓어지게 */
   const far = camera.position.distanceTo(controls.target) > 1600, lOn = $('#lbl').classList.contains('on');
-  for (const l of labels) { const d = l.position.distanceTo(camera.position), h = Math.min(30, Math.max(3.5, d * .018)); l.scale.set(h * 2.67, h, 1); l.visible = lOn && !far && !unit; }
+  const LMIN = DESK ? 1.6 : 3.5; /* 12-07 루프(데스크톱 조감도): 동·학교 이름표 최소 높이 3.5m → 1.6m — 가까이 내려가면(약 190m 안) 이름표가 화면에서 점점 커져 동 외벽을 가리던 것, 약 90m까지는 화면 크기 그대로(폰은 그대로) */
+  for (const l of labels) { const d = l.position.distanceTo(camera.position), h = Math.min(30, Math.max(LMIN, d * .018)); l.scale.set(h * 2.67, h, 1); l.visible = lOn && !far && !unit; }
   for (const l of planLabels) { const d = l.position.distanceTo(camera.position), h = Math.min(26, Math.max(4, d * .02)); l.scale.set(h * 5.33, h, 1); l.visible = lOn && !unit && d < 1400; }
-  for (const l of schoolLabels) { const d = l.position.distanceTo(camera.position), h = Math.min(30, Math.max(3.5, d * .018)); l.scale.set(h * 2.67, h, 1); l.visible = lOn && !far && !unit; }
+  for (const l of schoolLabels) { const d = l.position.distanceTo(camera.position), h = Math.min(30, Math.max(LMIN, d * .018)); l.scale.set(h * 2.67, h, 1); l.visible = lOn && !far && !unit; }
   for (const l of areaLabels) { const d = l.position.distanceTo(camera.position), h = Math.min(60, Math.max(6, d * .022)); l.scale.set(h * 5.33, h, 1); l.visible = lOn && !unit && d > 250 && d < 3200 && $('#env').classList.contains('on'); }
   if (siteLabel) { siteLabel.visible = far; const d = siteLabel.position.distanceTo(camera.position) * .03; siteLabel.scale.set(d * 4.2, d, 1); }
   renderer.render(scene, camera);
