@@ -632,7 +632,11 @@ const M = {
   wall: std(0xf2f0eb, .93),
   ceil: std(0xf8f7f4, .95, 0, { shadowSide: THREE.DoubleSide }),
   floor: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .42, map: floorTex.natural, bumpMap: floorBump.natural, bumpScale: .6, clearcoat: .3, clearcoatRoughness: .22 }),
-  base: std(0xeceae5, .45),
+  base: (() => { /* 12-06 루프 실내 퀄리티업: 걸레받이(반광 도장 MDF) — 색·광택 평균 그대로, 고르게 번들거리던 반사 → 길이 방향 롤러 결(상자 UV가 길이로 늘어나도 가로줄은 그대로라 결이 안 뭉개짐) */
+    const H = LOWMEM ? 32 : 64, c = mkCanvas(8, H), x = c.getContext('2d'), hh = (a, b) => { const v = Math.sin(a * 53.7 + b * 17.3) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < H; i++) { const v = 115 + ((hh(i, 1) - .5) * 26) | 0; x.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; x.fillRect(0, i, 8, 1); }
+    const t = toTex(c, { srgb: false });
+    return std(0xeceae5, 1, 0, { roughnessMap: t, bumpMap: t, bumpScale: .006 }); })(),
 
   white: std(0xf3f2ef, .55),
   matte: std(0xf1efea, .85),
