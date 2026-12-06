@@ -3967,7 +3967,12 @@ wall(10.75, 2.5, 12.32, 2.5, TI, [{ from: 10.95, to: 11.75, y1: 2.15, kind: 'ope
   cab(g, 11.86, 12.0, .98, 1.06, z0 - .01, z0 + .004, std(0xfafaf8, .4));
   for (const x of [11.895, 11.965]) mesh(CY(.018, .018, .004, 20), std(0xe9e9e6, .5), WX(x), 1.02, WZ(z0 + .006), g, { cast: false }).rotation.x = Math.PI / 2;
   // 소품: 회색 원형 매트, 네이비 보석함(뚜껑 열림, 살구빛 안감) + 진주 목걸이, 향수병 2, 디퓨저
-  const T = .79, mat = mesh(CY(.2, .2, .004, 40), std(0xb7babf, .8), WX(11.95), T + .002, WZ(3.32), g, { cast: false }); mat.scale.set(.85, 1, 1);
+  const T = .79, mat = mesh(CY(.2, .2, .004, LOWMEM ? 40 : 128), LOWMEM ? std(0xb7babf, .8) : (() => { /* 12-06 루프 소품 퀄리티업(55C 화장대 회색 원형 매트, 데스크톱): 40각 민 회색 → 128각 + 울 펠트 그림(잔 섬유 결 1만 8천·옅은 얼룩·가장자리 2cm 안쪽 짙은 회색 박음질 땀 원) + 같은 그림 요철 + 천 광택(sheen) — 결정적 값 */
+    const fq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, c = mkCanvas(1024, 1024), q = c.getContext('2d'); q.fillStyle = '#b4b7bc'; q.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 14; i++) { const x = fq(i, 1) * 1024, y = fq(i, 2) * 1024, r = 80 + fq(i, 3) * 200, gr = q.createRadialGradient(x, y, 0, x, y, r), dk = fq(i, 4) < .5; gr.addColorStop(0, dk ? 'rgba(150,153,158,.25)' : 'rgba(200,203,208,.22)'); gr.addColorStop(1, dk ? 'rgba(150,153,158,0)' : 'rgba(200,203,208,0)'); q.fillStyle = gr; q.fillRect(0, 0, 1024, 1024); }
+    q.lineCap = 'round'; for (let i = 0; i < 18000; i++) { const x = fq(i, 5) * 1024, y = fq(i, 6) * 1024, a = fq(i, 7) * 6.28, L = 2 + fq(i, 8) * 6, v = fq(i, 9); q.strokeStyle = v < .5 ? 'rgba(120,123,128,' + (.18 + v * .3).toFixed(3) + ')' : 'rgba(225,227,231,' + (.1 + (v - .5) * .3).toFixed(3) + ')'; q.lineWidth = .6 + fq(i, 10) * .8; q.beginPath(); q.moveTo(x, y); q.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); q.stroke(); }
+    q.strokeStyle = 'rgba(88,90,95,.85)'; q.lineWidth = 3; q.setLineDash([9, 7]); q.beginPath(); q.arc(512, 512, 460, 0, Math.PI * 2); q.stroke(); q.setLineDash([]);
+    return new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: toTex(c), bumpMap: toTex(c, { srgb: false }), bumpScale: .6, roughness: .95, sheen: .5, sheenColor: new THREE.Color(0xd8dade), sheenRoughness: .7 }); })(), WX(11.95), T + .002, WZ(3.32), g, { cast: false }); mat.scale.set(.85, 1, 1);
   { const bx = 11.97, bz = 3.0;
     const JBM = LOWMEM ? null : (jbox1130.m || (jbox1130.m = jbox1130()));
     if (LOWMEM) { cab(g, bx - .07, bx + .07, T, T + .06, bz - .1, bz + .1, std(0x1e2a44, .5));
