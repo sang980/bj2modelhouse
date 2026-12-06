@@ -2362,6 +2362,15 @@ await yieldIf(); toiletBrush(10.57, 2.86); toiletBrush(.62, 4.86); /* 휴지통 
 await yieldIf(); meterUV(pbox(9.5, 10.67, 1.25, 1.28, 2.3, 2.42, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), fixed), 1.6);   // 돌 선반
 pbox(9.55, 10.62, 1.45, 2.1, 2.3, 2.44, std(0xdedcd7, .5), fixed);                               // 거울장 몸체
 pbox(9.56, 10.085, 1.46, 2.09, 2.44, 2.445, M.mirrorBath2, fixed, { cast: false }); pbox(10.095, 10.61, 1.46, 2.09, 2.445, 2.45, M.mirrorBath2, fixed, { cast: false });
+if (!LOWMEM) { /* 12-06 루프 조명 퀄리티업(욕실2 거울장): 저녁에 거울장 밑 간접등 — 밑면 안쪽 가는 빛 줄 + 돌 선반과 거울장 사이 벽 타일에 위로 갈수록 밝은 빛 번짐 + 선반 윗면 옅은 빛(더하기 혼합 판, 낮엔 숨김, 광원 추가 없음 — 낮 모습 그대로) */
+  const c = mkCanvas(64, 64), q = c.getContext('2d'), gv = q.createLinearGradient(0, 0, 0, 64); gv.addColorStop(0, 'rgba(255,226,186,.95)'); gv.addColorStop(.25, 'rgba(255,226,186,.5)'); gv.addColorStop(1, 'rgba(255,226,186,.06)'); q.fillStyle = gv; q.fillRect(0, 0, 64, 64);
+  q.globalCompositeOperation = 'destination-in'; const gh = q.createLinearGradient(0, 0, 64, 0); gh.addColorStop(0, 'rgba(255,226,186,0)'); gh.addColorStop(.06, 'rgba(255,226,186,1)'); gh.addColorStop(.94, 'rgba(255,226,186,1)'); gh.addColorStop(1, 'rgba(255,226,186,0)'); q.fillStyle = gh; q.fillRect(0, 0, 64, 64);
+  const tx = toTex(c), add = op => new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: op, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const H = window.__penHalo = window.__penHalo || [], on = !!window.__eveNow;
+  const ww = mesh(new THREE.PlaneGeometry(1.05, .17), add(.55), WX(10.085), 1.365, WZ(2.302), fixed, { cast: false, recv: false });
+  const sh = mesh(new THREE.PlaneGeometry(1.05, .12), add(.22), WX(10.085), 1.2815, WZ(2.36), fixed, { cast: false, recv: false }); sh.rotation.x = -Math.PI / 2;
+  const st = mesh(new THREE.PlaneGeometry(1.03, .012), new THREE.MeshBasicMaterial({ color: 0xffe9c8, side: THREE.DoubleSide }), WX(10.085), 1.4485, WZ(2.33), fixed, { cast: false, recv: false }); st.rotation.x = Math.PI / 2;
+  for (const o of [ww, sh, st]) { o.renderOrder = 4; o.visible = on; H.push(o); } }
 /* 디스펜서는 아래 욕실 소품 블록(pumpBottle) */
 await yieldIf(); { const X = WX(10.3), Z = WZ(2.36), y0 = 1.28; /* 11-22 욕실 소품 퀄리티업: 속이 꽉 찬 원통 컵 → 속 빈 도자기 양치컵(굽·입술·안쪽 바닥) + 컵에 기대 선 칫솔 2(손잡이·고무 그립·가는 목·두 색 솔 머리) + 옆에 누운 치약(끝이 납작하게 눌린 튜브·주름 끝·흰 뚜껑) — 위 거울장 밑(1.45)에 닿지 않게 기울임 */
   mesh(new THREE.LatheGeometry([[0, 0], [.025, 0], [.028, .002], [.029, .009], [.0315, .092], [.031, .095], [.0285, .095], [.0278, .09], [.0262, .013], [.021, .009], [0, .009]].map(([a, b]) => new THREE.Vector2(a, b)), 32), std(0xe9dfcf, .4), X, y0, Z, fixed);
