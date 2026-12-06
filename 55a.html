@@ -4229,7 +4229,10 @@ await yieldIf(); { const g = item('b2unit', '침실2 벽선반', false), wt = st
     const cg = new THREE.ExtrudeGeometry(sh, { depth: .008, bevelEnabled: true, bevelThickness: .003, bevelSize: .0025, bevelSegments: 3 }); const cm = mesh(cg, glow, WX(.127), 1.312, WZ(6.995), g, { cast: false }); cm.rotation.y = Math.PI / 2;
     const st = new THREE.Shape(); for (let k = 0; k < 10; k++) { const r = k % 2 ? .0042 : .0105, t = Math.PI / 2 + k * Math.PI / 5; k ? st.lineTo(r * Math.cos(t), r * Math.sin(t)) : st.moveTo(r * Math.cos(t), r * Math.sin(t)); }
     const sg = new THREE.ExtrudeGeometry(st, { depth: .004, bevelEnabled: true, bevelThickness: .0012, bevelSize: .001, bevelSegments: 1 });
-    for (const [z, y, sc] of [[6.85, 1.335, 1], [6.81, 1.288, .7], [6.885, 1.285, .55]]) { const sm = mesh(sg, glow, WX(.127), y, WZ(z), g, { cast: false }); sm.rotation.y = Math.PI / 2; sm.scale.setScalar(sc); } }
+    for (const [z, y, sc] of [[6.85, 1.335, 1], [6.81, 1.288, .7], [6.885, 1.285, .55]]) { const sm = mesh(sg, glow, WX(.127), y, WZ(z), g, { cast: false }); sm.rotation.y = Math.PI / 2; sm.scale.setScalar(sc); } if (!LOWMEM) { /* 12-06 루프 조명 퀄리티업: 달 무드등 저녁 벽 빛 번짐 — 받침판 바로 앞 더하기 혼합 판(따뜻한 노랑, 가운데 달 쪽이 진함), 낮엔 숨김(무드등 모양은 그대로) */
+      const c = mkCanvas(128, 128), q = c.getContext('2d'), gr = q.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,226,160,.8)'); gr.addColorStop(.3, 'rgba(255,226,160,.35)'); gr.addColorStop(.65, 'rgba(255,226,160,.08)'); gr.addColorStop(1, 'rgba(255,226,160,0)'); q.fillStyle = gr; q.fillRect(0, 0, 128, 128);
+      const hm = new THREE.MeshBasicMaterial({ map: toTex(c), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const hw = mesh(new THREE.PlaneGeometry(.62, .5), hm, WX(.1146), 1.31, WZ(6.93), g, { cast: false, recv: false }); hw.rotation.y = Math.PI / 2; hw.renderOrder = 4; hw.visible = !!window.__eveNow; (window.__penHalo = window.__penHalo || []).push(hw); } }
   decorGroup('침실2 벽선반', g.children.slice()); }
 }
 // 13 알파룸 특화형 붙박이장 (닫힌장 + 오픈 선반)
