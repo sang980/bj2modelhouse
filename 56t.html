@@ -1665,7 +1665,16 @@ const LOTUS_M = {}; function lotusMat(petals) { if (LOTUS_M[petals]) return LOTU
 // 비틀린 골 흰 도자기 화병(VR 55B): 골이 높이에 따라 돌아감
 function twistVase(parent, x, y, z, h, r, ribs = 9, twist = 1.4) { const geo = new THREE.LatheGeometry([[0, 0], [r * .8, 0], [r, h * .08], [r * 1.05, h * .45], [r * .95, h * .8], [r * .78, h], [r * .7, h], [r * .66, h * .95], [0, h * .9]].map(([a, b]) => new THREE.Vector2(a, b)), 72);
   const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const vx = p.getX(i), vz = p.getZ(i), rr = Math.hypot(vx, vz); if (rr < 1e-4) continue; const a = Math.atan2(vz, vx), k = 1 + .075 * Math.cos(ribs * a + twist * Math.PI * 2 * p.getY(i) / h); p.setX(i, vx * k); p.setZ(i, vz * k); }
-  geo.computeVertexNormals(); return mesh(geo, std(0xf6f5f1, .4), x, y, z, parent); }
+  geo.computeVertexNormals(); if (LOWMEM) return mesh(geo, std(0xf6f5f1, .4), x, y, z, parent);
+  /* 12-06 루프 소품 퀄리티업(비틀린 골 흰 화병, 데스크톱): 민 흰색 → 반무광 흰 유약 — 비틀린 골을 그대로 따라 골짜기에 유약이 고여 옅은 회청색 줄, 골 마루는 유약이 얇아 살짝 크림·흙빛이 비침(반응 유약), 잔 철분 점, 입구 테 크림, 바닥 굽 유약 없음 — 높이로 UV를 다시 매겨 무늬가 골과 꼭 맞음, 결정적 값 */
+  { const uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setY(i, Math.min(1, Math.max(0, p.getY(i) / h))); uv.needsUpdate = true; }
+  const key = ribs + '|' + twist, TW = twistVase._m || (twistVase._m = {}); if (!TW[key]) { const W = 512, Hh = 512, c = mkCanvas(W, Hh), q = c.getContext('2d'), im = q.createImageData(W, Hh), d = im.data, tq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    for (let yy = 0; yy < Hh; yy++) { const yn = 1 - (yy + .5) / Hh; for (let xx = 0; xx < W; xx++) { const u = (xx + .5) / W, a = Math.PI / 2 - u * Math.PI * 2, k = Math.cos(ribs * a + twist * Math.PI * 2 * yn), pool = Math.max(0, -k), thin = Math.max(0, k - .55) / .45; let R = 246, G = 245, Bb = 240;
+      R -= pool * pool * 52; G -= pool * pool * 40; Bb -= pool * pool * 30; R -= thin * 8; G -= thin * 14; Bb -= thin * 26; if (yn < .05) { const f = 1 - yn / .05; R = R * (1 - f) + 222 * f; G = G * (1 - f) + 210 * f; Bb = Bb * (1 - f) + 190 * f; } if (yn > .9) { R -= 4; G -= 7; Bb -= 14; }
+      const o = (yy * W + xx) * 4; d[o] = R; d[o + 1] = G; d[o + 2] = Bb; d[o + 3] = 255; } } q.putImageData(im, 0, 0);
+    for (let i = 0; i < 900; i++) { q.fillStyle = 'rgba(105,82,62,' + (.25 + tq(i, 1) * .35).toFixed(2) + ')'; q.beginPath(); q.arc(tq(i, 2) * W, tq(i, 3) * Hh, .4 + tq(i, 4) * 1, 0, 7); q.fill(); }
+    TW[key] = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: toTex(c), roughness: .42, clearcoat: .35, clearcoatRoughness: .3 }); }
+  return mesh(geo, TW[key], x, y, z, parent); }
 // 구슬 덩굴(그린네클리스): 화병 입구에서 바깥으로 넘쳐 아래로 흘러내리는 구슬 줄기 여러 가닥
 function pearlStrings(parent, x, top, z, n = 6, len = .32, floorY = null) { const bead = new THREE.SphereGeometry(.0058, 8, 6), m = std(0x5d8a3e, .55);
   for (let s = 0; s < n; s++) { const a = s / n * Math.PI * 2 + .3, out = .05 + (s % 2) * .015; let px = x, py = top + .01, pz = z;
