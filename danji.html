@@ -2033,8 +2033,26 @@ function cleanPaths(gOut, src, W0, H0) { /* 11-29 사용자 요청: 단지 데�
       for (const [tt, ss] of [[e0 - 1, -hw], [t + 1, -hw], [t + 1, hw], [e0 - 1, hw]]) Q.push(XY(uc + du * tt + dv * ss, vc + dv * tt + du * ss));
       g.beginPath(); for (const q of Q) g.lineTo(q[0], q[1]); g.closePath(); g.fill(); nc++; }
     console.log('pad links', nc, 'of', pads.length); }
+  rectLawns(F, W, H, W0); rectLawns(F, W, H, W0, Math.atan2(.4985, .86689)); /* 12-06: 동쪽 ㄱ자 동(109~113, +30°) 쪽 길도 */
   gOut.save(); gOut.setTransform(1, 0, 0, 1, 0, 0); gOut.globalCompositeOperation = 'copy'; gOut.filter = 'blur(1px)'; gOut.imageSmoothingEnabled = true; gOut.drawImage(F, 0, 0, W0, H0); gOut.restore();
   const id = gOut.getImageData(0, 0, W0, H0), d = id.data; for (let i = 0; i < d.length; i += 4) { const v = d[i] > 127 ? 255 : 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } gOut.putImageData(id, 0, 0); }
+function rectLawns(F, W, H, W0, AXg = Math.atan2(-.4985, .86689)) { /* 12-06 사용자: "단지의 길이 반듯반듯 직사각형 모양이어야 한다" — 동 축(−30°)으로 돌린 좌표에서 길·잔디 경계선(줄마다 바뀌는 자리)을 앞뒤 5m 줄들의 같은 종류 경계 중앙값(±2.5m 안)으로 옮김 → 물결·혹으로 구불던 가장자리가 동 축과 나란한 곧은 변, 모서리는 직각. 비스듬한 단지 둘레 길은 이웃 줄 경계가 고르게 밀려 있어 중앙값이 제자리(기울기 그대로). 가로·세로 두 번씩 — 결정적 */
+  const AX = AXg, Dm = Math.ceil(Math.hypot(W, H)), r = cnv(Dm, Dm), rg = r.getContext('2d', { willReadFrequently: true }); rg.fillStyle = '#000'; rg.fillRect(0, 0, Dm, Dm); rg.translate(Dm / 2, Dm / 2); rg.rotate(-AX); rg.drawImage(F, -W / 2, -H / 2); rg.setTransform(1, 0, 0, 1, 0, 0);
+  const id = rg.getImageData(0, 0, Dm, Dm), d = id.data, N = Dm * Dm; let v = new Uint8Array(N); for (let i = 0; i < N; i++) v[i] = d[i * 4] > 127 ? 1 : 0;
+  const mpp = 2 * (2655 / W0) * S, K = Math.round(8 / mpp), R = Math.round(3 / mpp); /* 앞뒤 8m 줄, ±3m 안 경계 */
+  const pass = (src, horiz) => { const at = horiz ? (a, b) => a * Dm + b : (a, b) => b * Dm + a, T = new Array(Dm);
+    for (let a = 0; a < Dm; a++) { const L = []; let p = 0; for (let b = 0; b < Dm; b++) { const c = src[at(a, b)]; if (c !== p) { L.push(b * 2 + c); p = c; } } if (p) L.push(Dm * 2); T[a] = L; } /* 경계 자리*2 + 종류(1 = 길 시작, 0 = 길 끝) */
+    const out = new Uint8Array(N); let moved = 0;
+    for (let a = 0; a < Dm; a++) { const L = T[a]; if (!L.length) continue; const nw = [];
+      for (const e of L) { const x = e >> 1, k = e & 1; if (x >= Dm) { nw.push(x); continue; } const c = []; for (let a2 = Math.max(0, a - K); a2 <= Math.min(Dm - 1, a + K); a2++) for (const e2 of T[a2]) { if ((e2 & 1) !== k) continue; const x2 = e2 >> 1; if (x2 >= x - R && x2 <= x + R) c.push(x2); }
+        c.sort((p, q) => p - q); const m = c.length >= K ? c[c.length >> 1] : x; if (m !== x) moved++; nw.push(m); }
+      let ok = true; for (let i = 1; i < nw.length; i++) if (nw[i] <= nw[i - 1]) { ok = false; break; } const E = ok ? nw : L.map(e => e >> 1);
+      for (let i = 0; i + 1 < E.length; i += 2) for (let b = E[i]; b < Math.min(Dm, E[i + 1]); b++) out[at(a, b)] = 1; }
+    return [out, moved]; };
+  let mv = []; for (let it = 0; it < 2; it++) for (const h of [true, false]) { const [o, m] = pass(v, h); v = o; mv.push(m); }
+  for (let i = 0; i < N; i++) { const p = v[i] ? 255 : 0; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = p; d[i * 4 + 3] = 255; } rg.putImageData(id, 0, 0);
+  const g = F.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.imageSmoothingEnabled = false; g.translate(W / 2, H / 2); g.rotate(AX); g.drawImage(r, -Dm / 2, -Dm / 2); g.restore();
+  console.log('path edges moved', mv.join(',')); }
 function straightenMask(g, W0, H0, f = 2, eps = 2.5) {
   const d = g.getImageData(0, 0, W0, H0).data, W = Math.ceil(W0 / f), H = Math.ceil(H0 / f), GW = W + 2, GH = H + 2, B = new Uint8Array(GW * GH);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) B[(y + 1) * GW + x + 1] = d[((Math.min(H0 - 1, y * f)) * W0 + Math.min(W0 - 1, x * f)) * 4] > 127 ? 1 : 0;
@@ -2052,14 +2070,26 @@ function straightenMask(g, W0, H0, f = 2, eps = 2.5) {
     while (st.length) { const [i0, i1] = st.pop(), a = P[i0], b = P[i1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; let m = -1, md = e;
       for (let i = i0 + 1; i < i1; i++) { const dd = Math.abs((P[i][0] - a[0]) * dy - (P[i][1] - a[1]) * dx) / l; if (dd > md) { md = dd; m = i; } }
       if (m > 0) { keep[m] = 1; st.push([i0, m], [m, i1]); } } return P.filter((_, i) => keep[i]); };
-  const AX = Math.atan2(-.4985, .86689), SN = Math.PI / 12; /* 동 축(U) 방향, 15° 안쪽이면 축에 맞춤 */
-  const squareUp = Q => { const n = Q.length - 1, L = []; for (let i = 0; i < n; i++) { const a = Q[i], b = Q[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); let an = Math.atan2(dy, dx); const rel = ((an - AX) % (Math.PI / 2) + Math.PI / 2) % (Math.PI / 2), dl = rel > Math.PI / 4 ? rel - Math.PI / 2 : rel;
+  const AX = Math.atan2(-.4985, .86689), SN = Math.PI / 12; /* 동 축(U) 방향, 15° 안쪽이면 축에 맞춤 */ const kq = W0 / 2655, DC = []; for (const D of DONG) for (const w of D.w) DC.push([(w.a[0] + w.b[0]) / 2 * kq, (w.a[1] + w.b[1]) / 2 * kq, Math.atan2(w.b[1] - w.a[1], w.b[0] - w.a[0])]); const axL = (x, y) => { let b = AX, bd = 1e18; for (const c of DC) { const dd = (c[0] - x) ** 2 + (c[1] - y) ** 2; if (dd < bd) { bd = dd; b = c[2]; } } return b; }; /* 12-06 사용자(길 반듯한 직사각형): 변마다 가장 가까운 동의 방향(대부분 −30°, 동쪽 ㄱ자 109~113동은 +30°)에 직각으로 맞춤 */
+  const squareUp = Q => { const n = Q.length - 1, L = []; for (let i = 0; i < n; i++) { const a = Q[i], b = Q[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); let an = Math.atan2(dy, dx); const AXl = axL((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), rel = ((an - AXl) % (Math.PI / 2) + Math.PI / 2) % (Math.PI / 2), dl = rel > Math.PI / 4 ? rel - Math.PI / 2 : rel;
       if (Math.abs(dl) < SN && len > 2 * f) an -= dl; L.push({ m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d: [Math.cos(an), Math.sin(an)] }); }
     const out = []; for (let i = 0; i < n; i++) { const p = L[(i - 1 + n) % n], q = L[i], cr = p.d[0] * q.d[1] - p.d[1] * q.d[0]; if (Math.abs(cr) < .25) { out.push(Q[i]); continue; }
       const t = ((q.m[0] - p.m[0]) * q.d[1] - (q.m[1] - p.m[1]) * q.d[0]) / cr, X = [p.m[0] + p.d[0] * t, p.m[1] + p.d[1] * t]; out.push(Math.hypot(X[0] - Q[i][0], X[1] - Q[i][1]) < 4 * f ? X : Q[i]); } out.push(out[0]); return out; }; /* 꼭짓점 = 이웃 두 변의 교점(너무 멀면 원래 점) */
+  const PKo = 2655 / W0, inner = (x, y) => polyDist(SITE, (x * PKo - OX) * S, (y * PKo - OY) * S) < -10;
+  const mppF = PKo * S, MINL = 2.2 / mppF, FAR = 6 / mppF;
+  const rectify = Q => { const n = Q.length - 1; let L = []; /* 12-06 사용자(길은 반듯반듯 직사각형): 단지 안쪽 변은 모두 가까운 동 방향(U) 또는 직각(V)으로 — 같은 방향으로 이어지는 변들은 한 줄(길이 가중 평균 자리)로 합치고, 2.2m 안 되는 짧은 꺾임은 양옆 줄을 합쳐 없앰 → 계단·쐐기 없는 직사각형 변. 둘레 10m 안 비스듬한 둘레 길은 그대로(15° 안쪽만 맞춤) */
+    for (let i = 0; i < n; i++) { const a = Q[i], b = Q[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1e-6, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, A0 = axL(mx, my), an = Math.atan2(dy, dx), rel = ((an - A0) % (Math.PI / 2) + Math.PI / 2) % (Math.PI / 2), dl = rel > Math.PI / 4 ? rel - Math.PI / 2 : rel;
+      const snap = (inner(a[0], a[1]) && inner(b[0], b[1])) || Math.abs(dl) < SN, a2 = snap ? an - dl : an, d = [Math.cos(a2), Math.sin(a2)], key = snap ? A0.toFixed(2) + (Math.abs(Math.cos(a2 - A0)) > .7 ? 'u' : 'v') : null;
+      const e = { m: [mx * len, my * len], w: len, d, key, a, b }, p = L[L.length - 1]; if (key && p && p.key === key) { p.m[0] += e.m[0]; p.m[1] += e.m[1]; p.w += len; p.b = b; } else L.push(e); }
+    if (L.length > 1 && L[0].key && L[0].key === L[L.length - 1].key) { const p = L.pop(), q = L[0]; q.m[0] += p.m[0]; q.m[1] += p.m[1]; q.w += p.w; q.a = p.a; }
+    const pt = e => [e.m[0] / e.w, e.m[1] / e.w], X = (p, q) => { const pm = pt(p), qm = pt(q), cr = p.d[0] * q.d[1] - p.d[1] * q.d[0], o = [(p.b[0] + q.a[0]) / 2, (p.b[1] + q.a[1]) / 2]; if (Math.abs(cr) < .25) return o; const t = ((qm[0] - pm[0]) * q.d[1] - (qm[1] - pm[1]) * q.d[0]) / cr, v = [pm[0] + p.d[0] * t, pm[1] + p.d[1] * t]; return Math.hypot(v[0] - o[0], v[1] - o[1]) < FAR ? v : o; };
+    for (let it = 0; it < 400 && L.length > 4; it++) { const N = L.length, V = L.map((e, i) => X(L[(i - 1 + N) % N], e)); let bi = -1, bl = MINL;
+      for (let i = 0; i < N; i++) { const p = L[(i - 1 + N) % N], q = L[(i + 1) % N], e = L[i]; if (!e.key || !p.key || p.key !== q.key) continue; const v1 = V[(i + 1) % N], l = Math.hypot(v1[0] - V[i][0], v1[1] - V[i][1]); if (l < bl) { bl = l; bi = i; } }
+      if (bi < 0) break; const ip = (bi - 1 + N) % N, iq = (bi + 1) % N, p = L[ip], q = L[iq]; p.m[0] += q.m[0]; p.m[1] += q.m[1]; p.w += q.w; p.b = q.b; L = L.filter((_, i) => i !== bi && i !== iq); }
+    if (L.length < 3) return []; const N = L.length, out = L.map((e, i) => X(L[(i - 1 + N) % N], e)); out.push(out[0]); return out; };
   const E = eps * f; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none'; g.fillStyle = '#000'; g.fillRect(0, 0, W0, H0); g.beginPath();
   for (const P of loops) { let far = 0, fd = -1; for (let i = 1; i < P.length; i++) { const dd = (P[i][0] - P[0][0]) ** 2 + (P[i][1] - P[0][1]) ** 2; if (dd > fd) { fd = dd; far = i; } }
-    const A = dp(P.slice(0, far + 1), E), Bq = dp(P.slice(far), E), Q0 = A.concat(Bq.slice(1)); if (Q0.length < 4) continue; const Q = squareUp(Q0); if (Q.length < 3) continue; g.moveTo(Q[0][0], Q[0][1]); for (let i = 1; i < Q.length; i++) g.lineTo(Q[i][0], Q[i][1]); g.closePath(); }
+    const A = dp(P.slice(0, far + 1), E), Bq = dp(P.slice(far), E), Q0 = A.concat(Bq.slice(1)); if (Q0.length < 4) continue; const Q = rectify(Q0); if (Q.length < 3) continue; g.moveTo(Q[0][0], Q[0][1]); for (let i = 1; i < Q.length; i++) g.lineTo(Q[i][0], Q[i][1]); g.closePath(); }
   g.fillStyle = '#fff'; g.fill('evenodd'); g.restore(); }
 function detailDeck(mat, maskTex) {
   const mk = (draw, hi) => { const S = hi && !LOW ? 4 : 1, c = cnv(256 * S, 256 * S), g = c.getContext('2d'); g.scale(S, S); draw(g); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; return t; }; /* 11-29 루프 퀄리티업(데스크톱): 데크 보도블록·풀 결 그림 256 → 같은 그림 명령을 4배(1024) 캔버스에(난수 순서 그대로) */
