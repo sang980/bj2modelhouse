@@ -2758,7 +2758,12 @@ await yieldIf(); decorStart('TV·TV장', true, [], true); { const g = fixed, x =
     mesh(new THREE.TorusGeometry(.0645, .0011, 4, 48), std(0x6d6458, .8), jx, top + .1075, jz, g, { cast: false }).rotation.x = Math.PI / 2;
     mesh(L([[0, .108], [.066, .108], [.07, .111], [.065, .121], [.048, .134], [.026, .1405], [0, .142]]), spk, jx, top, jz, g);
     mesh(L([[0, 0], [.009, 0], [.0125, .006], [.0115, .012], [.006, .0155], [0, .016]]), spk, jx, top + .1405, jz, g, { cast: false }); }
-  } tissueBox(5.385, .452, 8.62, Math.PI / 2 + .1); decorEnd();
+  } tissueBox(5.385, .452, 8.62, Math.PI / 2 + .1);
+  { const bk = new THREE.Group(); bk.position.set(WX(5.42), .452, WZ(8.98)); bk.rotation.y = -Math.PI / 2 - .12; fixed.add(bk); /* 12-07 루프 소품 퀄리티업(55B 거실 TV장): 각티슈 하나뿐이던 TV장 왼쪽 끝 — 큰 사진집 두 권 엇갈려 눕히고 위에 흰 무광 도자기 조약돌 오브제 + 작은 황동 구(티슈와 한 무리, TV 화면 밑은 비움) */
+    mesh(BOOK.geo(.3, .026, .23, 'lie'), BOOK.mats[1], 0, .013, 0, bk); const b2 = mesh(BOOK.geo(.26, .022, .2, 'lie'), BOOK.mats[4], .01, .037, -.006, bk); b2.rotation.y = .07;
+    const pb = mesh(new THREE.SphereGeometry(.05, LOWMEM ? 20 : 40, LOWMEM ? 12 : 24), std(0xeeebe4, .85), -.05, .066, .02, bk); pb.scale.set(1.15, .42, .9);
+    mesh(new THREE.SphereGeometry(.018, LOWMEM ? 14 : 28, LOWMEM ? 10 : 18), std(0xc9a25a, .28, .9), .055, .066, -.035, bk); }
+  decorEnd();
 await yieldUI();
 function towelHolder(x, z, ry, base, rod) { /* 11-23 루프 주방 소품 퀄리티업: 키친타월 거치대 — 둥근 받침 + 가운데 봉·구슬 꼭지 + 엠보싱(마름모) 무늬 두루마리(속 갈색 종이심) + 방 쪽으로 한 장 풀려 나온 끝장 (ry: 끝장이 나오는 쪽, 0이면 +z) */
   const g = new THREE.Group(); g.position.set(WX(x), .9, WZ(z)); g.rotation.y = ry; fixed.add(g); const L = (pts, n) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), n);
