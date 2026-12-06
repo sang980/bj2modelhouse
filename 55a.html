@@ -1795,16 +1795,16 @@ ceilingPanel(2.4, 2.9, 2.7, 3.2, .9, 2.6);
 await phase('침실을 꾸미는 중', 61);
 // ── 침실1: 루버 헤드보드 + LED, 침대 옆 블랙 펜던트, 평판등, 커튼 ──
 // 평면도 방향: 헤드보드는 서쪽 벽(x=8.88), 침실 문(북서쪽) 바로 남쪽부터
-decorStart('헤드보드 벽판'); /* 11-21 사용자: 안방 벽 장식도 지울 수 있게 */ pbox(8.88, 8.915, 0, 1.15, 5.32, 7.7, std(0xe2dfd8, .85), fixed); { /* 11-28 루프 마감 퀄리티업: 그림(텍스처)으로만 그린 세로 홈 → 실제 반원 세로 루버 80줄(폭 3cm, 16각 반원통) — 사이 골은 바탕판 그늘 */
+await yieldIf(); decorStart('헤드보드 벽판'); /* 11-21 사용자: 안방 벽 장식도 지울 수 있게 */ pbox(8.88, 8.915, 0, 1.15, 5.32, 7.7, std(0xe2dfd8, .85), fixed); { /* 11-28 루프 마감 퀄리티업: 그림(텍스처)으로만 그린 세로 홈 → 실제 반원 세로 루버 80줄(폭 3cm, 16각 반원통) — 사이 골은 바탕판 그늘 */
   const N = 80, w = (7.7 - 5.32) / N, r = w / 2 * .97, parts = []; for (let i = 0; i < N; i++) parts.push(new THREE.CylinderGeometry(r, r, 1.15, 8, 1, true, 0, Math.PI).translate(WX(8.915), .575, WZ(5.32 + w * (i + .5))));
   const fg = mergeGeometries(parts, false); mesh(fg, std(0xf3f1ec, .72), 0, 0, 0, fixed); } /* 문 옆 스위치·온도조절기(z ~5.18)가 벽판에 묻히지 않게 5.32부터 */
 M.fluted.bumpMap.repeat.set(3, 1); M.fluted.map.repeat.set(3, 1);
-pbox(8.88, 8.94, 1.15, 1.19, 5.32, 7.7, M.black, fixed);
-pbox(8.94, 8.95, 1.12, 1.15, 5.37, 7.65, M.ledStrip, fixed, { cast: false });
-{ /* 11-28 루프 마감 퀄리티업: 헤드보드 위 벽판 — 그림으로 그린 줄눈 2줄 → 실제 판 3장(둥근 모서리 4mm, 판 사이 6mm 틈) + 틈 뒤 어두운 바탕 */
+await yieldIf(); pbox(8.88, 8.94, 1.15, 1.19, 5.32, 7.7, M.black, fixed);
+await yieldIf(); pbox(8.94, 8.95, 1.12, 1.15, 5.37, 7.65, M.ledStrip, fixed, { cast: false });
+await yieldIf(); { /* 11-28 루프 마감 퀄리티업: 헤드보드 위 벽판 — 그림으로 그린 줄눈 2줄 → 실제 판 3장(둥근 모서리 4mm, 판 사이 6mm 틈) + 틈 뒤 어두운 바탕 */
   pbox(8.88, 8.887, 1.19, H, 5.32, 7.7, std(0x8f8b84, .9), fixed, { cast: false }); const pw = (7.7 - 5.32) / 3, pm = std(0xe9e6e0, .8);
   for (let i = 0; i < 3; i++) mesh(RB(.014, H - 1.19 - .004, pw - .006, .004, 3), pm, WX(8.893), (1.19 + H) / 2, WZ(5.32 + pw * (i + .5)), fixed); }
-ledRectWall(8.97, 1.6, 6.45, 2.5, .8, 1, 0, 0xffdcb0, .5, 1.6); decorEnd();
+await yieldIf(); ledRectWall(8.97, 1.6, 6.45, 2.5, .8, 1, 0, 0xffdcb0, .5, 1.6); decorEnd();
 let _pendBlk = null, _pendBrass = null;
 for (const z of [5.3, 7.6]) { const x = 9.17, y = 1.15; decorStart('침대 옆 펜던트');
   /* 11-21 소품 퀄리티업: 무광 검정 금속 원통 갓(둥근 어깨) + 천장 받침·코드 고정구 + 안쪽 놋쇠 반사면 + 살짝 들어간 발광면 + 아래 테 */
@@ -1817,11 +1817,11 @@ for (const z of [5.3, 7.6]) { const x = 9.17, y = 1.15; decorStart('침대 옆 �
   { const rim = mesh(new THREE.TorusGeometry(.0338, .0014, 6, 36), PB, WX(x), y, WZ(z), fixed, { cast: false }); rim.rotation.x = Math.PI / 2; }
   mesh(CY(.0322, .0322, .003, 28), M.ledWarm, WX(x), y + .028, WZ(z), fixed, { cast: false });
   ledRect(x - .05, x + .05, z - .05, z + .05, y - .01, -1, 0xffd9a8, .6, 1.4); decorEnd(); }
-ceilingPanel(10.25, 10.85, 6.15, 6.75, 1.0, 2.8);
-curtainSet(9.3, 12.0, 9.55, 11.37);
+await yieldIf(); ceilingPanel(10.25, 10.85, 6.15, 6.75, 1.0, 2.8);
+await yieldIf(); curtainSet(9.3, 12.0, 9.55, 11.37);
 
 // ── 알파룸: 하늘색 백라이트 책장, 원형 테이블, 노란 알파벳 러그, 블라인드 ──
-decorStart('백라이트 책장', true); { const g = new THREE.Group(); g.userData = { name: '백라이트 책장', solid: true }; fixed.add(g);
+await yieldIf(); decorStart('백라이트 책장', true); { const g = new THREE.Group(); g.userData = { name: '백라이트 책장', solid: true }; fixed.add(g);
   const x0 = 4.72, x1 = 5.06, z0 = 5.95, z1 = 7.75;
   pbox(x1 - .02, x1, .1, 2.1, z0, z1, M.blueShelf, g);
   /* 11-28 루프 가구 퀄리티업: 선반·칸막이 날카로운 판 → 모서리 둥근 판(4mm, 앞 모서리에 빛이 걸림) */ for (const y of [.1, .52, .94, 1.36, 1.78, 2.1]) mesh(RB(x1 - x0 - .004, .025, z1 - z0, .004, 3), M.blueShelf, WX((x0 + x1) / 2 - .002), y + .0125, WZ((z0 + z1) / 2), g);
@@ -1874,7 +1874,7 @@ decorStart('백라이트 책장', true); { const g = new THREE.Group(); g.userDa
         if (LOWMEM) mesh(new THREE.SphereGeometry(.0075, 8, 6), bud, 0, ln + .004, 0, br, { cast: false }); else dryPod1130(br, ln, 1.25, bud, tw); } } }
   ledRectWall(4.7, 1.1, 6.85, 1.7, 1.9, -1, 0, 0xeaf3ff, .5, 1.3); } decorEnd();
 const alphaTable = piece('원형 테이블', 3.75, 7.15, 0);
-{ const t = alphaTable;
+await yieldIf(); { const t = alphaTable;
   /* 11-28 루프 가구 퀄리티업: 납작한 원판 + 상자 다리 → 둥근 테 상판(돌림판, 가장자리 반원 테·아래 살짝 들어간 면) + 위·아래 고정 칼라 있는 크롬 기둥 + 끝으로 가늘어지는 둥근 십자 다리(위로 살짝 굽음) + 다리 끝 고무 받침 */
   mesh(new THREE.LatheGeometry([[0, .7075], [.355, .7075], [.366, .709], [.375, .714], [.38, .72], [.379, .727], [.374, .731], [.366, .7325], [0, .7325]].map(([a, b]) => new THREE.Vector2(a, b)), 64), M.white, 0, 0, 0, t);
   mesh(CY(.028, .03, .66, 24), M.chrome, 0, .37, 0, t); mesh(CY(.06, .045, .02, 28), M.chrome, 0, .697, 0, t); mesh(CY(.05, .062, .03, 28), M.chrome, 0, .045, 0, t);
@@ -1918,9 +1918,9 @@ function laptopHQ(parent, { x = 0, y = 0, z = 0, ry = 0, body = 0xc9ccd0, metal 
   return lp;
 }
 // 사진(알파룸): 원형 테이블 위 펼친 노트북 — 은색 몸체·검은 자판·화면이 스툴 쪽을 향함(테이블과 함께 움직임)
-{ const lp = new THREE.Group(); lp.position.set(.05, .739, -.04); lp.rotation.y = Math.atan2(-.48, .25); alphaTable.add(lp); mesh(RB(.5, .004, .34, .002, 1), LOWMEM ? std(0x18191b, .7) : (() => { /* 11-30 루프 소품 퀄리티업: 원탁 위 검정 데스크 매트 — 민 검은 판 → PU 가죽 매트(1024×696 = 50×34cm): 잔 알갱이 결 2만6천, 둘레 9mm 안쪽 박음질(밝은 회색 실 땀 + 실 옆 눌린 홈), 가장자리 2mm 짙은 마감 테, 옅은 광택 얼룩 6 + 같은 결 요철 — 결정적 값 */ const fq = (a, b2) => { const v = Math.sin(a * 127.1 + b2 * 311.7) * 43758.5453; return v - Math.floor(v); }, W = 1024, Hh = 696, c = mkCanvas(W, Hh), x = c.getContext('2d'), b = mkCanvas(W, Hh), y = b.getContext('2d'); x.fillStyle = '#1b1c1f'; x.fillRect(0, 0, W, Hh); y.fillStyle = '#606060'; y.fillRect(0, 0, W, Hh); for (let i = 0; i < 26000; i++) { const px = fq(i, 1) * W, py = fq(i, 2) * Hh, r = .8 + fq(i, 3) * 1.6, v = fq(i, 4); x.fillStyle = v < .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(px, py, r, r * (.7 + fq(i, 5) * .5), fq(i, 6) * 3, 0, 7); x.fill(); y.fillStyle = v < .5 ? '#7c7c7c' : '#484848'; y.beginPath(); y.ellipse(px, py, r, r * .8, 0, 0, 7); y.fill(); } for (let k = 0; k < 6; k++) { const cx = fq(k, 11) * W, cy = fq(k, 12) * Hh, rr = 80 + fq(k, 13) * 160, gr = x.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, 'rgba(255,255,255,.035)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); } x.lineWidth = 4; x.strokeStyle = 'rgba(0,0,0,.5)'; x.strokeRect(2, 2, W - 4, Hh - 4); y.lineWidth = 4; y.strokeStyle = '#3a3a3a'; y.strokeRect(2, 2, W - 4, Hh - 4); x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.45)'; x.strokeRect(18, 18, W - 36, Hh - 36); y.lineWidth = 6; y.strokeStyle = '#363636'; y.strokeRect(18, 18, W - 36, Hh - 36); x.setLineDash([12, 7]); y.setLineDash([12, 7]); x.lineWidth = 2.6; x.strokeStyle = 'rgba(176,178,184,.7)'; x.strokeRect(18, 18, W - 36, Hh - 36); y.lineWidth = 3; y.strokeStyle = '#bdbdbd'; y.strokeRect(18, 18, W - 36, Hh - 36); return std(0xffffff, .62, 0, { map: toTex(c), bumpMap: toTex(b, { srgb: false }), bumpScale: .6 }); })(), 0, -.002, 0, lp, { cast: false }); /* VR: 검정 데스크 매트 */
+await yieldIf(); { const lp = new THREE.Group(); lp.position.set(.05, .739, -.04); lp.rotation.y = Math.atan2(-.48, .25); alphaTable.add(lp); mesh(RB(.5, .004, .34, .002, 1), LOWMEM ? std(0x18191b, .7) : (() => { /* 11-30 루프 소품 퀄리티업: 원탁 위 검정 데스크 매트 — 민 검은 판 → PU 가죽 매트(1024×696 = 50×34cm): 잔 알갱이 결 2만6천, 둘레 9mm 안쪽 박음질(밝은 회색 실 땀 + 실 옆 눌린 홈), 가장자리 2mm 짙은 마감 테, 옅은 광택 얼룩 6 + 같은 결 요철 — 결정적 값 */ const fq = (a, b2) => { const v = Math.sin(a * 127.1 + b2 * 311.7) * 43758.5453; return v - Math.floor(v); }, W = 1024, Hh = 696, c = mkCanvas(W, Hh), x = c.getContext('2d'), b = mkCanvas(W, Hh), y = b.getContext('2d'); x.fillStyle = '#1b1c1f'; x.fillRect(0, 0, W, Hh); y.fillStyle = '#606060'; y.fillRect(0, 0, W, Hh); for (let i = 0; i < 26000; i++) { const px = fq(i, 1) * W, py = fq(i, 2) * Hh, r = .8 + fq(i, 3) * 1.6, v = fq(i, 4); x.fillStyle = v < .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(px, py, r, r * (.7 + fq(i, 5) * .5), fq(i, 6) * 3, 0, 7); x.fill(); y.fillStyle = v < .5 ? '#7c7c7c' : '#484848'; y.beginPath(); y.ellipse(px, py, r, r * .8, 0, 0, 7); y.fill(); } for (let k = 0; k < 6; k++) { const cx = fq(k, 11) * W, cy = fq(k, 12) * Hh, rr = 80 + fq(k, 13) * 160, gr = x.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, 'rgba(255,255,255,.035)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); } x.lineWidth = 4; x.strokeStyle = 'rgba(0,0,0,.5)'; x.strokeRect(2, 2, W - 4, Hh - 4); y.lineWidth = 4; y.strokeStyle = '#3a3a3a'; y.strokeRect(2, 2, W - 4, Hh - 4); x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.45)'; x.strokeRect(18, 18, W - 36, Hh - 36); y.lineWidth = 6; y.strokeStyle = '#363636'; y.strokeRect(18, 18, W - 36, Hh - 36); x.setLineDash([12, 7]); y.setLineDash([12, 7]); x.lineWidth = 2.6; x.strokeStyle = 'rgba(176,178,184,.7)'; x.strokeRect(18, 18, W - 36, Hh - 36); y.lineWidth = 3; y.strokeStyle = '#bdbdbd'; y.strokeRect(18, 18, W - 36, Hh - 36); return std(0xffffff, .62, 0, { map: toTex(c), bumpMap: toTex(b, { srgb: false }), bumpScale: .6 }); })(), 0, -.002, 0, lp, { cast: false }); /* VR: 검정 데스크 매트 */
   laptopHQ(lp, { body: 0x1e1f22, metal: .3, rough: .35, keyCol: 0x0e0f11, pad: 0x26282c, wall: 1 }); } /* VR: 검정 노트북 — 공용 고품질 노트북 */
-{ /* 11-29 루프 소품 퀄리티업: 원탁 위 책 2권 — 통짜 표지 상자 안에 종이 묶음이 묻혀 단면이 표지 면과 겹쳐 깜빡이던 것 → 얇은 앞·뒤 표지 판(3mm, 종이보다 3mm씩 내밈) + 둥근 책등 + 표지 사이로 보이는 종이 묶음(낱장 줄무늬 결) + 책등 띠 + 앞표지 제목(흰 책: 짙은 글줄, 검은 책: 금박 글줄) */
+await yieldIf(); { /* 11-29 루프 소품 퀄리티업: 원탁 위 책 2권 — 통짜 표지 상자 안에 종이 묶음이 묻혀 단면이 표지 면과 겹쳐 깜빡이던 것 → 얇은 앞·뒤 표지 판(3mm, 종이보다 3mm씩 내밈) + 둥근 책등 + 표지 사이로 보이는 종이 묶음(낱장 줄무늬 결) + 책등 띠 + 앞표지 제목(흰 책: 짙은 글줄, 검은 책: 금박 글줄) */
   const pg = (() => { const PGS = LOWMEM ? 2 : 4, c = mkCanvas(64 * PGS, 64 * PGS), x = c.getContext('2d'); x.scale(PGS, PGS); x.fillStyle = '#f3efe4'; x.fillRect(0, 0, 64, 64); for (let y = 0; y < 64; y += 2) { x.fillStyle = `rgba(150,138,115,${.12 + (y * 7 % 5) * .03})`; x.fillRect(0, y, 64, 1); } /* 11-29 루프 소품 퀄리티업: 종이 단면 64 → 256(폰 128) — 굵은 줄 사이 가는 낱장 줄 2배, 낱장마다 밝기 차이, 위아래 가장자리 살짝 누런 때(결정적 값) */ for (let y = .5; y < 64; y += .5) { const v = Math.sin(y * 91.7) * 43758.5453 % 1; x.fillStyle = v > 0 ? `rgba(255,255,250,${(v * .25).toFixed(3)})` : `rgba(120,108,88,${(-v * .12).toFixed(3)})`; x.fillRect(0, y, 64, .22); } { const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(170,150,110,.14)'); g.addColorStop(.15, 'rgba(170,150,110,0)'); g.addColorStop(.85, 'rgba(170,150,110,0)'); g.addColorStop(1, 'rgba(170,150,110,.14)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); } return std(0xffffff, .9, 0, { map: toTex(c) }); })();
   const ttl = gold => { const TTS = LOWMEM ? 2 : 4, c = mkCanvas(128 * TTS, 128 * TTS), x = c.getContext('2d'); x.scale(TTS, TTS); x.clearRect(0, 0, 128, 128); x.fillStyle = gold ? '#c9a64a' : '#2b2d31'; x.textAlign = 'center'; x.textBaseline = 'middle'; /* 11-29 루프 소품 퀄리티업: 원탁 위 책 앞표지 제목 — 막대 세 줄 → 실제 글씨(지어낸 제목): 흰 책 '공간의 온도'·부제·지은이·작은 집 그림, 검은 책 금박 'MODERN / INTERIORS'·가는 테·권수, 128 → 512(폰 256) */ if (gold) { x.strokeStyle = '#c9a64a'; x.lineWidth = .8; x.strokeRect(10, 10, 108, 108); x.font = '700 15px serif'; x.fillText('MODERN', 64, 40); x.fillText('INTERIORS', 64, 58); x.fillRect(44, 70, 40, .8); x.font = '7px serif'; x.fillText('VOLUME  II', 64, 80); x.font = '6px sans-serif'; x.fillText('STUDIO  EDITION', 64, 108); } else { x.font = '700 16px serif'; x.fillText('공간의 온도', 64, 36); x.font = '7px sans-serif'; x.fillStyle = 'rgba(43,45,49,.75)'; x.fillText('머무는 집에 대하여', 64, 52); x.lineWidth = .9; x.strokeStyle = '#2b2d31'; x.beginPath(); x.moveTo(50, 84); x.lineTo(64, 72); x.lineTo(78, 84); x.lineTo(78, 96); x.lineTo(50, 96); x.closePath(); x.stroke(); x.fillStyle = '#2b2d31'; x.fillRect(61, 88, 6, 8); x.font = '6px sans-serif'; x.fillText('윤 하 진  지음', 64, 110); } return new THREE.MeshStandardMaterial({ map: toTex(c), transparent: true, roughness: gold ? .3 : .7, metalness: gold ? .8 : 0, polygonOffset: true, polygonOffsetFactor: -2 }); };
   for (let i = 0; i < 2; i++) { const w = .2 - i * .02, d2 = .26 - i * .02, bk = new THREE.Group(); bk.position.set(-.2, .747 + i * .03, .16); bk.rotation.y = .4 - i * .2; alphaTable.add(bk); const cv = [std(0xf2efe8, .7), std(0x26282c, .5)][i];
@@ -1928,15 +1928,15 @@ function laptopHQ(parent, { x = 0, y = 0, z = 0, ry = 0, body = 0xc9ccd0, metal 
     mesh(BX(w - .01, .024, d2 - .006), pg, .002, 0, 0, bk, { cast: false }); mesh(BX(.0035, .027, d2 + .001), [std(0xc9a64a, .4, .6), std(0xb8433a, .6)][i], -w / 2 + .0005, 0, 0, bk, { cast: false });
     { const t = mesh(new THREE.PlaneGeometry(w * .8, d2 * .8).rotateX(-Math.PI / 2), ttl(i === 1), .005, .0165, 0, bk, { cast: false }); t.renderOrder = 2; } } } /* 책 2권(11-21: 하드커버·종이 단면·책등 띠) */
 const alphaRug = piece('알파벳 러그', 3.8, 7.2, 0, { solid: false });
-{ const r = alphaRug, rm = std(0xffffff, 1, 0, { map: toTex(rugAlphabet()), bumpMap: toTex(rugAlphabet(true), { srgb: false }), bumpScale: 2.2 }); mesh(new THREE.CircleGeometry(.84, 96).rotateX(-Math.PI / 2), rm, 0, .0125, 0, r, { cast: false });
+await yieldIf(); { const r = alphaRug, rm = std(0xffffff, 1, 0, { map: toTex(rugAlphabet()), bumpMap: toTex(rugAlphabet(true), { srgb: false }), bumpScale: 2.2 }); mesh(new THREE.CircleGeometry(.84, 96).rotateX(-Math.PI / 2), rm, 0, .0125, 0, r, { cast: false });
   mesh(new THREE.LatheGeometry([[.84, 0], [.849, .0008], [.853, .004], [.852, .0085], [.846, .0118], [.835, .0125]].map(([a, b]) => new THREE.Vector2(a, b)), 96), std(0xd9a914, 1), 0, 0, 0, r, { cast: false }); } /* 털 두께 1.25cm + 둥근 가장자리 */
-decorStart('블라인드'); { const g = fixed; const bz = 8.08; // 롤/우드 블라인드 (창 윗부분)
+await yieldIf(); decorStart('블라인드'); { const g = fixed; const bz = 8.08; // 롤/우드 블라인드 (창 윗부분)
   slatBlind(3.3, 4.51, 2.25, 7, .045, bz, false, -1, 0xf2efe8); /* 새 창(1.23–2.25) 윗부분 — 기운 날개·사다리 끈 */ } decorEnd();
-decorStart('커튼'); curtain(2.94, 3.32, 7.95, 2.27, fixed, M.curtainGrey, 7, .04); curtain(4.49, 4.92, 7.95, 2.27, fixed, M.curtainGrey, 7, .04); decorEnd();
-pbox(2.85, 5.06, 2.3, H, 7.88, 8.11, M.ceil, fixed, { cast: false });
-ceilingPanel(3.65, 4.25, 6.3, 6.9, 1.0, 2.8);
+await yieldIf(); decorStart('커튼'); curtain(2.94, 3.32, 7.95, 2.27, fixed, M.curtainGrey, 7, .04); curtain(4.49, 4.92, 7.95, 2.27, fixed, M.curtainGrey, 7, .04); decorEnd();
+await yieldIf(); pbox(2.85, 5.06, 2.3, H, 7.88, 8.11, M.ceil, fixed, { cast: false });
+await yieldIf(); ceilingPanel(3.65, 4.25, 6.3, 6.9, 1.0, 2.8);
 // 침실2 창(VR): 커튼 대신 회색 주름(허니콤) 블라인드 — 창 위쪽
-decorStart('블라인드'); { const pl = toTex((() => { const c = mkCanvas(16, 32), x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, '#6f7377'); gr.addColorStop(.3, '#a3a7ab'); gr.addColorStop(.75, '#93979b'); gr.addColorStop(1, '#666a6e'); x.fillStyle = gr; x.fillRect(0, 0, 16, 32); return c; })(), { rep: [1, 26] });
+await yieldIf(); decorStart('블라인드'); { const pl = toTex((() => { const c = mkCanvas(16, 32), x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, '#6f7377'); gr.addColorStop(.3, '#a3a7ab'); gr.addColorStop(.75, '#93979b'); gr.addColorStop(1, '#666a6e'); x.fillStyle = gr; x.fillRect(0, 0, 16, 32); return c; })(), { rep: [1, 26] });
   cellShade(.15, 2.66, 1.74, 2.3, 8.105, false, -1, 0x8e9296, 0xb9bcbf); } decorEnd(); /* 11-22: 그림 판 → 실제 아코디언 주름 */
 
 // 현관(평면도): 서쪽 욕실1 벽을 따라 기본 신발장(앞벽 ~ 중문 앞, 욕실1 문 전까지) + 동쪽은 현관창고(기본) 또는 현관장+복도팬트리(물품옵션 1)
@@ -2224,9 +2224,9 @@ function vanity(x, z, rot, w = .8) {
   return g;
 }
 const tub = piece('욕조', .49, 3.41, 0, { movable: false });
-hollowTub(tub, .76, .55, 1.6, .08, .4, 0, 0, 0, M.white, 0, null, 4.5, -1, .015, 4, .5); /* 욕조: 둥근 모서리 + 바닥에서 벽으로 완만하게 휘는 유선형 */ // 테두리 8cm + 안쪽 깊이 40cm(위가 막히지 않게)
+await yieldIf(); hollowTub(tub, .76, .55, 1.6, .08, .4, 0, 0, 0, M.white, 0, null, 4.5, -1, .015, 4, .5); /* 욕조: 둥근 모서리 + 바닥에서 벽으로 완만하게 휘는 유선형 */ // 테두리 8cm + 안쪽 깊이 40cm(위가 막히지 않게)
 mesh(CY(.012, .012, .5), M.chrome, -.28, 1.3, -.6, tub);
-{ /* 11-22 욕실 설비 퀄리티업: 벽에서 떠 있던 슬라이드 바만 있던 욕조 → 바 위·아래 벽 받침(둥근 벽판 + 팔) + 바에 끼운 홀더와 핸드샤워(둥근 헤드·노즐 점판·손잡이) + 벽 수전(가로 바·양끝 손잡이·욕조 쪽 토수구) + 수전에서 핸드샤워까지 늘어진 은색 호스 */
+await yieldIf(); { /* 11-22 욕실 설비 퀄리티업: 벽에서 떠 있던 슬라이드 바만 있던 욕조 → 바 위·아래 벽 받침(둥근 벽판 + 팔) + 바에 끼운 홀더와 핸드샤워(둥근 헤드·노즐 점판·손잡이) + 벽 수전(가로 바·양끝 손잡이·욕조 쪽 토수구) + 수전에서 핸드샤워까지 늘어진 은색 호스 */
   const V3 = THREE.Vector3, ch = M.chrome, wx = -.38, bx = -.28, bz = -.6;
   for (const y of [1.06, 1.54]) { const pl = mesh(CY(.024, .024, .008, 20), ch, wx + .004, y, bz, tub, { cast: false }); pl.rotation.z = Math.PI / 2; const a = mesh(CY(.009, .009, bx - wx, 12), ch, (wx + bx) / 2, y, bz, tub, { cast: false }); a.rotation.z = Math.PI / 2; }
   mesh(RB(.034, .03, .036, .01, 2), ch, bx, 1.36, bz, tub, { cast: false });
@@ -2239,7 +2239,7 @@ function jarCandle(par, x, y, z, glass, op, label, ry = 0) { const L = (pts, n) 
   mesh(L([[0, 0], [.031, 0], [.0325, .003], [.0325, .082], [.031, .084], [.0295, .082], [.0295, .009], [0, .009]], 32), std(glass, .12, 0, { transparent: true, opacity: op }), x, y, z, par, { cast: false });
   mesh(L([[0, 0], [.029, 0], [.029, .05], [.0265, .0515], [.013, .0488], [0, .0478]], 28), std(0xf3ecdf, .65), x, y + .009, z, par, { cast: false }); mesh(CY(.0011, .0011, .012, 6), std(0x1a1715, .8), x, y + .063, z, par, { cast: false }).rotation.z = .2;
   const lb = mesh(new THREE.CylinderGeometry(.0333, .0333, .026, 28, 1, true, -.8, 1.6), std(label, .85), x, y + .036, z, par, { cast: false }); lb.rotation.y = ry; const ln = mesh(new THREE.CylinderGeometry(.0335, .0335, .0018, 28, 1, true, -.7, 1.4), std(0x3a332c, .7), x, y + .044, z, par, { cast: false }); ln.rotation.y = ry; }
-{ /* VR(55A 욕실1): 욕조를 가로지르는 흰 욕조 트레이 + 골진 유리 화병(흰·노랑·파랑 작은 꽃) — 욕조와 함께 움직임 */
+await yieldIf(); { /* VR(55A 욕실1): 욕조를 가로지르는 흰 욕조 트레이 + 골진 유리 화병(흰·노랑·파랑 작은 꽃) — 욕조와 함께 움직임 */
   mesh(RB(.84, .022, .26, .008, 2), std(0xf6f5f2, .35), 0, .561, .25, tub);
   jarCandle(tub, .2, .572, .25, 0xf2f0ea, .82, 0xc9a77c, Math.PI / 2); /* 11-23 루프: 화병 반대쪽 트레이 위 젖빛 유리 캔들(크라프트 띠, 문 쪽을 봄) */
   const vg = new THREE.CylinderGeometry(.05, .042, .2, 36, 8, false), pv = vg.attributes.position; for (let i = 0; i < pv.count; i++) { const x = pv.getX(i), z = pv.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z), y = pv.getY(i), k = 1 + .06 * Math.sin(a * 14) * (r > .01 ? 1 : 0) + .1 * Math.sin((y + .1) * 12); pv.setXYZ(i, x * k, y, z * k); } vg.computeVertexNormals();
@@ -2254,26 +2254,26 @@ function jarCandle(par, x, y, z, glass, op, label, ry = 0) { const L = (pts, n) 
 function petal1130() { if (petal1130.g) return petal1130.g; const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(.45, .3, .36, .75); sh.quadraticCurveTo(.2, 1.02, 0, 1); sh.quadraticCurveTo(-.2, 1.02, -.36, .75); sh.quadraticCurveTo(-.45, .3, 0, 0); const g = new THREE.ShapeGeometry(sh, 8); g.rotateX(Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, .22 * z * z + .5 * x * x); } g.computeVertexNormals(); return (petal1130.g = g); }
 function tubLeaf1130() { if (!tubLeaf1130.g) { const sh = new THREE.Shape(); sh.moveTo(0, -.016); sh.quadraticCurveTo(.0105, -.004, 0, .016); sh.quadraticCurveTo(-.0105, -.004, 0, -.016); const g = new THREE.ShapeGeometry(sh, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(p.getX(i)) * .35); g.computeVertexNormals(); tubLeaf1130.g = g; const m = M.plant.clone(); m.side = THREE.DoubleSide; tubLeaf1130.m = m; } return tubLeaf1130.g; }
 wallBoxes.push({ minX: WX(.11), maxX: WX(.87), minZ: WZ(2.6), maxZ: WZ(4.21) });
-toilet(.36, 4.55, Math.PI / 2, towelMat(0x2f5fa8)); /* VR: 파란 수건 */
+await yieldIf(); toilet(.36, 4.55, Math.PI / 2, towelMat(0x2f5fa8)); /* VR: 파란 수건 */
 /* VR 욕실1: 둥근 반다리 세면기 + 위 긴 돌 선반 + 긴 거울장(변기 쪽까지) */
-{ const g = piece('세면기', 1.32, 4.75, Math.PI, { movable: false });
+await yieldIf(); { const g = piece('세면기', 1.32, 4.75, Math.PI, { movable: false });
   const bowl = mesh(bowlLathe(.25, .085), basinMat(), 0, .86, .03, g); bowl.scale.set(1, 1, .84); bowl.receiveShadow = false; bowl.userData.noAO = true; { const l = mesh(new THREE.CircleGeometry(.25, 40).rotateX(-Math.PI / 2), basinMat(), 0, .872, .03, g); l.scale.set(1, 1, .84); l.visible = false; l.userData.aoOnly = true; }
   mesh(RB(.3, .03, .1, .012), M.whiteGloss, 0, .8595, -.19, g); mesh(CY(.02, .02, .003, 20), M.chrome, 0, .777, .03, g, { cast: false });
   mesh(RB(.24, .34, .16, .06), M.whiteGloss, 0, .58, -.1, g);
   { const zc = -.15, ze = -.04, V3 = THREE.Vector3; /* 11-22 욕실 수전 퀄리티업: 기둥 + 가로 막대 꼭지 → 원홀 수전(둥근 받침 + 위로 살짝 좁아지는 몸통 + 휘어 내려오는 꼭지 끝 거품기 + 위 조이스틱 레버) */ mesh(CY(.024, .026, .008, 24), M.chrome, 0, .879, zc, g, { cast: false }); mesh(new THREE.LatheGeometry([[0, 0], [.018, 0], [.018, .005], [.0158, .014], [.0152, .15], [.0162, .17], [0, .17]].map(([a, b]) => new THREE.Vector2(a, b)), 24), M.chrome, 0, .875, zc, g); mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(0, 1.022, zc + .01), new V3(0, 1.036, (zc + ze) / 2 + .012), new V3(0, 1.012, ze)), 14, .0105, 12, false), M.chrome, 0, 0, 0, g); mesh(CY(.0118, .0118, .012, 16), M.chrome, 0, 1.005, ze, g); mesh(CY(.009, .009, .002, 16), std(0x3a3d40, .6), 0, .9985, ze, g, { cast: false }); mesh(CY(.012, .013, .02, 16), M.chrome, 0, 1.055, zc, g); { const lv = mesh(RB(.012, .008, .075, .003, 2), M.chrome, 0, 1.071, zc - .03, g); lv.rotation.x = .25; } mesh(new THREE.SphereGeometry(.0062, 12, 8), M.chrome, 0, 1.08, zc - .066, g, { cast: false }); } }
-meterUV(pbox(.2, 1.61, 1.22, 1.25, 4.8, 4.93, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), fixed), 1.6);
-pbox(.2, 1.61, 1.42, 2.08, 4.79, 4.93, std(0xdedcd7, .5), fixed); pbox(.21, .9, 1.43, 2.07, 4.785, 4.79, M.mirrorBath1, fixed, { cast: false }); pbox(.91, 1.6, 1.43, 2.07, 4.785, 4.79, M.mirrorBath1, fixed, { cast: false });
+await yieldIf(); meterUV(pbox(.2, 1.61, 1.22, 1.25, 4.8, 4.93, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), fixed), 1.6);
+await yieldIf(); pbox(.2, 1.61, 1.42, 2.08, 4.79, 4.93, std(0xdedcd7, .5), fixed); pbox(.21, .9, 1.43, 2.07, 4.785, 4.79, M.mirrorBath1, fixed, { cast: false }); pbox(.91, 1.6, 1.43, 2.07, 4.785, 4.79, M.mirrorBath1, fixed, { cast: false });
 await phase('욕실과 발코니를 꾸미는 중', 66);
 // ── 욕실2 (사진): 안쪽 벽에 변기 + 벽걸이 세면기, 돌 선반 니치, 슬라이딩 거울장, 오른쪽 샤워 유리 ──
 // 사진(55A 욕실2) 기준 · 평면도 방향으로 반전: 문(동쪽 벽)에서 들어가면 북쪽 벽에 세면기·변기 + 위 거울장·돌 선반,
 // 서쪽 끝은 유리 샤워부스(고정 유리 + 수건바 손잡이 여닫이 유리문), 남쪽 벽 수건걸이, 동쪽 벽 휴지걸이
 M.stoneTile = std(0xffffff, .42, 0, { map: toTex(tileCanvas(2, 4, [172, 172, 169], '#d9d9d5', { j: 5, veins: 16, gap: 3 })) });
-pbox(8.47, 8.49, 0, H, 2.88, 3.94, M.stoneTile, fixed); pbox(8.47, 9.3675, 0, H, 2.88, 2.9, M.stoneTile, fixed); pbox(9.3675, 10.69, 0, H, 2.28, 2.3, M.stoneTile, fixed); pbox(9.3675, 9.3875, 0, H, 2.3, 2.9, M.stoneTile, fixed); pbox(8.47, 10.69, 0, H, 3.92, 3.94, M.stoneTile, fixed); /* 평면도대로 꺾인 북쪽 벽 타일 */
-pbox(10.67, 10.69, 0, H, 2.3, 3.16, M.stoneTile, fixed); pbox(10.67, 10.69, 2.12, H, 3.16, 3.92, M.stoneTile, fixed); // 문 쪽 벽(문 구멍 제외)
+await yieldIf(); pbox(8.47, 8.49, 0, H, 2.88, 3.94, M.stoneTile, fixed); pbox(8.47, 9.3675, 0, H, 2.88, 2.9, M.stoneTile, fixed); pbox(9.3675, 10.69, 0, H, 2.28, 2.3, M.stoneTile, fixed); pbox(9.3675, 9.3875, 0, H, 2.3, 2.9, M.stoneTile, fixed); pbox(8.47, 10.69, 0, H, 3.92, 3.94, M.stoneTile, fixed); /* 평면도대로 꺾인 북쪽 벽 타일 */
+await yieldIf(); pbox(10.67, 10.69, 0, H, 2.3, 3.16, M.stoneTile, fixed); pbox(10.67, 10.69, 2.12, H, 3.16, 3.92, M.stoneTile, fixed); // 문 쪽 벽(문 구멍 제외)
 { const ft = toTex(tileCanvas(4, 4, [128, 129, 128], '#c9c9c5', { j: 4, gap: 3 }), { rep: [2.2 / 1.2, 1.62 / 1.2] });
   const fl = mesh(new THREE.PlaneGeometry(2.2, 1.62), std(0xffffff, .55, 0, { map: ft }), WX(9.58), .006, WZ(3.11), fixed, { cast: false }); fl.rotation.x = -Math.PI / 2; }
 // 샤워부스(서쪽 끝 x 8.58–9.48)
-{ const gx = 9.31, chrome = M.chrome; /* 평면도: 샤워 칸 동쪽 = 세로벽 선 */
+await yieldIf(); { const gx = 9.31, chrome = M.chrome; /* 평면도: 샤워 칸 동쪽 = 세로벽 선 */
   const glassP = new THREE.MeshStandardMaterial({ color: 0xdfe9e8, roughness: .05, metalness: .1, transparent: true, opacity: .22, side: THREE.DoubleSide, depthWrite: false });
   // 고정 유리(북쪽) — 충돌용 piece
   const fp = piece('샤워부스 고정유리', gx, 3.015, 0, { movable: false });
@@ -2322,24 +2322,24 @@ pbox(10.67, 10.69, 0, H, 2.3, 3.16, M.stoneTile, fixed); pbox(10.67, 10.69, 2.12
       mesh(new THREE.TubeGeometry(cv, 14, .0026, 5), sm, 0, 0, 0, fixed, { cast: false }); mesh(new THREE.SphereGeometry(.024, LOWMEM ? 18 : 36, LOWMEM ? 12 : 24), std(i % 2 ? 0xeadfbd : 0xd6aa24, .85, 0, { map: bt, bumpMap: btB, bumpScale: 1.2 }), tp.x, tp.y + .02, tp.z, fixed, { cast: false }); } }
   wallBoxes.push({ minX: WX(8.49), maxX: WX(gx), minZ: WZ(2.9), maxZ: WZ(3.07) }); }
 // 북쪽 벽: 세면기(반다리형) · 변기 · 돌 선반 · 거울장 2짝
-{ const g = piece('세면기', 9.81, 2.52, 0, { movable: false }); /* 북쪽 벽(z 2.28)을 따라 0.28 북쪽으로 */ /* 11-29 루프(관통 검사): 9.85면 오른쪽 끝(10.11)이 양변기 물탱크 뚜껑(10.08~)에 3cm 박혀 있던 것 → 4cm 서쪽 */
+await yieldIf(); { const g = piece('세면기', 9.81, 2.52, 0, { movable: false }); /* 북쪽 벽(z 2.28)을 따라 0.28 북쪽으로 */ /* 11-29 루프(관통 검사): 9.85면 오른쪽 끝(10.11)이 양변기 물탱크 뚜껑(10.08~)에 3cm 박혀 있던 것 → 4cm 서쪽 */
   hollowTub(g, .52, .15, .42, .05, .065, 0, .725, 0, M.whiteGloss, .08, null, 3, 0, 0, 1.7, 1); /* 볼 안쪽을 완만하게(수직 벽 모서리에 그림자가 고여 지저분해 보이지 않게) */ /* 움푹 파인 둥근 볼 + 배수구(함수 안) */
   mesh(RB(.3, .36, .2, .04), M.whiteGloss, 0, .54, -.1, g);
   { const zc = -.14, ze = -.05, V3 = THREE.Vector3; /* 11-22 욕실 수전 퀄리티업: 기둥 + 가로 막대 꼭지 → 원홀 수전(둥근 받침 + 위로 살짝 좁아지는 몸통 + 휘어 내려오는 꼭지 끝 거품기 + 위 조이스틱 레버) */ mesh(CY(.024, .026, .008, 24), M.chrome, 0, .879, zc, g, { cast: false }); mesh(new THREE.LatheGeometry([[0, 0], [.018, 0], [.018, .005], [.0158, .014], [.0152, .15], [.0162, .17], [0, .17]].map(([a, b]) => new THREE.Vector2(a, b)), 24), M.chrome, 0, .875, zc, g); mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(0, 1.022, zc + .01), new V3(0, 1.036, (zc + ze) / 2 + .012), new V3(0, 1.012, ze)), 14, .0105, 12, false), M.chrome, 0, 0, 0, g); mesh(CY(.0118, .0118, .012, 16), M.chrome, 0, 1.005, ze, g); mesh(CY(.009, .009, .002, 16), std(0x3a3d40, .6), 0, .9985, ze, g, { cast: false }); mesh(CY(.012, .013, .02, 16), M.chrome, 0, 1.055, zc, g); { const lv = mesh(RB(.012, .008, .075, .003, 2), M.chrome, 0, 1.071, zc - .03, g); lv.rotation.x = .25; } mesh(new THREE.SphereGeometry(.0062, 12, 8), M.chrome, 0, 1.08, zc - .066, g, { cast: false }); } }
-toilet(10.3, 2.64, 0, towelMat(0x4a73b5)); /* VR: 파란 수건 */
+await yieldIf(); toilet(10.3, 2.64, 0, towelMat(0x4a73b5)); /* VR: 파란 수건 */
 function slimBin(cx, cz, ry) { const t = new THREE.Group(); t.position.set(WX(cx), 0, WZ(cz)); t.rotation.y = ry; fixed.add(t); /* 11-23 루프 욕실 소품 퀄리티업: 변기 옆 틈에 슬림 페달 휴지통 — 둥근 모서리 무광 웜화이트 몸통 + 살짝 큰 뚜껑(이음선) + 뒤 경첩 띠 + 앞 크롬 페달(로컬 +z가 앞) */
   mesh(RB(.13, .286, .24, .02, 3), std(0xebe8e2, .55), 0, .147, 0, t); mesh(BX(.128, .004, .238), std(0x8d8f93, .5), 0, .291, 0, t, { cast: false }); mesh(RB(.136, .018, .246, .01, 2), std(0xf5f4f0, .42), 0, .301, 0, t);
   mesh(BX(.1, .01, .012), std(0x9a9da1, .45, .3), 0, .292, -.123, t, { cast: false }); mesh(RB(.062, .012, .04, .005, 2), M.chrome, 0, .022, .136, t, { cast: false }); mesh(BX(.012, .012, .016), std(0x6d7074, .4, .4), 0, .022, .118, t, { cast: false }); }
-slimBin(10.57, 2.62, 0); slimBin(.42, 4.84, Math.PI / 2); /* 욕실2: 변기와 동쪽 벽 사이 · 욕실1: 변기와 남쪽 벽 사이 */
+await yieldIf(); slimBin(10.57, 2.62, 0); slimBin(.42, 4.84, Math.PI / 2); /* 욕실2: 변기와 동쪽 벽 사이 · 욕실1: 변기와 남쪽 벽 사이 */
 function toiletBrush(cx, cz) { const t = new THREE.Group(); t.position.set(WX(cx), 0, WZ(cz)); fixed.add(t); /* 11-23 루프 욕실 소품 퀄리티업: 휴지통 앞 변기솔 꽂이 — 흰 도자기 통(아래 살짝 좁고 입구 둥근 테) + 흰 손잡이 + 위 크롬 둥근 꼭지 */
   mesh(new THREE.LatheGeometry([[0, 0], [.04, 0], [.046, .01], [.05, .12], [.052, .135], [.048, .138], [.045, .128], [0, .125]].map(([a, b]) => new THREE.Vector2(a, b)), 28), std(0xf6f5f1, .25), 0, 0, 0, t);
   mesh(CY(.0065, .0075, .26, 10), std(0xf2f1ec, .35), .004, .25, 0, t, { cast: false }).rotation.z = -.04; mesh(new THREE.SphereGeometry(.013, 14, 10), M.chrome, .0092, .385, 0, t, { cast: false }); }
-toiletBrush(10.57, 2.86); toiletBrush(.62, 4.86); /* 휴지통 앞 */
-meterUV(pbox(9.5, 10.67, 1.25, 1.28, 2.3, 2.42, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), fixed), 1.6);   // 돌 선반
+await yieldIf(); toiletBrush(10.57, 2.86); toiletBrush(.62, 4.86); /* 휴지통 앞 */
+await yieldIf(); meterUV(pbox(9.5, 10.67, 1.25, 1.28, 2.3, 2.42, std(0xc9c6c0, .45, 0, { map: M.marbleW.map }), fixed), 1.6);   // 돌 선반
 pbox(9.55, 10.62, 1.45, 2.1, 2.3, 2.44, std(0xdedcd7, .5), fixed);                               // 거울장 몸체
 pbox(9.56, 10.085, 1.46, 2.09, 2.44, 2.445, M.mirrorBath2, fixed, { cast: false }); pbox(10.095, 10.61, 1.46, 2.09, 2.445, 2.45, M.mirrorBath2, fixed, { cast: false });
 /* 디스펜서는 아래 욕실 소품 블록(pumpBottle) */
-{ const X = WX(10.3), Z = WZ(2.36), y0 = 1.28; /* 11-22 욕실 소품 퀄리티업: 속이 꽉 찬 원통 컵 → 속 빈 도자기 양치컵(굽·입술·안쪽 바닥) + 컵에 기대 선 칫솔 2(손잡이·고무 그립·가는 목·두 색 솔 머리) + 옆에 누운 치약(끝이 납작하게 눌린 튜브·주름 끝·흰 뚜껑) — 위 거울장 밑(1.45)에 닿지 않게 기울임 */
+await yieldIf(); { const X = WX(10.3), Z = WZ(2.36), y0 = 1.28; /* 11-22 욕실 소품 퀄리티업: 속이 꽉 찬 원통 컵 → 속 빈 도자기 양치컵(굽·입술·안쪽 바닥) + 컵에 기대 선 칫솔 2(손잡이·고무 그립·가는 목·두 색 솔 머리) + 옆에 누운 치약(끝이 납작하게 눌린 튜브·주름 끝·흰 뚜껑) — 위 거울장 밑(1.45)에 닿지 않게 기울임 */
   mesh(new THREE.LatheGeometry([[0, 0], [.025, 0], [.028, .002], [.029, .009], [.0315, .092], [.031, .095], [.0285, .095], [.0278, .09], [.0262, .013], [.021, .009], [0, .009]].map(([a, b]) => new THREE.Vector2(a, b)), 32), std(0xe9dfcf, .4), X, y0, Z, fixed);
   const brush = (k, ry) => { const hm = std([0xf4f4f2, 0x9fd3e6][k], .3), gm = std([0x2c7fb8, 0x55b37a][k], .75), t = new THREE.Group(), th = .49; t.position.set(X + .02 * Math.cos(ry), y0 + .009, Z - .02 * Math.sin(ry)); t.rotation.set(0, ry, th); fixed.add(t);
     mesh(CY(.0058, .0052, .065, 12), hm, 0, .0325, 0, t, { cast: false }); mesh(CY(.0062, .0058, .05, 12), gm, 0, .09, 0, t, { cast: false }); mesh(CY(.0036, .0062, .03, 12), hm, 0, .13, 0, t, { cast: false }); mesh(CY(.003, .0036, .016, 10), hm, 0, .153, 0, t, { cast: false });
@@ -2357,14 +2357,14 @@ pbox(9.56, 10.085, 1.46, 2.09, 2.44, 2.445, M.mirrorBath2, fixed, { cast: false 
 // 동쪽 벽 휴지걸이(스테인리스 매립) + 남쪽 벽 수건걸이와 수건(흰·검정·파랑)
 const callBell = (cx, cz, nx, nz, y, par) => { const t = new THREE.Group(); t.position.set(WX(cx), 0, WZ(cz)); t.rotation.y = Math.atan2(nx, nz); par.add(t); /* 11-22 루프 설비 퀄리티업: 욕실 비상 호출 버튼(월패드 연동) — 변기 옆 벽 흰 판 + 가운데 빨간 누름 버튼(테) + 아래 회색 '비상' 표시 띠 */
   mesh(RB(.075, .115, .012, .006, 2), std(0xf5f4f0, .4), 0, y, .006, t, { cast: false }); mesh(CY(.021, .021, .004, 24), std(0xd9d9d6, .35, .3), 0, y + .015, .0135, t, { cast: false }).rotation.x = Math.PI / 2; mesh(CY(.016, .017, .009, 24), std(0xd2312b, .35), 0, y + .015, .019, t, { cast: false }).rotation.x = Math.PI / 2; mesh(BX(.04, .009, .002), std(0x8a8d91, .6), 0, y - .03, .0125, t, { cast: false }); };
-callBell(10.655, 2.66, -1, 0, 1.05, fixed); callBell(.62, 4.93, 0, -1, 1.0, fixed); /* + 욕실1: 북쪽 벽 변기와 세면기 사이, 돌 선반 아래 */
-pbox(10.655, 10.67, .6, .82, 2.54, 2.78, M.chrome, fixed); pbox(10.654, 10.656, .64, .79, 2.565, 2.755, std(0x2a2b2d, .5), fixed, { cast: false }); { const tissueRoll = (t, y, zf) => { const wht = std(0xf7f6f2, .95), r = mesh(CY(.05, .05, .1, 28), wht, 0, y, zf - .012, t); r.rotation.z = Math.PI / 2; const fg = new THREE.CylinderGeometry(.062, .062, .124, 24, 1, true, .45, 1.25); fg.rotateZ(Math.PI / 2); mesh(fg, std(0xd5d8db, .22, .9, { side: THREE.DoubleSide }), 0, y, zf - .012, t, { cast: false }); const TPS = LOWMEM ? 2 : 4, c = mkCanvas(128 * TPS, 112 * TPS), x = c.getContext('2d'); x.scale(TPS, TPS); x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, 128, 112); /* 11-29 루프 소품 퀄리티업: 휴지 늘어진 한 칸 — 128×112 → 512×448(폰 절반): 종이 섬유 결, 엠보 점마다 아래 그늘·위 빛(도톰하게), 점 사이 옅은 누빔 사선, 절취선 구멍 아래 그늘(결정적 값) */ { const fq = (a2, b2) => { const v = Math.sin(a2 * 127.1 + b2 * 311.7) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 1400; i++) { x.strokeStyle = fq(i, 3) < .5 ? 'rgba(150,140,120,.06)' : 'rgba(255,255,255,.6)'; x.lineWidth = .25; const px = fq(i, 5) * 128, py = fq(i, 7) * 112, a = fq(i, 9) * 6.28, l = .6 + fq(i, 11) * 1.6; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); } } x.strokeStyle = 'rgba(0,0,0,.025)'; x.lineWidth = .5; for (let k = -112; k < 128; k += 8) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + 112, 112); x.stroke(); x.beginPath(); x.moveTo(k + 112, 0); x.lineTo(k, 112); x.stroke(); } for (let i = 4; i < 128; i += 8) for (let j = 4; j < 92; j += 8) { const cx = i + (j / 8 % 2) * 4; x.fillStyle = 'rgba(0,0,0,.07)'; x.beginPath(); x.arc(cx + .45, j + .5, 1.45, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.arc(cx - .35, j - .35, 1.05, 0, 7); x.fill(); } x.fillStyle = 'rgba(0,0,0,.05)'; for (let i = 4; i < 128; i += 8) for (let j = 100; j < 112; j += 8) { x.beginPath(); x.arc(i + (j / 8 % 2) * 4, j, 1.3, 0, 7); x.fill(); } x.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 2; i < 128; i += 7) x.fillRect(i, 96, 4, 1.5); x.fillStyle = 'rgba(0,0,0,.05)'; x.fillRect(0, 97.6, 128, .8); mesh(new THREE.PlaneGeometry(.1, .085), std(0xffffff, .95, 0, { map: toTex(c), side: THREE.DoubleSide }), 0, y - .045, zf + .039, t, { cast: false }); }; /* 11-22 욕실 소품 퀄리티업: 휴지 — 롤(벽 속에서 4cm 나옴) + 위 앞을 덮는 스테인리스 덮개 + 앞으로 늘어진 한 칸(엠보 점·절취선) */ const t = new THREE.Group(); t.position.set(WX(10.655), 0, WZ(2.66)); t.rotation.y = -Math.PI / 2; fixed.add(t); tissueRoll(t, .72, .0); }
+await yieldIf(); callBell(10.655, 2.66, -1, 0, 1.05, fixed); callBell(.62, 4.93, 0, -1, 1.0, fixed); /* + 욕실1: 북쪽 벽 변기와 세면기 사이, 돌 선반 아래 */
+await yieldIf(); pbox(10.655, 10.67, .6, .82, 2.54, 2.78, M.chrome, fixed); pbox(10.654, 10.656, .64, .79, 2.565, 2.755, std(0x2a2b2d, .5), fixed, { cast: false }); { const tissueRoll = (t, y, zf) => { const wht = std(0xf7f6f2, .95), r = mesh(CY(.05, .05, .1, 28), wht, 0, y, zf - .012, t); r.rotation.z = Math.PI / 2; const fg = new THREE.CylinderGeometry(.062, .062, .124, 24, 1, true, .45, 1.25); fg.rotateZ(Math.PI / 2); mesh(fg, std(0xd5d8db, .22, .9, { side: THREE.DoubleSide }), 0, y, zf - .012, t, { cast: false }); const TPS = LOWMEM ? 2 : 4, c = mkCanvas(128 * TPS, 112 * TPS), x = c.getContext('2d'); x.scale(TPS, TPS); x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, 128, 112); /* 11-29 루프 소품 퀄리티업: 휴지 늘어진 한 칸 — 128×112 → 512×448(폰 절반): 종이 섬유 결, 엠보 점마다 아래 그늘·위 빛(도톰하게), 점 사이 옅은 누빔 사선, 절취선 구멍 아래 그늘(결정적 값) */ { const fq = (a2, b2) => { const v = Math.sin(a2 * 127.1 + b2 * 311.7) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 1400; i++) { x.strokeStyle = fq(i, 3) < .5 ? 'rgba(150,140,120,.06)' : 'rgba(255,255,255,.6)'; x.lineWidth = .25; const px = fq(i, 5) * 128, py = fq(i, 7) * 112, a = fq(i, 9) * 6.28, l = .6 + fq(i, 11) * 1.6; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); } } x.strokeStyle = 'rgba(0,0,0,.025)'; x.lineWidth = .5; for (let k = -112; k < 128; k += 8) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + 112, 112); x.stroke(); x.beginPath(); x.moveTo(k + 112, 0); x.lineTo(k, 112); x.stroke(); } for (let i = 4; i < 128; i += 8) for (let j = 4; j < 92; j += 8) { const cx = i + (j / 8 % 2) * 4; x.fillStyle = 'rgba(0,0,0,.07)'; x.beginPath(); x.arc(cx + .45, j + .5, 1.45, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.arc(cx - .35, j - .35, 1.05, 0, 7); x.fill(); } x.fillStyle = 'rgba(0,0,0,.05)'; for (let i = 4; i < 128; i += 8) for (let j = 100; j < 112; j += 8) { x.beginPath(); x.arc(i + (j / 8 % 2) * 4, j, 1.3, 0, 7); x.fill(); } x.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 2; i < 128; i += 7) x.fillRect(i, 96, 4, 1.5); x.fillStyle = 'rgba(0,0,0,.05)'; x.fillRect(0, 97.6, 128, .8); mesh(new THREE.PlaneGeometry(.1, .085), std(0xffffff, .95, 0, { map: toTex(c), side: THREE.DoubleSide }), 0, y - .045, zf + .039, t, { cast: false }); }; /* 11-22 욕실 소품 퀄리티업: 휴지 — 롤(벽 속에서 4cm 나옴) + 위 앞을 덮는 스테인리스 덮개 + 앞으로 늘어진 한 칸(엠보 점·절취선) */ const t = new THREE.Group(); t.position.set(WX(10.655), 0, WZ(2.66)); t.rotation.y = -Math.PI / 2; fixed.add(t); tissueRoll(t, .72, .0); }
 const towelDrape = (() => { const C = new Map(); return (w, L, th) => { const k = [w, L, th].join(); if (C.has(k)) return C.get(k); /* 11-29 루프 소품 퀄리티업(55B·56T와 같게): 걸린 수건 — 둥근 납작 상자 → 천처럼 처진 모양(가운데가 살짝 부풀고, 아래로 갈수록 폭이 조금 좁아지며 앞으로 늘어짐, 아랫단은 잔물결), 같은 크기는 형상 공유 */
   const g = new THREE.BoxGeometry(w, L, th, 10, 14, 1), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), u = x / w + .5, v = y / L + .5, puff = Math.sin(Math.PI * u) * .006 * (.35 + .65 * v), hem = v < .1 ? Math.sin(u * 23 + 1.3) * .003 * (1 - v / .1) : 0, sway = (1 - v) * (1 - v) * .012;
     p.setXYZ(i, x * (1 - (1 - v) * .02), y, z + puff + hem + sway); }
   g.computeVertexNormals(); C.set(k, g); return g; }; })();
-{ /* 욕실2 남쪽 벽 수건걸이: 뒤 검정 긴 수건 + 흰 수건(둥글게 접어 건 윗단) + 앞 파랑 작은 수건 — 색은 그대로, 납작한 판 대신 결 있는 둥근 수건 */
+await yieldIf(); { /* 욕실2 남쪽 벽 수건걸이: 뒤 검정 긴 수건 + 흰 수건(둥글게 접어 건 윗단) + 앞 파랑 작은 수건 — 색은 그대로, 납작한 판 대신 결 있는 둥근 수건 */
   const t = new THREE.Group(); t.position.set(WX(9.925), 0, WZ(3.92)); t.rotation.y = Math.PI; fixed.add(t); const w = .5, y = 1.2;
   const bar = mesh(CY(.009, .009, w + .06, 12), M.chrome, 0, y, .055, t); bar.rotation.z = Math.PI / 2;
   for (const s of [-1, 1]) { mesh(CY(.018, .018, .012, 16), M.chrome, s * (w / 2 + .03), y, .006, t).rotation.x = Math.PI / 2; mesh(CY(.008, .008, .05, 10), M.chrome, s * (w / 2 + .03), y, .03, t).rotation.x = Math.PI / 2; }
@@ -2373,10 +2373,10 @@ const towelDrape = (() => { const C = new Map(); return (w, L, th) => { const k 
   mesh(towelDrape(w * .82, .26, .013), wh, 0, y - .12, .07, t).rotation.x = -.03; mesh(CY(.014, .014, w * .82, 14), wh, 0, y + .012, .062, t).rotation.z = Math.PI / 2;
   mesh(towelDrape(w * .5, .3, .012), bl, 0, y - .19, .086, t).rotation.x = -.05; mesh(CY(.012, .012, w * .5, 12), bl, 0, y + .016, .068, t).rotation.z = Math.PI / 2; }
 /* 11-23 루프: 예전 회색 판 바닥 매트(세면기 앞) 삭제 — 아래 새 발매트와 겹쳐 가장자리가 두 겹으로 보이고 슬리퍼 밑창을 덮던 것 */
-ceilingPanel(9.75, 10.25, 3.0, 3.5, .8, 2.2);
+await yieldIf(); ceilingPanel(9.75, 10.25, 3.0, 3.5, .8, 2.2);
 
 // ── 발코니(다용도실, 사진·영상): 세탁기+건조기, 보일러(받침장), 2단 선반, 수전, 작은 창 ──
-pbox(3.95, 5.34, 0, .08, .11, .98, M.balc, fixed); pbox(3.95, 5.34, .08, .085, .9, .98, std(0xb7b2a8, .6), fixed); // 세탁기 받침(턱)
+await yieldIf(); pbox(3.95, 5.34, 0, .08, .11, .98, M.balc, fixed); pbox(3.95, 5.34, .08, .085, .9, .98, std(0xb7b2a8, .6), fixed); // 세탁기 받침(턱)
 /* 11-21 사용자: 세탁기·보일러·세탁실 선반 소품 퀄리티업 */
 const WF_C = {}; function washerFace(tint, dryer) { const key = tint + (dryer ? 'd' : 'w'); if (WF_C[key]) return WF_C[key]; /* 앞면 그림(1px = 1mm, 600×820): 세제 서랍·조작부 화면·문 둘레 그늘·아래 덮개 */
   const WFS = LOWMEM ? 1 : 2, c = mkCanvas(600 * WFS, 820 * WFS), x = c.getContext('2d'), col = '#' + new THREE.Color(tint).getHexString(), rr = (a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); };
@@ -2439,8 +2439,8 @@ function washer(x, name, tint) { const dryer = /건조기/.test(name);
   if (!dryer) { const d = mesh(CY(.032, .032, .022, 28), M.chrome, .17, .85, .36, g, { cast: false }); d.rotation.x = Math.PI / 2; const lr = mesh(new THREE.TorusGeometry(.042, .003, 6, 32), std(0x8fd3ff, .3, 0, { emissive: 0x6fc3ff, emissiveIntensity: .6 }), .17, .85, .352, g, { cast: false }); } /* 다이얼 + 빛 테 */
   else { const d = mesh(CY(.028, .028, .018, 28), M.chrome, .17, .85, .358, g, { cast: false }); d.rotation.x = Math.PI / 2; }
   return g; }
-washer(4.33, '세탁기', 0xf4f4f2); washer(5.0, '건조기', 0xe6e1d9);
-{ const g = fixed, bx = WX(5.02), bz = WZ(.6), by = .965, hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; /* 11-22 세탁실 소품: 건조기 위 라탄 빨래 바구니(55B·56T와 같은 모양) + 볼록 쌓인 빨래 — 위 선반·늘어진 러너와 안 닿게 앞쪽에 */
+await yieldIf(); washer(4.33, '세탁기', 0xf4f4f2); washer(5.0, '건조기', 0xe6e1d9);
+await yieldIf(); { const g = fixed, bx = WX(5.02), bz = WZ(.6), by = .965, hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; /* 11-22 세탁실 소품: 건조기 위 라탄 빨래 바구니(55B·56T와 같은 모양) + 볼록 쌓인 빨래 — 위 선반·늘어진 러너와 안 닿게 앞쪽에 */
   const RWS = LOWMEM ? 2 : 4, c = mkCanvas(256 * RWS, 64 * RWS), x = c.getContext('2d'); x.scale(RWS, RWS); x.fillStyle = '#3a2614'; x.fillRect(0, 0, 256, 64); /* 11-29 루프 소품 퀄리티업: 라탄 빨래 바구니 짠 면 — 256×64 체크 무늬 → 1024×256(폰 512): 가로 엮음살과 세로살이 한 칸씩 번갈아 위로 올라오는 바구니 짜임, 살마다 둥근 음영(가운데 밝게)·섬유 결 3줄·밝기 차, 틈은 짙게 + 같은 그림 요철(결정적 hh) */
   for (let r = 0; r < 8; r++) for (let k = 0; k < 32; k++) { const v = hh(r, k), over = (r + k) % 2 === 0, L = .88 + v * .24, cs = (a, f) => `rgb(${a[0] * f * L | 0},${a[1] * f * L | 0},${a[2] * f * L | 0})`, base = [196, 152, 98];
     if (over) { const gr = x.createLinearGradient(0, r * 8 + .6, 0, r * 8 + 7.4); gr.addColorStop(0, cs(base, .58)); gr.addColorStop(.42, cs(base, 1.06)); gr.addColorStop(1, cs(base, .55)); x.fillStyle = gr; x.fillRect(k * 8 - .4, r * 8 + .6, 8.8, 6.8); x.fillStyle = 'rgba(90,60,30,.22)'; for (let j = 0; j < 3; j++) x.fillRect(k * 8 - .4, r * 8 + 1.8 + j * 1.6 + hh(r * 3 + j, k) * .5, 8.8, .25); }
@@ -2450,7 +2450,7 @@ washer(4.33, '세탁기', 0xf4f4f2); washer(5.0, '건조기', 0xe6e1d9);
   { const t = mesh(new THREE.TorusGeometry(.231, .013, LOWMEM ? 8 : 12, LOWMEM ? 48 : 128), rim, bx, by + .24, bz, g); t.rotation.x = Math.PI / 2; t.scale.set(1, .72, 1); }
   for (const sd of [-1, 1]) { const hdl = mesh(RB(.012, .03, .085, .01, 2), std(0x2a2118, .9), bx + sd * .228, by + .19, bz, g, { cast: false }); hdl.rotation.z = sd * .14; }
   /* 11-29 루프 소품 퀄리티업(56T와 같게): 바구니 속 빨래 — 매끈한 납작 공 5개 → 구겨진 천 더미(결정적 큰 주름·잔주름·비스듬한 접힘, 극점 고정, 아래는 눌려 평평) + 회색 티셔츠 자락(납작한 천 띠, 끝으로 좁아지며 살짝 물결)이 방 쪽 바구니 테 너머로 늘어짐 */ { const crumple = (r, k) => { const geo = new THREE.SphereGeometry(r, 40, 24), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), th = Math.atan2(z, x), ph = y / r, w = 1 - Math.pow(Math.abs(ph), 3), d = 1 + w * (.08 * Math.sin(4 * th + hh(k, 1) * 6 + ph * 3) + .05 * Math.sin(7 * th + hh(k, 2) * 6 - ph * 5) + .035 * Math.sin(11 * th + hh(k, 3) * 6 + ph * 7) + .04 * Math.sin(ph * 6 + th * 2 + hh(k, 4) * 6)); p.setXYZ(i, x * d, Math.max(-.55 * r, y * d), z * d); } geo.computeVertexNormals(); return geo; }; [[-.08, .23, .01, .12, 0xb9bcc0], [.07, .24, .03, .11, 0xf2f1ec], [0, .26, -.04, .1, 0x2f3d5c], [.11, .22, -.05, .085, 0xd9cbb0], [-.12, .225, -.06, .08, 0xf2f1ec]].forEach(([dx, dy, dz, r, col], k) => { const cl = mesh(crumple(r, k + 3), std(col, .95, 0, { map: M.linen.map }), bx + dx, by + dy, bz + dz, g, { cast: false }); cl.scale.set(1, .42, .78); cl.rotation.y = dx * 9; }); { const V = THREE.Vector3, sv = new THREE.CatmullRomCurve3([new V(bx + .02, by + .262, bz + .04), new V(bx + .05, by + .285, bz + .12), new V(bx + .06, by + .283, bz + .168), new V(bx + .064, by + .235, bz + .19), new V(bx + .058, by + .16, bz + .192), new V(bx + .05, by + .11, bz + .186)]); const n = 32, PP = [], II = [], UU = []; for (let i = 0; i <= n; i++) { const t = i / n, q = sv.getPoint(t), w = .085 - t * .02, wv = Math.sin(t * 9) * .004; PP.push(q.x - w / 2, q.y + wv, q.z, q.x + w / 2, q.y - wv, q.z); UU.push(0, t, 1, t); if (i) { const a = (i - 1) * 2; II.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(PP, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(UU, 2)); rg.setIndex(II); rg.computeVertexNormals(); mesh(rg, std(0xb9bcc0, .95, 0, { map: M.linen.map, side: THREE.DoubleSide }), 0, 0, 0, g, { cast: false }); } } }
-{ const g = piece('보일러', 3.72, .36, 0, { movable: false }); /* 서북쪽 코너: 받침장 위 보일러 — 11-21: 앞면 조작판(난방·온수 온도·표시등)·아래 덮개·통풍 틈 + 압력계 + 노란 가스관 */
+await yieldIf(); { const g = piece('보일러', 3.72, .36, 0, { movable: false }); /* 서북쪽 코너: 받침장 위 보일러 — 11-21: 앞면 조작판(난방·온수 온도·표시등)·아래 덮개·통풍 틈 + 압력계 + 노란 가스관 */
   mesh(RB(.44, .82, .38, .01), M.whiteGloss, 0, .41, 0, g); mesh(BX(.14, .03, .01), M.black, .05, .62, .19, g);
   { const BAS = LOWMEM ? 2 : 4, c = mkCanvas(220 * BAS, 400 * BAS), x = c.getContext('2d'); x.scale(BAS, BAS); x.fillStyle = '#f7f7f5'; x.fillRect(0, 0, 220, 400); /* 11-21 받침장 앞면: 위 칸·양문 이음선 + 아래 통풍 루버 */ /* 11-29 루프 설비 퀄리티업: 보일러 받침장 앞면 220×400 → 880×1600(폰 절반) — 무광 도장 잔결, 둘레 모서리 빛·그늘, 위 칸 이음선·양문 틈(가운데 그늘·양옆 빛 테), 통풍 루버 문마다 7줄(안쪽 위 짙고 아래 옅은 깊이·둥근 끝·아래 빛 턱), 결정적 값 */
     { const fq = (a2, b2) => { const v = Math.sin(a2 * 127.1 + b2 * 311.7) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 3000; i++) { x.fillStyle = fq(i, 3) < .5 ? 'rgba(0,0,0,.035)' : 'rgba(255,255,255,.5)'; x.fillRect(fq(i, 5) * 220, fq(i, 7) * 400, .4, .4); } } x.fillStyle = 'rgba(255,255,255,.7)'; x.fillRect(0, 0, 220, 1.2); x.fillRect(0, 0, 1.2, 400); x.fillStyle = 'rgba(0,0,0,.1)'; x.fillRect(0, 398.5, 220, 1.5); x.fillRect(218.5, 0, 1.5, 400); x.fillStyle = 'rgba(0,0,0,.24)'; x.fillRect(0, 96, 220, 2); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(0, 98, 220, 1); x.fillStyle = 'rgba(0,0,0,.06)'; x.fillRect(0, 94.6, 220, 1.2); x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(108.6, 98, 1.8, 302); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(107.4, 98, .9, 302); x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(110.6, 98, 1.2, 302);
@@ -2484,7 +2484,7 @@ washer(4.33, '세탁기', 0xf4f4f2); washer(5.0, '건조기', 0xe6e1d9);
     { const el = mesh(new THREE.TorusGeometry(R, .045, 12, 20, Math.PI / 2), wf, x, y1, z - R, g); el.rotation.y = -Math.PI / 2; }
     { const zw = -.196, ze = z - R; const hp = mesh(CY(.045, .045, ze - zw + .03, 24), wf, x, y1 + R, (ze + zw - .03) / 2, g); hp.rotation.x = Math.PI / 2; const fl = mesh(CY(.075, .075, .012, 28), std(0xe8e8e5, .4), x, y1 + R, zw + .003, g, { cast: false }); fl.rotation.x = Math.PI / 2; } }
   }
-{ const g = fixed; /* 2단 알루미늄 선반 + 세제통·섬유유연제·개어 둔 수건·화분 — 11-21 퀄리티업 */
+await yieldIf(); { const g = fixed; /* 2단 알루미늄 선반 + 세제통·섬유유연제·개어 둔 수건·화분 — 11-21 퀄리티업 */
   { /* 11-29 루프 퀄리티업: 세탁실 2단 선반 — 네모 막대 기둥 2 위에 날카로운 판이 받침 없이 떠 있던 것 → 앞 모서리 둥근 선반판(4mm) + 벽에 나사 3개로 고정한 이중 슬롯 레일(앞면 세로 구멍 두 줄, 2.5cm 간격 그림) + 칸마다 끝으로 가늘어지는 곡선 삼각 받침대 2(모서리 모따기) — 55B와 같은 짜임 */
     const sm = std(0xe8e5df, .5), mt = std(0xbfc3c6, .3, .7);
     for (const y of [1.32, 1.72]) mesh(RB(.66, .02, .25, .004, 2), sm, WX(4.91), y + .01, WZ(.235), g);
@@ -2520,9 +2520,9 @@ washer(4.33, '세탁기', 0xf4f4f2); washer(5.0, '건조기', 0xe6e1d9);
     mesh(lg, std(0xffffff, .6, 0, { map: tex, side: THREE.DoubleSide }), 0, 0, 0, g, { cast: false }); }
   { const TS = LOWMEM ? 2 : 4, c = mkCanvas(128 * TS, 128 * TS), x = c.getContext('2d'), hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; x.scale(TS, TS); x.fillStyle = '#f2f2f0'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 2200; i++) { const h = hh(i, 3); x.fillStyle = h < .5 ? 'rgba(0,0,0,' + (.08 + h * .2).toFixed(3) + ')' : 'rgba(255,255,255,' + ((h - .5) * .4).toFixed(3) + ')'; x.fillRect(hh(i, 7) * 128, hh(i, 11) * 128, 2, 2); } /* 11-29 루프 소품 퀄리티업: 세탁실 선반 수건 테리 — 128 → 512(폰 256): 같은 점 위에 바탕 직조 가로 골(3칸마다), 고리 실 5천(짧은 호 — 그늘·빛 둘), 올 사이 깊은 점 1,500(결정적 값, 요철에도 같이 씀) */ x.fillStyle = 'rgba(0,0,0,.05)'; for (let k = 0; k < 128; k += 3) x.fillRect(0, k, 128, .7); x.lineWidth = .35; for (let i = 0; i < 5000; i++) { const px = hh(i, 13) * 128, py = hh(i, 17) * 128, r = 1 + hh(i, 19), a = hh(i, 23) * 6.28; x.strokeStyle = hh(i, 29) < .5 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.4)'; x.beginPath(); x.arc(px, py, r, a, a + 3.6); x.stroke(); } for (let i = 0; i < 1500; i++) { x.fillStyle = 'rgba(0,0,0,.16)'; x.beginPath(); x.arc(hh(i, 31) * 128, hh(i, 37) * 128, .45, 0, 7); x.fill(); } const tt = toTex(c, { rep: [3, 3] }); /* 11-22 세탁실 선반 소품 퀄리티업: 수건 테리 올(결정적 값 — 공용 rnd 안 씀) + 앞뒤 도비 띠(정적 합치기에서 자식이 빠지므로 같은 묶음에) */ for (const [i, col] of [[0, 0xf3f2ee], [1, 0xc9ccd0], [2, 0xe4d8c0]]) { const y = 1.365 + i * .046, r = (i - 1) * .04, t = mesh(RB(.21, .045, .16, .02), std(col, .95, 0, { map: tt, bumpMap: tt, bumpScale: .9 }), WX(5.08), y, WZ(.24), g); t.rotation.y = r; const bm = std(new THREE.Color(col).multiplyScalar(.66).getHex(), .9); for (const sz of [-1, 1]) mesh(BX(.17, .01, .002), bm, WX(5.08) + Math.sin(r) * sz * .0805, y + .002, WZ(.24) + Math.cos(r) * sz * .0805, g, { cast: false }).rotation.y = r; /* 11-29: 도비 띠 — 둥근 모서리 밖으로 삐져나와 판처럼 떠 보이던 것 → 평평한 앞면 폭(17cm)·두께 2mm로 면에 붙임 */ } } } /* 개어 둔 수건 3장 */
 /* (삭제) 세탁실 문틀 옆 벽 수전: 미닫이문 손잡이처럼 보여 지움 — 세탁기 뒤 수전은 따로 있음 */
-ceilingPanel(4.3, 4.7, 1.2, 1.6, .7, 2.0);
+await yieldIf(); ceilingPanel(4.3, 4.7, 1.2, 1.6, .7, 2.0);
 // ── 욕실 소품(견본주택 사진) ──
-{ const g = fixed;
+await yieldIf(); { const g = fixed;
   const fiber = toTex((() => { const c = mkCanvas(512, 512), x = c.getContext('2d'); x.scale(8, 8); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 64); for (let i = 0; i < 420; i++) { x.fillStyle = `rgba(0,0,0,${.03 + rnd() * .07})`; x.fillRect(rnd() * 64, rnd() * 64, .4, 1.4); } /* 11-29: 색 수건 파일 결도 512 + 가는 올(공용 rnd 그대로) + 결정적 고리 점 */ { const hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 5000; i++) { const v = hh(i, 71); x.fillStyle = v < .5 ? 'rgba(0,0,0,' + (.04 + v * .08).toFixed(3) + ')' : 'rgba(255,255,255,' + (.2 + (v - .5) * .5).toFixed(3) + ')'; x.beginPath(); x.arc(hh(i, 72) * 64, hh(i, 73) * 64, .18 + hh(i, 74) * .16, 0, 7); x.fill(); } } return c; })());
   const towelTex = toTex((() => { const c = mkCanvas(512, 1024), x = c.getContext('2d'); x.scale(8, 8); /* 11-29 루프 소품 퀄리티업: 수건 그림 256×512 → 512×1024(같은 그림·공용 rnd 호출 수 그대로) + 결정적 값 디테일: 촘촘한 파일 올(밝고 어두운 고리 점), 회색 띠 위 도비 직조 띠(가는 줄 4), 회색 띠 안 가로 결, 맨 아래 단 박음질 */ x.fillStyle = '#f4f3ef'; x.fillRect(0, 0, 64, 128); x.fillStyle = '#a9aaa5'; x.fillRect(0, 88, 64, 40); x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(0, 87, 64, 1.5);
     for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(0,0,0,${.02 + rnd() * .04})`; x.fillRect(rnd() * 64, rnd() * 128, .4, 1.4); }
@@ -2599,14 +2599,14 @@ ceilingPanel(4.3, 4.7, 1.2, 1.6, .7, 2.0);
     bathMat(.46, .36, .012, std(0xffffff, 1, 0, { map: fib, bumpMap: fib, bumpScale: 1.2 }), WX(9.85), WZ(3.02)); slipperPair(9.85, 3.02, 0x9fb4c4, Math.PI, .16); }
 }
 // ── 실외기실 (사진): 비어 있는 공간 + 바닥 안내선(실외기·피난사다리 위치) ──
-{ const S = 512, c = mkCanvas(S, S), x = c.getContext('2d'); x.clearRect(0, 0, S, S); x.strokeStyle = 'rgba(30,30,30,.85)'; x.lineWidth = 6; x.setLineDash([22, 14]);
+await yieldIf(); { const S = 512, c = mkCanvas(S, S), x = c.getContext('2d'); x.clearRect(0, 0, S, S); x.strokeStyle = 'rgba(30,30,30,.85)'; x.lineWidth = 6; x.setLineDash([22, 14]);
   x.strokeRect(30, 40, 170, 430); x.strokeRect(250, 40, 230, 200); x.strokeRect(250, 280, 230, 200);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const dm = mesh(new THREE.PlaneGeometry(1.63, 1.175), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .8, depthWrite: false }), WX(9.875), .007, WZ(.7), fixed, { cast: false }); /* 남쪽 벽 1.29까지 */
   dm.rotation.x = -Math.PI / 2; }
 // 실외기실 천장 LED 등 + 드레스룸 쪽 벽(문 옆) 조명 스위치 — 스위치 아이콘/클릭/E로 켜고 끔
 const switches = [];
-{ const lx = 9.875, lz = .75;
+await yieldIf(); { const lx = 9.875, lz = .75;
   const panelOn = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6e8, emissiveIntensity: 1.6 }), panelOff = std(0xe9e9e6, .5);
   const panel = mesh(BX(.34, .015, .34), panelOn, WX(lx), H - .008, WZ(lz), ceilingGroup, { cast: false, recv: false });
   const rl = new THREE.RectAreaLight(0xfff3e2, 0, .34, .34); rl.position.set(WX(lx), H - .02, WZ(lz)); rl.lookAt(WX(lx), 0, WZ(lz)); scene.add(rl); rectLights.push(rl);
@@ -2854,7 +2854,7 @@ function fernPlant(parent, x, y, z, s = 1) {
   return g;
 }
 // TV장 소품(VR): 왼쪽(북쪽) 끝에 한쪽으로 기운 곡선형 흰 도자기 화병 + 깃털 잎 식물
-decorStart('TV·TV장', true, [], true); { const pts = [new THREE.Vector2(0, 0)]; for (let i = 0; i <= 22; i++) { const t = i / 22; pts.push(new THREE.Vector2(.03 + .085 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.02)), .8) * (1 - .3 * t), t * .34)); }
+await yieldIf(); decorStart('TV·TV장', true, [], true); { const pts = [new THREE.Vector2(0, 0)]; for (let i = 0; i <= 22; i++) { const t = i / 22; pts.push(new THREE.Vector2(.03 + .085 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.02)), .8) * (1 - .3 * t), t * .34)); }
   pts.push(new THREE.Vector2(.028, .34), new THREE.Vector2(.024, .325));
   const vg = new THREE.LatheGeometry(pts, LOWMEM ? 44 : 120), pa = vg.attributes.position;
   for (let i = 0; i < pa.count; i++) { const t = pa.getY(i) / .34; pa.setX(i, pa.getX(i) + .05 * t * t); pa.setZ(i, pa.getZ(i) * (1 - .12 * Math.sin(t * Math.PI))); } // 위로 갈수록 한쪽으로 기울고 납작하게
@@ -2878,7 +2878,7 @@ function towelHolder(x, z, ry, base, rod) { /* 11-23 루프 주방 소품 퀄리
     const tx = toTex(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(5, 4); const tb = toTex(c, { srgb: false }); tb.wrapS = tb.wrapT = THREE.RepeatWrapping; tb.repeat.set(5, 4); towelHolder.pm = std(0xffffff, .9, 0, { map: tx, bumpMap: tb, bumpScale: .7 }); towelHolder.fm = std(0xffffff, .9, 0, { map: tx, side: THREE.DoubleSide }); towelHolder.core = std(0xb08a5a, .9, 0, { side: THREE.DoubleSide }); }
   mesh(L([[.022, .014], [.06, .014], [.063, .018], [.063, .24], [.06, .244], [.022, .244]], 40), towelHolder.pm, 0, 0, 0, g); mesh(new THREE.CylinderGeometry(.0222, .0222, .228, 24, 1, true), towelHolder.core, 0, .129, 0, g, { cast: false });
   { const b = .32, fl = .078, f = mesh(new THREE.PlaneGeometry(fl, .222), towelHolder.fm, .0634 + fl / 2 * Math.sin(b), .129, fl / 2 * Math.cos(b), g, { cast: false }); f.rotation.y = Math.PI / 2 + b; } return g; }
-towelHolder(7.93, .22, -.7, std(0x1d1e20, .5, .3), std(0x1d1e20, .4, .4)); /* 커피머신 오른쪽 모서리 상판(벽 레일 도구 앞) — 검은 받침·봉 */
+await yieldIf(); towelHolder(7.93, .22, -.7, std(0x1d1e20, .5, .3), std(0x1d1e20, .4, .4)); /* 커피머신 오른쪽 모서리 상판(벽 레일 도구 앞) — 검은 받침·봉 */
 // 주방 상판 소품(사진): 레트로 커피머신, 전기주전자, 블랙 레일 도구, 끝쪽 블랙 보틀·양념병·은색 볼·화이트 볼 화분
 // 좌표는 주방 반전 전 기준(k 그룹 안에서 함께 반전됨). 상판 높이 .9
 function kitchenProps(k) {
@@ -2951,8 +2951,8 @@ function kitchenProps(k) {
     at(lathe([[0, 0], [.04, 0], [.06, .02], [.09, .07], [.1, .1], [.094, .1], [.085, .075], [.05, .03], [0, .03]], 32), M.whiteGloss, cx + .07, T, cz - .03);
     const p = tablePlant(k, WX(cx + .07), T - .01, WZ(cz - .03)); p.children[0].visible = false; p.scale.setScalar(1.1); }
 }
-kitchenProps(k);
-tablePlant(fixed, WX(9.65), 1.28, WZ(2.36)).scale.setScalar(.7); // 욕실2 돌 선반 위 작은 화분
+await yieldIf(); kitchenProps(k);
+await yieldIf(); tablePlant(fixed, WX(9.65), 1.28, WZ(2.36)).scale.setScalar(.7); // 욕실2 돌 선반 위 작은 화분
 /* VR(실사): 검정·흰 하운드투스 패브릭 — 8칸 반복 무늬 */
 let _hound = null, _houndB = null; const houndMat = (rep) => { if (!_hound) { const HS = LOWMEM ? 4 : 8, c = mkCanvas(64 * HS, 64 * HS), x = c.getContext('2d'); x.scale(HS, HS); x.fillStyle = '#f1f0ec'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#1b1b1d';
     for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) { const a = u < 4, b = v < 4, k = a && b ? 1 : (!a && !b) ? 0 : ((u + 7 - v) % 4 < 2 ? 1 : 0); if (k) x.fillRect(u * 8, v * 8, 8, 8); }
@@ -3146,7 +3146,7 @@ function dresser(x, z, rot) {
 }
 
 // 평면도 방향: 소파는 서쪽 벽(팔걸이는 북쪽), TV는 동쪽 벽
-{ const s = sofa(5.66, 6.55, Math.PI / 2); s.scale.x = -1; knitThrowArm(s, 0xc4c5c6); /* 연회색 */ }
+await yieldIf(); { const s = sofa(5.66, 6.55, Math.PI / 2); s.scale.x = -1; knitThrowArm(s, 0xc4c5c6); /* 연회색 */ }
 // VR: 거실 회색 샤기 러그(긴 털) — 털 결 무늬 + 같은 무늬로 강한 요철, 두께 3cm
 M.shagGrey = (() => { const SG = LOWMEM ? 2 : 4, sq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, c = mkCanvas(256 * SG, 256 * SG), x = c.getContext('2d'); x.scale(SG, SG); x.fillStyle = '#9c9b98'; x.fillRect(0, 0, 256, 256); x.lineCap = 'round';
   for (let i = 0; i < 2400; i++) { const px = rnd() * 256, py = rnd() * 256, a = rnd() * 6.28, l = 5 + rnd() * 10, v = 120 + rnd() * 105 | 0; x.strokeStyle = `rgb(${v},${v},${Math.max(0, v - 3)})`; x.lineWidth = 1.4 + rnd() * 1.8; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a + 1) * l * .6, py + Math.sin(a + 1) * l * .6, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
@@ -3154,24 +3154,24 @@ M.shagGrey = (() => { const SG = LOWMEM ? 2 : 4, sq = (a, b) => { const v = Math
   for (let i = 0; i < 6000; i++) { const px = sq(i, 1) * 256, py = sq(i, 2) * 256, a = sq(i, 3) * 6.28, l = 3 + sq(i, 4) * 7, v = 110 + sq(i, 5) * 125 | 0; x.strokeStyle = `rgba(${v},${v},${Math.max(0, v - 4)},.7)`; x.lineWidth = .35 + sq(i, 6) * .45; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a + .8) * l * .5, py + Math.sin(a + .8) * l * .5, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); x.fillStyle = 'rgba(235,234,230,.5)'; x.fillRect(px + Math.cos(a) * l - .3, py + Math.sin(a) * l - .3, .6, .6); }
   for (let i = 0; i < 2000; i++) { x.fillStyle = 'rgba(40,40,40,.13)'; x.beginPath(); x.arc(sq(i, 11) * 256, sq(i, 13) * 256, .5 + sq(i, 17) * .9, 0, 7); x.fill(); }
   return std(0xffffff, 1, 0, { map: toTex(c, { rep: [3, 4] }), bumpMap: toTex(c, { srgb: false, rep: [3, 4] }), bumpScale: 5 }); })();
-rug(6.79, 6.6, 0, M.shagGrey, 1.7, 0xadaca8); /* 11-22: 재질·높이를 인자로(털 테두리는 따로 색) */
-coffeeTable(6.84, 6.65, 0);
+await yieldIf(); rug(6.79, 6.6, 0, M.shagGrey, 1.7, 0xadaca8); /* 11-22: 재질·높이를 인자로(털 테두리는 따로 색) */
+await yieldIf(); coffeeTable(6.84, 6.65, 0);
 const diningS = diningSmall(), diningL = diningLarge(), diningP6 = diningPantry6();
 const dining = diningS; // (예전 코드 호환용)
 // 평면도 방향: 침대 헤드는 서쪽 벽, 붙박이장(옵션 10)은 동쪽 벽
-bedSlippers(10.05, 7.55, 0xb9bcc0, 0); /* 안방 침대 남쪽 옆 연회색 슬리퍼 */
-{ const b = bed(9.96, 6.45, Math.PI / 2, 1.6, 2.1, '침대'); openBook(b, .38, .55, -.05, .5, 0x3b3f45); bedTray(b, -.3, .558, .06, .25); /* VR 55A: 선명한 로열 블루 러너 + 짙은 회색 헤링본 쿠션 */
+await yieldIf(); bedSlippers(10.05, 7.55, 0xb9bcc0, 0); /* 안방 침대 남쪽 옆 연회색 슬리퍼 */
+await yieldIf(); { const b = bed(9.96, 6.45, Math.PI / 2, 1.6, 2.1, '침대'); openBook(b, .38, .55, -.05, .5, 0x3b3f45); bedTray(b, -.3, .558, .06, .25); /* VR 55A: 선명한 로열 블루 러너 + 짙은 회색 헤링본 쿠션 */
   const hc = mkCanvas(256, 256), x = hc.getContext('2d'); x.scale(4, 4); x.fillStyle = '#4b4d51'; x.fillRect(0, 0, 64, 64); x.lineWidth = 2;
   for (let c = 0; c < 8; c++) for (let r = -1; r < 9; r++) { x.strokeStyle = (c + r) % 2 ? '#7d7f84' : '#36383c'; x.beginPath(); if (c % 2) { x.moveTo(c * 8, r * 8); x.lineTo(c * 8 + 8, r * 8 + 8); } else { x.moveTo(c * 8 + 8, r * 8); x.lineTo(c * 8, r * 8 + 8); } x.stroke(); }
   const blue = std(0x2c5fb8, .95, 0, { map: M.throwBlue.map, bumpMap: M.throwBlue.bumpMap, bumpScale: .8 }), tw = std(0xffffff, .95, 0, { map: toTex(hc, { rep: [2, 2] }) });
   const g1 = pillowG(.5, .46, .17), g2 = pillowG(.6, .28, .15), rm = []; b.traverse(o => { if (!o.isMesh) return; if (o.material === M.throwBlue) o.material = blue; else if (o.geometry === g1 || o.geometry === g2) rm.push(o); }); rm.forEach(o => o.parent.remove(o));
   const L = 2.1; { const vm = std(0x1f2633, .6, 0, { map: velvetTex(), bumpMap: velvetTex(), bumpScale: .8 }), c = mesh(sqPillowG(.5, .48, .18), vm, .22, .79, -L / 2 + .42, b); c.rotation.set(-.24, -.12, -.03); sqPipe(c, .5, .48, vm); } /* 11-21 침구 퀄리티업: 짙은 남색 벨벳 + 같은 천 파이핑 */
   { const c = mesh(sqPillowG(.56, .32, .15), tw, -.17, .7, -L / 2 + .64, b); c.rotation.set(-.42, .28, .06); sqPipe(c, .56, .32, std(0x2e3034, .75)); } } /* 11-21: 헤링본 긴 쿠션 솔기에 짙은 회색 파이핑 */ /* VR 55A: 뒤 오른쪽 짙은 남색 사각 쿠션 + 앞 왼쪽 회색 헤링본 긴 쿠션(서로 박히지 않게 앞뒤로 띄움) */
-sideTable(9.14, 7.6, true);
+await yieldIf(); sideTable(9.14, 7.6, true);
 const sideTableN = sideTable(9.14, 5.3, false);
 const bed2 = bed(.72, 7.0, Math.PI, 1.1, 2.0, '싱글 침대'); // 사진: 화이트 플로팅 프레임 + 하부 간접등, 머리는 창 쪽
 /* VR(55A 침실2 우주 테마): 회색 담요 · 노랑/하늘 베개 · 우주인 인형(흰 누운 베개는 지움) */
-{ const grey = LOWMEM ? std(0x8d8f93, .98, 0, { map: M.throwBlue.map }) : (() => { /* 12-06 루프 소품 퀄리티업(55A 침실2): 회색 담요가 잔 잡음뿐이라 멀리서 민 회색 판처럼 보였음 → 면 와플 담요 — 2cm 오목 칸 격자(칸마다 위·왼쪽 그늘, 아래·오른쪽 빛 받는 둑), 둑 위 실 결 줄, 칸 바닥 잔 보풀, 같은 그림을 요철로(20cm 한 장 1024, 평균 밝기는 그대로 두려고 바탕을 밝게) — 결정적 값 */
+await yieldIf(); { const grey = LOWMEM ? std(0x8d8f93, .98, 0, { map: M.throwBlue.map }) : (() => { /* 12-06 루프 소품 퀄리티업(55A 침실2): 회색 담요가 잔 잡음뿐이라 멀리서 민 회색 판처럼 보였음 → 면 와플 담요 — 2cm 오목 칸 격자(칸마다 위·왼쪽 그늘, 아래·오른쪽 빛 받는 둑), 둑 위 실 결 줄, 칸 바닥 잔 보풀, 같은 그림을 요철로(20cm 한 장 1024, 평균 밝기는 그대로 두려고 바탕을 밝게) — 결정적 값 */
   const S = 1024, N = 10, cs = S / N, c = mkCanvas(S, S), x = c.getContext('2d'), b = mkCanvas(S, S), y = b.getContext('2d'), hq = (a, k) => { const v = Math.sin(a * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }; x.fillStyle = '#f4f4f3'; x.fillRect(0, 0, S, S); y.fillStyle = 'rgb(210,210,210)'; y.fillRect(0, 0, S, S);
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const X0 = i * cs, Y0 = j * cs, m = cs * .17, w = cs - 2 * m, gr = x.createLinearGradient(X0 + m, Y0 + m, X0 + m + w, Y0 + m + w); gr.addColorStop(0, '#bdbdbc'); gr.addColorStop(.35, '#d6d6d5'); gr.addColorStop(1, '#e6e6e5'); x.fillStyle = gr; x.fillRect(X0 + m, Y0 + m, w, w); x.fillStyle = 'rgba(255,255,255,.7)'; x.fillRect(X0 + m, Y0 + m + w, w, 3); x.fillRect(X0 + m + w, Y0 + m, 3, w + 3); x.fillStyle = 'rgba(90,90,90,.35)'; x.fillRect(X0 + m, Y0 + m, w, 4); x.fillRect(X0 + m, Y0 + m, 4, w);
     const yg = y.createRadialGradient(X0 + cs / 2, Y0 + cs / 2, w * .1, X0 + cs / 2, Y0 + cs / 2, w * .62); yg.addColorStop(0, 'rgb(40,40,40)'); yg.addColorStop(1, 'rgb(150,150,150)'); y.fillStyle = yg; y.fillRect(X0 + m, Y0 + m, w, w); }
@@ -3196,12 +3196,12 @@ const bed2 = bed(.72, 7.0, Math.PI, 1.1, 2.0, '싱글 침대'); // 사진: 화�
 /* VR: 창 앞 흰 책상(양옆 판재 다리) + 노트북 · 노란 연필꽂이 · 파란 소품 · 그림 카드 · 탁상시계, 노란 셸 의자 */
 /* 알파룸(VR): 원형 테이블 의자 — 흰 부클레 둥근(배럴) 의자 2개가 테이블을 향함(테이블과 함께 움직임) */
 for (const [sx, sz] of [[-.5, .27], [.44, -.32]]) { const c = diningChair(alphaTable, sx, sz, Math.atan2(-sx, -sz)); c.traverse(o => { if (o.isMesh && o.material !== M.black) o.material = M.boucle; }); }
-{ const lx = .42, lz = -.8, y = 1.48; /* VR(55A 침실2): 침대 머리 쪽 벽 가까이 검정 돔 펜던트(긴 줄) — 침대와 함께 움직임 */
+await yieldIf(); { const lx = .42, lz = -.8, y = 1.48; /* VR(55A 침실2): 침대 머리 쪽 벽 가까이 검정 돔 펜던트(긴 줄) — 침대와 함께 움직임 */
   mesh(CY(.003, .003, H - y - .06), M.black, lx, (H + y + .06) / 2, lz, bed2, { cast: false }); mesh(CY(.03, .03, .02, 16), M.black, lx, H - .01, lz, bed2, { cast: false });
   const sh = mesh(new THREE.SphereGeometry(.075, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), std(0x1b1b1d, .45, .3, { side: THREE.DoubleSide }), lx, y, lz, bed2); sh.scale.set(1, .85, 1);
   mesh(CY(.012, .012, .05, 12), M.black, lx, y + .085, lz, bed2, { cast: false }); mesh(new THREE.SphereGeometry(.028, 14, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff1d8, emissiveIntensity: 1.6 }), lx, y + .005, lz, bed2, { cast: false }); }
 const desk2 = piece('책상', 1.8, 7.78, Math.PI);
-{ const d = desk2, wt = std(0xf6f5f2, .4), yel = std(0xe3b13a, .45), al = std(0xc9ccd0, .35, .6);
+await yieldIf(); { const d = desk2, wt = std(0xf6f5f2, .4), yel = std(0xe3b13a, .45), al = std(0xc9ccd0, .35, .6);
   mesh(RB(1.0, .03, .55, .008), wt, 0, .735, 0, d); for (const sx of [-1, 1]) mesh(RB(.025, .72, .5, .006, 3), wt, sx * .485, .36, 0, d); mesh(RB(.945, .22, .015, .004, 2), wt, 0, .61, -.24, d);
   /* 11-28 루프 가구 퀄리티업: 옆판·뒤판 날카로운 상자 → 모서리 둥근 판 + 상판 아래 얇은 서랍(앞판·위 그늘 줄·아래 손가락 홈) */ mesh(BX(.94, .065, .44), wt, 0, .685, 0, d); mesh(BX(.95, .004, .004), std(0x8d8a85, .9), 0, .7185, .2685, d, { cast: false }); mesh(RB(.5, .064, .016, .004, 2), wt, -.12, .685, .262, d); mesh(BX(.2, .006, .012), std(0xcfcdc8, .7), -.12, .651, .264, d, { cast: false });
   laptopHQ(d, { x: .1, y: .75, z: -.04, ry: -.1 }); /* 노트북 퀄리티업: 공용 고품질 노트북 */
@@ -3219,10 +3219,10 @@ const desk2 = piece('책상', 1.8, 7.78, Math.PI);
 /* ───────── avatar ───────── */
 const avatar = new THREE.Group(); scene.add(avatar);
 const hip = new THREE.Group(); hip.position.y = .9; avatar.add(hip);
-mesh(new THREE.CapsuleGeometry(.17, .42, 6, 16), M.shirt, 0, .35, 0, hip).scale.set(1, 1, .7);
-mesh(new THREE.SphereGeometry(.115, 24, 16), M.skin, 0, .78, 0, hip);
-mesh(new THREE.SphereGeometry(.122, 24, 12, 0, Math.PI * 2, 0, Math.PI * .55), M.hair, 0, .8, -.01, hip);
-mesh(new THREE.SphereGeometry(.12, 20, 12, Math.PI, Math.PI, Math.PI * .45, Math.PI * .3), M.hair, 0, .79, -.006, hip);
+await yieldIf(); mesh(new THREE.CapsuleGeometry(.17, .42, 6, 16), M.shirt, 0, .35, 0, hip).scale.set(1, 1, .7);
+await yieldIf(); mesh(new THREE.SphereGeometry(.115, 24, 16), M.skin, 0, .78, 0, hip);
+await yieldIf(); mesh(new THREE.SphereGeometry(.122, 24, 12, 0, Math.PI * 2, 0, Math.PI * .55), M.hair, 0, .8, -.01, hip);
+await yieldIf(); mesh(new THREE.SphereGeometry(.12, 20, 12, Math.PI, Math.PI, Math.PI * .45, Math.PI * .3), M.hair, 0, .79, -.006, hip);
 for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(.014, 8, 6), M.black, s * .04, .79, .105, hip);
 const legs = [], arms = [];
 for (const s of [-1, 1]) {
@@ -3266,7 +3266,7 @@ let mode = 'first';
 const orbit = new OrbitControls(camera, canvas); if (MIRROR) { /* 반전 화면의 전체 보기: 좌우로 끌 때 도는 방향이 거꾸로 느껴지지 않게 가로 회전량만 되돌림(사용자가 끄는 동안 + 관성) */ let az0 = null, act = false, endT = 0, busy = false; const sph = new THREE.Spherical(), off = new THREE.Vector3(); orbit.addEventListener('start', () => { act = true; endT = 0; az0 = orbit.getAzimuthalAngle(); }); orbit.addEventListener('end', () => { endT = performance.now(); }); orbit.addEventListener('change', () => { if (busy) return; const az = orbit.getAzimuthalAngle(); if (!act || az0 === null) { az0 = az; return; } if (endT && performance.now() - endT > 1500) { act = false; az0 = az; return; } let d = az - az0; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < 1e-7 || Math.abs(d) > 1) { az0 = az; return; } const want = az0 - d; busy = true; off.copy(camera.position).sub(orbit.target); sph.setFromVector3(off); sph.theta = want; off.setFromSpherical(sph); camera.position.copy(orbit.target).add(off); camera.lookAt(orbit.target); busy = false; az0 = want; }); }
 orbit.enableDamping = true; orbit.target.set(0, 0, 0); orbit.maxPolarAngle = Math.PI * .45; orbit.minDistance = 5; orbit.maxDistance = 26; orbit.enabled = false;
 const keys = {};
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys[e.code] = true; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.code === 'KeyR' && selected) rotateSelected(); if (e.code === 'KeyE' && !e.repeat) { if (hintSet) { toggleSet(hintSet); hintKey = ''; } else pickDoorAt(0, 0, 2.6); } });
+await yieldIf(); addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys[e.code] = true; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.code === 'KeyR' && selected) rotateSelected(); if (e.code === 'KeyE' && !e.repeat) { if (hintSet) { toggleSet(hintSet); hintKey = ''; } else pickDoorAt(0, 0, 2.6); } });
 // 문 클릭: 화면 좌표(NDC)에서 광선을 쏴서 가장 가까운 문을 열고 닫음
 const doorRay = new THREE.Raycaster();
 function pickDoorAt(nx, ny, maxDist = 4) {
@@ -3340,8 +3340,8 @@ function updateDoorHint() {
 }
 doorHint.addEventListener('pointerdown', e => e.stopPropagation());
 doorHint.addEventListener('click', e => { e.stopPropagation(); if (hintSet) { toggleSet(hintSet); hintKey = ''; hintFrame = 2; } });
-addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+await yieldIf(); addEventListener('keyup', e => { keys[e.code] = false; });
+await yieldIf(); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const joy = document.getElementById('joy'), joyKnob = joy.firstElementChild, joyV = { x: 0, y: 0 };
 if (isTouch) joy.style.display = 'block';
