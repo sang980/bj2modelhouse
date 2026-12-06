@@ -5342,7 +5342,7 @@ async function buildOSM() {
     { const ms = new THREE.Mesh(gw.build(), wm); ms.castShadow = ms.receiveShadow = true; scene.add(ms); envMeshes.push(ms); }
     for (const [c, gb] of Object.entries(GR)) { const ms = new THREE.Mesh(gb.build(), new THREE.MeshLambertMaterial({ color: c })); ms.castShadow = ms.receiveShadow = true; scene.add(ms); envMeshes.push(ms); } }
   await YLD();
-  if (!LOW) { /* 11-23 루프 카카오 스카이뷰 L1(같은 틀 −5,210): 성남여중 운동장 둘레 스탠드 그늘막 — 주황·흰 줄무늬 지붕(북쪽 교사 앞 2줄, 남서쪽 길가 2줄, 남쪽 2줄) + 짙은 회색 기둥, 축대·담장은 그대로 두고 운동장 안쪽에만, 데스크톱 */
+  if (DESK) { /* 12-06 루프: 데스크톱 조감도(LOW)에도 켬(휴대폰은 그대로, 촬영은 원래 켜져 있음) */ /* 11-23 루프 카카오 스카이뷰 L1(같은 틀 −5,210): 성남여중 운동장 둘레 스탠드 그늘막 — 주황·흰 줄무늬 지붕(북쪽 교사 앞 2줄, 남서쪽 길가 2줄, 남쪽 2줄) + 짙은 회색 기둥, 축대·담장은 그대로 두고 운동장 안쪽에만, 데스크톱 */
     const go = new GB(), gw = new GB(), gp = new GB(), gc = new GB(), gs = new GB(), F = gb => ({ front: { gb }, back: { gb }, left: { gb }, right: { gb }, top: { gb } }), FP = F(gp), FC = F(gc), FS = F(gs); /* 11-28 HD: 계단식 콘크리트 관람석 3단(단마다 칠한 앉는 띠) + 뒤 높은·앞 낮은 철 기둥 + 기운 서까래·도리 + 칸(1.6m)마다 가운데가 솟은 막 지붕(주황·흰 번갈아, 스카이뷰 줄무늬) */
     const qn = (gb, a, b, c, d, n) => { const x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = c[0] - a[0], y2 = c[1] - a[1], z2 = c[2] - a[2]; if ((y1 * z2 - z1 * y2) * n[0] + (z1 * x2 - x1 * z2) * n[1] + (x1 * y2 - y1 * x2) * n[2] >= 0) gb.quad(a, b, c, d, n, null); else gb.quad(a, d, c, b, n, null); };
     const nrmOf = (a, b, d) => { const x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = d[0] - a[0], y2 = d[1] - a[1], z2 = d[2] - a[2]; let n = [y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2]; const l = Math.hypot(...n) || 1; n = n.map(v => v / l); return n[1] < 0 ? n.map(v => -v) : n; };
