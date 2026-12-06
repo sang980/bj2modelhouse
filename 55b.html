@@ -1989,6 +1989,11 @@ function basin(x, z, rot) { // 반다리형 세면기(사진)
     const sx = i => .46 + (2.3 - .46) * i / 3; for (let i = 0; i < 3; i++) { const xa = sx(i) + (i === 0 ? .022 : .002), xb = sx(i + 1) - .002; mesh(RB(xb - xa, .796, .018, .003, 2), M.kdoor, WX((xa + xb) / 2), 1.9, WZ(5.51 + .009), g); }
     for (let i = 1; i < 4; i++) kb(.46, .475, 1.502, 2.298, sz(i) - .002, sz(i) + .002, seamMat); for (let i = 1; i < 3; i++) kb(sx(i) - .002, sx(i) + .002, 1.502, 2.298, 5.51, 5.525, seamMat); /* 판 사이 틈을 어두운 줄로 채움(비스듬히 봐도 줄눈이 보이게) */ }
   kb(.47, 2.28, 1.48, 1.497, 5.17, 5.49, M.ledWarm); // 윗면이 타일·후드 윗면(1.5)과 겹치지 않게 ledRect(.6, 2.2, 5.2, 5.45, 1.47, -1, 0xffe2bd, .8, 1.6);
+  if (!LOWMEM) { /* 12-06 루프 조명 퀄리티업(55A·55C와 같게): 상부장 하부등 아래 벽 타일 — 저녁에 등 바로 아래가 가장 밝고 상판 쪽으로 옅어지는 빛 번짐(더하기 혼합 판, 낮엔 숨김, 광원 추가 없음) */
+    const c = mkCanvas(64, 64), q = c.getContext('2d'), gv = q.createLinearGradient(0, 0, 0, 64); gv.addColorStop(0, 'rgba(255,222,180,.9)'); gv.addColorStop(.15, 'rgba(255,222,180,.45)'); gv.addColorStop(.5, 'rgba(255,222,180,.12)'); gv.addColorStop(1, 'rgba(255,222,180,0)'); q.fillStyle = gv; q.fillRect(0, 0, 64, 64);
+    q.globalCompositeOperation = 'destination-in'; const gh = q.createLinearGradient(0, 0, 64, 0); gh.addColorStop(0, 'rgba(255,222,180,0)'); gh.addColorStop(.05, 'rgba(255,222,180,1)'); gh.addColorStop(.95, 'rgba(255,222,180,1)'); gh.addColorStop(1, 'rgba(255,222,180,0)'); q.fillStyle = gh; q.fillRect(0, 0, 64, 64);
+    const km = new THREE.MeshBasicMaterial({ map: toTex(c), transparent: true, opacity: .38, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const kw = mesh(new THREE.PlaneGeometry(2.28 - .47, .52), km, WX((.47 + 2.28) / 2), 1.478 - .26, WZ(5.177), g, { cast: false, recv: false }); kw.renderOrder = 4; kw.visible = !!window.__eveNow; (window.__penHalo = window.__penHalo || []).push(kw); }
   // 벽 마감(창 둘레 비움)
   kb(.11, .125, .9, 1.5, 5.51, 5.85, M.splash); kb(.11, .125, .9, 1.5, 6.95, 7.25, M.splash); kb(.11, .125, .9, .98, 5.85, 6.95, M.splash); kb(.11, .125, 1.45, 1.5, 5.85, 6.95, M.splash);
   kb(.46, 2.3, .9, 1.5, 5.16, 5.175, M.splash);
