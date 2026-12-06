@@ -3360,7 +3360,7 @@ async function buildSchools() { window.__roofImp5 = CAPQ ? [] : null; /* 12-05 �
         g.save(); g.beginPath(); g.rect(x0, 0, 256, 512); g.clip(); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(x0 + 140, 0); g.lineTo(x0 + 205, 0); g.lineTo(x0 + 85, 512); g.lineTo(x0 + 20, 512); g.fill(); g.restore(); }
       return new THREE.MeshStandardMaterial({ map: tex(c), roughness: .1, metalness: .2, envMapIntensity: 1.1 }); })() });
   await YLD();
-  if (!LOW) Object.assign(M, { /* 11-28 도서관 옥상 정원: 나무 잎 덩어리·관목·유리 난간 */ roofTree: leafDet(new THREE.MeshStandardMaterial({ color: '#4c7d3b', roughness: .9 })), roofBush: new THREE.MeshStandardMaterial({ color: '#6b9a46', roughness: .9 }), railGl: new THREE.MeshStandardMaterial({ color: '#d4e6ea', roughness: .05, metalness: .1, transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false }) });
+  if (DESK) Object.assign(M, { /* 11-28 도서관 옥상 정원: 나무 잎 덩어리·관목·유리 난간 */ roofTree: leafDet(new THREE.MeshStandardMaterial({ color: '#4c7d3b', roughness: .9 })), roofBush: new THREE.MeshStandardMaterial({ color: '#6b9a46', roughness: .9 }), railGl: new THREE.MeshStandardMaterial({ color: '#d4e6ea', roughness: .05, metalness: .1, transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false }) });
   await YLD();
   if (!LOW) Object.assign(M, { /* 11-28 신흥초 국기 게양대(사진 q02): 금빛 공 꼭지, 늘어진 깃발 3(태극기·흰 바탕 파란 교표 둘) — 세로 그림(늘어진 모양) */
     gold: new THREE.MeshStandardMaterial({ color: '#d9ad3c', roughness: .3, metalness: .85 }),
@@ -3374,7 +3374,7 @@ async function buildSchools() { window.__roofImp5 = CAPQ ? [] : null; /* 12-05 �
   await YLD();
   if (!LOW) Object.assign(M, { /* 11-28 신흥초 운동장 공 막이 초록 그물 */ netG: new THREE.MeshStandardMaterial({ color: '#3f7f4f', roughness: .9, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide }) });
   Object.assign(M, { /* 11-28 도서관·수영장 앞마당 남동쪽 기단 옹벽 — 데스크톱: 거푸집 노출 콘크리트(2.4m 반복: 1.2×0.6m 판마다 결정적 hash2 색 차이 + 줄눈 + 폼타이 구멍 2), 휴대폰: 단색 */
-    libPod: LOW ? toPhys(new THREE.MeshLambertMaterial({ color: '#d0cec8' }), { roughness: .8, specularIntensity: .45 }) : (() => { const c = cnv(512, 512), g = c.getContext('2d'); g.fillStyle = '#cfccc5'; g.fillRect(0, 0, 512, 512);
+    libPod: !DESK ? toPhys(new THREE.MeshLambertMaterial({ color: '#d0cec8' }), { roughness: .8, specularIntensity: .45 }) : (() => { const c = cnv(512, 512), g = c.getContext('2d'); g.fillStyle = '#cfccc5'; g.fillRect(0, 0, 512, 512);
       for (let r = 0; r < 4; r++) for (let q = 0; q < 2; q++) { const v = (hash2(q + 911, r + 917) - .5) * 14; g.fillStyle = `rgb(${208 + v | 0},${205 + v | 0},${198 + v | 0})`; g.fillRect(q * 256 + 1, r * 128 + 1, 254, 126); }
       for (let i = 0; i < 2600; i++) { const a = hash2(i, 921), b = hash2(i, 923), w = hash2(i, 927); g.fillStyle = w < .5 ? 'rgba(90,86,80,.16)' : 'rgba(255,255,255,.18)'; g.fillRect(a * 512, b * 512, 1 + w * 2, 1 + w * 2); }
       g.fillStyle = 'rgba(70,66,60,.28)'; for (let r = 0; r <= 4; r++) g.fillRect(0, r * 128 - 1, 512, 2); for (let q = 0; q <= 2; q++) g.fillRect(q * 256 - 1, 0, 2, 512);
@@ -4368,7 +4368,7 @@ async function buildSchools() { window.__roofImp5 = CAPQ ? [] : null; /* 12-05 �
         for (let k = 0; k < N; k++) { const p0 = PT(k), p1 = PT(k + 1), b0 = lo(k), b1 = lo(k + 1); if (Math.max(yP - b0, yP - b1) < .2) { run = null; continue; }
           const o = .03, ya = Math.min(b0, yP) - .5, yb = Math.min(b1, yP) - .5; QN(G.libPod, [p0[0] + nx2 * o, ya, p0[1] + nz2 * o], [p1[0] + nx2 * o, yb, p1[1] + nz2 * o], [p1[0] + nx2 * o, yP, p1[1] + nz2 * o], [p0[0] + nx2 * o, yP, p0[1] + nz2 * o], [nx2, 0, nz2], [p0[2] / 2.4, ya / 2.4, p1[2] / 2.4, yb / 2.4, p1[2] / 2.4, yP / 2.4, p0[2] / 2.4, yP / 2.4]);
           if (!run) { run = { t0: p0[2], t1: p1[2], d: 0 }; runs.push(run); } run.t1 = p1[2]; run.d = Math.max(run.d, yP - b0, yP - b1); }
-        if (!LOW) for (const r of runs) { const len = r.t1 - r.t0, tm = (r.t0 + r.t1) / 2, at = (t, off) => [A[0] + ex * t + nx2 * off, A[1] + ez * t + nz2 * off], c = at(tm, -.08); obox(c[0], c[1], ex, ez, len + .16, .32, yP - .1, yP + .1 + i * .004, F6(G.hdSill));
+        if (DESK) for (const r of runs) { /* 12-06 루프(단지 주변): 데스크톱 조감도에도 돌 두겁·유리 난간 + 위 기단 옹벽 그림 재질 — 민 회색 쐐기처럼 비탈 위로 튀어 보이던 것 */ const len = r.t1 - r.t0, tm = (r.t0 + r.t1) / 2, at = (t, off) => [A[0] + ex * t + nx2 * off, A[1] + ez * t + nz2 * off], c = at(tm, -.08); obox(c[0], c[1], ex, ez, len + .16, .32, yP - .1, yP + .1 + i * .004, F6(G.hdSill || G.libPod));
           if (r.d > .9) { const gp = at(tm, -.1), g0 = at(r.t0 + .1, -.1), g1 = at(r.t1 - .1, -.1); QN(G.railGl, [g0[0], yP + .1, g0[1]], [g1[0], yP + .1, g1[1]], [g1[0], yP + 1.08, g1[1]], [g0[0], yP + 1.08, g0[1]], [nx2, 0, nz2], null); obox(gp[0], gp[1], ex, ez, len - .1, .06, yP + 1.08, yP + 1.14, F6(G.poleM)); obox(gp[0], gp[1], ex, ez, len - .1, .08, yP + .1, yP + .16, F6(G.poleM));
             const np = Math.max(1, Math.round((len - .2) / 1.5)); for (let k = 0; k <= np; k++) { const q = at(r.t0 + .1 + (len - .2) * k / np, -.1); obox(q[0], q[1], ex, ez, .05, .05, yP + .1, yP + 1.08, F6(G.poleM)); } } } } }
     pad(96, [[170, 60], [206, 40], [222, 70], [186, 92]], PAVE); } /* 11-21 공공(도서관·수영장) 앞마당: 흙 → 보도블록 광장(8m 반복, 4m 띠) */
