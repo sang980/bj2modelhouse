@@ -713,7 +713,13 @@ Object.assign(M, {
     for (let i = 0, N = S * S / 3; i < N; i++) { const v = 128 + ((hh(i, 1) - .5) * 40) | 0; x.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; x.fillRect(hh(i, 2) * S | 0, hh(i, 3) * S | 0, 1, 1); }
     const t = toTex(c, { srgb: false, rep: [3, 3] });
     return std(0xeeeeec, 1, 0, { roughnessMap: t, bumpMap: t, bumpScale: .03 }); })(),
-  winFrame: std(0xe9eaea, .45, .1),
+  winFrame: (() => { /* 12-06 루프 실내 퀄리티업: 흰 창틀(PVC 새시) — 색·광택 평균 그대로, 고르게 번들거리던 반사 → 압출 플라스틱의 아주 옅은 길이 방향 결 + 잔 얼룩(요철은 거의 없게) */
+    const S = LOWMEM ? 32 : 64, c = mkCanvas(S, S * 4), x = c.getContext('2d'), hh = (a, b) => { const v = Math.sin(a * 29.7 + b * 83.1) * 43758.5453; return v - Math.floor(v); };
+    x.fillStyle = 'rgb(115,115,115)'; x.fillRect(0, 0, S, S * 4);
+    for (let i = 0; i < S; i++) { const v = 115 + ((hh(i, 7) - .5) * 16) | 0; x.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',.5)'; x.fillRect(i, 0, 1, S * 4); }
+    for (let i = 0, N = S * S / 2; i < N; i++) { const v = 115 + ((hh(i, 1) - .5) * 22) | 0; x.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',.35)'; x.fillRect(hh(i, 2) * S, hh(i, 3) * S * 4, 1, 1 + hh(i, 4) * 3); }
+    const t = toTex(c, { srgb: false, rep: [2, 2] });
+    return std(0xe9eaea, 1, .1, { roughnessMap: t, bumpMap: t, bumpScale: .008 }); })(),
   rail: (() => { /* 12-06 루프 실내 퀄리티업: 발코니 난간·짙은 창틀(짙은 금속) — 색·광택 평균 그대로, 매끈한 플라스틱 같던 반사 → 분체도장 고운 알갱이(현관문 M.metalDark와 같은 방식, 요철은 더 약하게) */
     const S = LOWMEM ? 64 : 128, c = mkCanvas(S, S), x = c.getContext('2d'), hh = (a, b) => { const v = Math.sin(a * 41.3 + b * 67.9) * 43758.5453; return v - Math.floor(v); };
     x.fillStyle = 'rgb(115,115,115)'; x.fillRect(0, 0, S, S);
