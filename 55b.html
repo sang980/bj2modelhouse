@@ -758,7 +758,7 @@ const MAT_OPT = {
 M.counter = std(MAT_OPT.mma.color, MAT_OPT.mma.roughness);
 M.splash = std(0xffffff, .25, 0, { map: MAT_OPT.tile.map });
 M.carpet = new THREE.MeshPhysicalMaterial({ color: 0xcfc8bd, roughness: 1, map: toTex(noiseCanvas([255, 255, 255], 40), { rep: [10, 10] }), bumpMap: toTex(noiseCanvas([128, 128, 128], 150), { srgb: false, rep: [10, 10] }), bumpScale: 1.5, sheen: 1, sheenRoughness: .8, sheenColor: new THREE.Color(0x9a948a) });
-M.wall.bumpMap = toTex(noiseCanvas([128, 128, 128], 60, 256), { srgb: false, rep: [3, 3] }); M.wall.bumpScale = .15;
+M.wall.bumpMap = (() => { const S = LOWMEM ? 256 : 512, c = mkCanvas(S, S), x = c.getContext('2d'), d = x.createImageData(S, S), fq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, k = S / 512; for (let y = 0; y < S; y++) for (let i = 0; i < S; i++) { const wx = Math.floor(i / (4 * k)), wy = Math.floor(y / (4 * k)), over = (wx + wy) & 1, th = over ? Math.sin((i / (4 * k)) * Math.PI) : Math.sin((y / (4 * k)) * Math.PI), sl = fq(over ? wy : wx, over ? 3 : 7) * 14 - 7, v = 128 + th * 10 + sl + (fq(i, y) - .5) * 26, p = (y * S + i) * 4; d.data[p] = d.data[p + 1] = d.data[p + 2] = clamp255(v); d.data[p + 3] = 255; } x.putImageData(d, 0, 0); return toTex(c, { srgb: false, rep: [2, 2] }); })(); M.wall.bumpScale = .3; const WALL_BUMP = M.wall.bumpMap; /* 12-06 루프 실내 퀄리티업(55B): 벽지 결 — 상자 면마다 0~1 UV에 잡음 3번 반복이라 긴 벽은 가로로 늘어지고 좁은 벽은 눌려 보였음 → 실크 벽지 직조 결(가로·세로 실 4mm 엇갈림, 실마다 굵기 차이 + 잔 잡음) 0.5m 한 장, 아래에서 벽 상자 UV를 실제 미터로 맞춤(색은 그대로, 결만) */
 /* 11-21 OpenPBR 기준 재질 값(사용자 요청) — three.js에는 OpenPBR 셰이더가 없어, OpenPBR 표준 파라미터(base·specular_weight·coat·IOR)를 MeshPhysicalMaterial 값으로 옮김.
    고화질·표준(tier 0·1)에서만 켜고, 저화질·최저(휴대폰 기본)는 이전 값 그대로. 반사맵 촬영 때 창밖 하늘을 2.2배(HDR)로 밝혀 창이 실제 광원처럼 비치게 */
 const OPBR = {
@@ -4699,6 +4699,7 @@ makeDecorPieces(); rebuildFurnColliders(); /* 11-21: 장식 → 선택·삭제 �
 await phase('가볍게 최적화하는 중', 86);
 collectFixtures(); // 모든 조명이 만들어진 뒤: 풀 조명만 셰이더에 들어가게
 // 정적 메시 병합도 묶음마다 양보(한 번에 하면 느린 기기에서 수백 ms 멈춤). 진단용 ?nomerge: 병합 안 함(겹침 검사용)
+{ const F = [[2, 1], [2, 1], [0, 2], [0, 2], [0, 1], [0, 1]]; scene.traverse(o => { if (!o.isMesh || !o.material || o.material.bumpMap !== WALL_BUMP || !o.geometry || o.geometry.type !== 'BoxGeometry' || o.geometry.userData.mUV) return; const g = o.geometry, P = g.parameters, dim = [P.width * Math.abs(o.scale.x), P.height * Math.abs(o.scale.y), P.depth * Math.abs(o.scale.z)], uv = g.attributes.uv; if (!uv || uv.count !== 24) return; for (let fi = 0; fi < 6; fi++) for (let k = 0; k < 4; k++) { const j = fi * 4 + k; uv.setXY(j, uv.getX(j) * dim[F[fi][0]], uv.getY(j) * dim[F[fi][1]]); } uv.needsUpdate = true; g.userData.mUV = 1; }); } /* 12-06 루프(55B 벽지 결): 벽 상자 UV를 면 크기(미터)로 — 결 크기가 벽마다 같게 */
 const mergeStats = [];
 if (!new URLSearchParams(location.search).has('nomerge')) for (const grp of [structure, fixed, ceilingGroup, ...Object.values(tagGroups), ...DECOR_G]) { mergeStats.push(await mergeStatic(grp)); await yieldUI(); } // 진단용 ?nomerge: 병합 안 함(겹침 검사용)
 console.info('[55B] merged static meshes', mergeStats.reduce((a, [b, c]) => [a[0] + b, a[1] + c], [0, 0]));
