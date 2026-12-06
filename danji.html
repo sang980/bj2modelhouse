@@ -1533,7 +1533,7 @@ async function build() {
       for (let i = 0, N2 = PW * PH; i < N2; i++) { const r = id[i * 4], g = id[i * 4 + 1], b = id[i * 4 + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), lum = .299 * r + .587 * g + .114 * b, p = id[i * 4 + 3] > 200 && lum > 150 && lum < 250 && mx - mn < 34 && g - Math.max(r, b) < 6 ? 255 : 0; /* 배치도 포장은 밝은 베이지 + 짙은 점무늬: 점까지 포장으로 잡아야 광장이 잔디로 안 바뀜 */ o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = p; o[i * 4 + 3] = 255; }
       g1.putImageData(out, 0, 0); await YLD(); const m2 = cnv(PW, PH), g2 = m2.getContext('2d'); g2.filter = 'blur(8px)'; g2.drawImage(m1, 0, 0);
       const bd = g2.getImageData(0, 0, PW, PH), d = bd.data; for (let i = 0; i < d.length; i += 4) { const v = d[i] > 120 ? 255 : 0; /* 포장 안 나무 기호 구멍을 메워 매끈한 경계 */ d[i] = d[i + 1] = d[i + 2] = v; } g2.putImageData(bd, 0, 0); await YLD();
-      cleanPaths(g2, m2, PW, PH); await YLD(); /* 11-29 사용자 요청(길 정리): 잔디가 길을 톱니처럼 파고든 것·흩어진 포장 조각 정리, 동 축 방향 길은 곧은 띠로 */
+      await cleanPaths(g2, m2, PW, PH); await YLD(); /* 11-29 사용자 요청(길 정리): 잔디가 길을 톱니처럼 파고든 것·흩어진 포장 조각 정리, 동 축 방향 길은 곧은 띠로 */
       straightenMask(g2, PW, PH, 2, 6); await YLD(); /* 11-16 사용자 요청: 길 경계를 선으로 — 11-29 허용 오차 0.45m → 1.1m(더 반듯하게) */
       const m3 = cnv(PW, PH), g3 = m3.getContext('2d'); g3.filter = 'blur(1.2px)'; g3.drawImage(m2, 0, 0); const t = new THREE.CanvasTexture(m3); t.colorSpace = THREE.NoColorSpace; t.anisotropy = ANISO; return t; })();
     detailDeck(deckMat, pathMask); mk(fp, fu, deckMat); mk(wp, wu, wallMat);
@@ -2006,7 +2006,7 @@ function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcT
 
 /* ---------- 데크 바닥 디테일: 배치도 색으로 길(밝은 회색)엔 보도블록 줄눈, 잔디(녹색)엔 잔디 결을 얹어 가까이서도 또렷하게(모형의 보도블록·잔디) ---------- */
 /* 11-16 사용자 요청(단지 안쪽 길 반듯하게): 0/1 마스크의 경계를 마칭 스퀘어로 따라가 닫힌 선으로 만들고, 더글러스-포이커로 출렁임(0.4m 이하)을 펴서 다시 칠함 — 좁은 길은 깎이지 않음 */
-function cleanPaths(gOut, src, W0, H0) { /* 11-29 사용자 요청: 단지 데크 길 정리 — 배치도 그림에서 딴 길 마스크(0.18m/px)는 잔디 화단이 길 가장자리를 톱니처럼 파고들고(삐뚤삐뚤), 작은 포장 조각이 잔디 속에 흩어져 있었음.
+async function cleanPaths(gOut, src, W0, H0) { /* 12-06 루프(성능): 한 번에 0.85초 멈추던 것 → 단계마다 양보(YLD) */ /* 11-29 사용자 요청: 단지 데크 길 정리 — 배치도 그림에서 딴 길 마스크(0.18m/px)는 잔디 화단이 길 가장자리를 톱니처럼 파고들고(삐뚤삐뚤), 작은 포장 조각이 잔디 속에 흩어져 있었음.
    절반 해상도(0.36m/px)에서: ① 닫기(약 1.7m 미만 잔디 틈 메움) + 열기(가는 가시 제거) ② 넓이 약 80m² 미만 포장 조각은 동 축에 맞춘 반듯한 네모로 바꾸고 약 45m² 미만 잔디 구멍은 메움 ③ 동 축(−30°) 방향 21m 창 평균이 30%(직각 방향은 50%) 넘으면 길 → 축 방향 길은 고른 폭의 곧은 띠, 톱니는 사라짐
    ④ 축과 비스듬한 길(단지 둘레 곡선 등)은 곧은 띠에서 5m 넘게 떨어진 원래 길 조각을 되살려 이어 붙임 ⑤ 다시 작은 조각 정리 → 원래 해상도로 되돌려 그림(결정적, 난수 안 씀) */
   const W = W0 >> 1, H = H0 >> 1, AX = Math.atan2(-.4985, .86689), mk = () => cnv(W, H), get = cv => cv.getContext('2d').getImageData(0, 0, W, H);
@@ -2025,9 +2025,9 @@ function cleanPaths(gOut, src, W0, H0) { /* 11-29 사용자 요청: 단지 데�
     for (let i = 0; i < Dm * Dm; i++) { const p = out[i] ? 255 : 0; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = p; d[i * 4 + 3] = 255; } rg.putImageData(id, 0, 0);
     const o2 = mk(), g2 = o2.getContext('2d'); g2.fillStyle = '#000'; g2.fillRect(0, 0, W, H); g2.translate(W / 2, H / 2); g2.rotate(AX); g2.drawImage(r, -Dm / 2, -Dm / 2); return o2; };
   const h0 = mk(); { const g = h0.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, W, H); }
-  const pads = []; let C = thr(h0, 4, 25); C = thr(C, 4, 230); C = thr(C, 1.5, 225); C = thr(C, 1.5, 30); cc(C, 650, true, pads); cc(C, 375, false);
-  let A = axis(C, 60, .3, .5); /* 축 방향은 30%만 길이어도 띠(톱니가 많은 길도 폭 유지), 직각 방향은 50% */ A = thr(A, 1.25, 225); A = thr(A, 1.25, 30);
-  const near = thr(A, 11.5, 30), R = op(C, near, (c, n) => c && !n), R2 = op(C, thr(R, 11.5, 30), (c, n) => c && n), F = op(A, R2, (x, y) => x || y); cc(F, 375, true); cc(F, 375, false); /* 12-05 사용자 요청(단지 내 길 반듯하게 연결): 동 축(U·V) 방향으로 7m 이하 끊긴 길 틈을 메우되, 메운 조각의 옆 폭이 5m 이하(길 폭 다리)일 때만 — 나란한 두 길 사이 긴 잔디 띠·넓은 화단은 그대로 */
+  const pads = []; let C = thr(h0, 4, 25); C = thr(C, 4, 230); C = thr(C, 1.5, 225); C = thr(C, 1.5, 30); cc(C, 650, true, pads); await YLD(); cc(C, 375, false); await YLD();
+  let A = axis(C, 60, .3, .5); /* 축 방향은 30%만 길이어도 띠(톱니가 많은 길도 폭 유지), 직각 방향은 50% */ A = thr(A, 1.25, 225); A = thr(A, 1.25, 30); await YLD();
+  const near = thr(A, 11.5, 30), R = op(C, near, (c, n) => c && !n), R2 = op(C, thr(R, 11.5, 30), (c, n) => c && n), F = op(A, R2, (x, y) => x || y); await YLD(); cc(F, 375, true); await YLD(); cc(F, 375, false); await YLD(); /* 12-05 사용자 요청(단지 내 길 반듯하게 연결): 동 축(U·V) 방향으로 7m 이하 끊긴 길 틈을 메우되, 메운 조각의 옆 폭이 5m 이하(길 폭 다리)일 때만 — 나란한 두 길 사이 긴 잔디 띠·넓은 화단은 그대로 */
   { const Dm = Math.ceil(Math.hypot(W, H)), r = cnv(Dm, Dm), rg = r.getContext('2d'); rg.fillStyle = '#000'; rg.fillRect(0, 0, Dm, Dm); rg.translate(Dm / 2, Dm / 2); rg.rotate(-AX); rg.drawImage(F, -W / 2, -H / 2); rg.setTransform(1, 0, 0, 1, 0, 0);
     const id = rg.getImageData(0, 0, Dm, Dm), d = id.data, N = Dm * Dm, v = new Uint8Array(N), add = new Uint8Array(N), Lm = 19, Wm = 14, st = new Int32Array(N), list = new Int32Array(N); for (let i = 0; i < N; i++) v[i] = d[i * 4] > 127 ? 1 : 0;
     for (const dir of [0, 1]) { const f = new Uint8Array(N), at = (a, b) => dir ? b * Dm + a : a * Dm + b;
@@ -2036,7 +2036,7 @@ function cleanPaths(gOut, src, W0, H0) { /* 11-29 사용자 요청: 단지 데�
         while (sp) { const i = st[--sp]; list[n++] = i; const x = i % Dm, y = (i / Dm) | 0, pa = dir ? x : y; if (pa < lo) lo = pa; if (pa > hi) hi = pa; for (const j of [x > 0 ? i - 1 : -1, x < Dm - 1 ? i + 1 : -1, y > 0 ? i - Dm : -1, y < Dm - 1 ? i + Dm : -1]) { if (j < 0 || f[j] !== 1) continue; f[j] = 2; st[sp++] = j; } }
         if (hi - lo + 1 <= Wm && n >= 6) for (let k = 0; k < n; k++) add[list[k]] = 1; } }
     let nb = 0; for (let i = 0; i < N; i++) { const p = add[i] ? 255 : 0; if (add[i] && !v[i]) nb++; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = p; d[i * 4 + 3] = 255; } rg.putImageData(id, 0, 0);
-    const g2 = F.getContext('2d'); g2.save(); g2.globalCompositeOperation = 'lighten'; g2.translate(W / 2, H / 2); g2.rotate(AX); g2.drawImage(r, -Dm / 2, -Dm / 2); g2.restore(); console.log('path bridges px', nb); }
+    const g2 = F.getContext('2d'); g2.save(); g2.globalCompositeOperation = 'lighten'; g2.translate(W / 2, H / 2); g2.rotate(AX); g2.drawImage(r, -Dm / 2, -Dm / 2); g2.restore(); console.log('path bridges px', nb); } await YLD();
   { const g = F.getContext('2d'); g.fillStyle = '#fff'; for (const [u0, u1, v0, v1] of pads) { g.beginPath(); for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) g.lineTo(u * ca - v * sa, u * sa + v * ca); g.closePath(); g.fill(); } }
   { /* 12-05 사용자 요청(길 반듯하게 연결): 잔디 속에 떨어져 있던 동 옆 작은 포장 네모 → 동 축(U·V) 네 방향 중 동 건물을 지나지 않고 가장 가까운 길(25m 안)까지 곧은 띠(폭 최대 2.5m)로 이음 */
     const kf = W0 / 2655 / 2, sd = 1 / .1375 * kf, BL = DONG.flatMap(D => D.w.map(w => { const ax = w.a[0] * kf, ay = w.a[1] * kf, bx = w.b[0] * kf, by = w.b[1] * kf, L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L, o = .8 * sd; return { ax: ax - uy * o, ay: ay + ux * o, ux, uy, L, hd: 5.8 * sd, ex: .8 * sd }; }));
@@ -2050,8 +2050,8 @@ function cleanPaths(gOut, src, W0, H0) { /* 11-29 사용자 요청: 단지 데�
       if (!best) continue; const hw = Math.min(3.5, (best.du ? v1 - v0 : u1 - u0) / 2), { du, dv, e0, t } = best, Q = [];
       for (const [tt, ss] of [[e0 - 1, -hw], [t + 1, -hw], [t + 1, hw], [e0 - 1, hw]]) Q.push(XY(uc + du * tt + dv * ss, vc + dv * tt + du * ss));
       g.beginPath(); for (const q of Q) g.lineTo(q[0], q[1]); g.closePath(); g.fill(); nc++; }
-    console.log('pad links', nc, 'of', pads.length); }
-  rectLawns(F, W, H, W0); rectLawns(F, W, H, W0, Math.atan2(.4985, .86689)); /* 12-06: 동쪽 ㄱ자 동(109~113, +30°) 쪽 길도 */
+    console.log('pad links', nc, 'of', pads.length); } await YLD();
+  rectLawns(F, W, H, W0); await YLD(); rectLawns(F, W, H, W0, Math.atan2(.4985, .86689)); await YLD(); /* 12-06: 동쪽 ㄱ자 동(109~113, +30°) 쪽 길도 */
   gOut.save(); gOut.setTransform(1, 0, 0, 1, 0, 0); gOut.globalCompositeOperation = 'copy'; gOut.filter = 'blur(1px)'; gOut.imageSmoothingEnabled = true; gOut.drawImage(F, 0, 0, W0, H0); gOut.restore();
   const id = gOut.getImageData(0, 0, W0, H0), d = id.data; for (let i = 0; i < d.length; i += 4) { const v = d[i] > 127 ? 255 : 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } gOut.putImageData(id, 0, 0); }
 function rectLawns(F, W, H, W0, AXg = Math.atan2(-.4985, .86689)) { /* 12-06 사용자: "단지의 길이 반듯반듯 직사각형 모양이어야 한다" — 동 축(−30°)으로 돌린 좌표에서 길·잔디 경계선(줄마다 바뀌는 자리)을 앞뒤 5m 줄들의 같은 종류 경계 중앙값(±2.5m 안)으로 옮김 → 물결·혹으로 구불던 가장자리가 동 축과 나란한 곧은 변, 모서리는 직각. 비스듬한 단지 둘레 길은 이웃 줄 경계가 고르게 밀려 있어 중앙값이 제자리(기울기 그대로). 가로·세로 두 번씩 — 결정적 */
