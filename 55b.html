@@ -2366,6 +2366,11 @@ await yieldIf(); { const g = fixed;
   await yieldIf(); paperHolder(6.5, 6.895, 0, -1, .72); callBell(6.3, 6.895, 0, -1, 1.05, g);                              // 변기 옆 남쪽 벽
   await yieldIf(); dispenser(5.97, 1.28, 5.87, 0xc9b8a0, Math.PI / 2); dispenser(5.97, 1.28, 5.95, 0x8f8a83, Math.PI / 2); grassPot(5.97, 1.28, 6.72); // 돌 선반 위
   await yieldIf(); toothSet(5.96, 1.28, 6.2, -Math.PI / 2, 0xd5ddd3); /* 11-22: 세면기 옆 돌 선반(벽 서쪽) — 세이지 컵 */
+  if (!LOWMEM) { /* 12-07 루프 소품 퀄리티업(55B 욕실2 돌 선반): 비어 있던 양치컵과 풀 화분 사이에 유리 화장솜 병 — 맑은 유리 몸통(두꺼운 바닥·입술) + 안에 동그란 화장솜 12(살짝 눌린 공) + 원목 뚜껑(손잡이 꼭지) */
+    const cg = new THREE.Group(); cg.position.set(WX(5.97), 1.28, WZ(6.53)); g.add(cg); const L = (pts, n) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), n);
+    mesh(L([[0, 0], [.034, 0], [.036, .004], [.036, .088], [.033, .092], [.031, .09], [.031, .008], [0, .008]], 40), std(0xe6eef0, .05, 0, { transparent: true, opacity: .3, depthWrite: false }), 0, 0, 0, cg, { cast: false });
+    const cm = std(0xfbfaf6, .95); for (let k = 0; k < 12; k++) { const a = k * 2.4, r = k < 5 ? .015 : .014, b = mesh(new THREE.SphereGeometry(r, 14, 10), cm, Math.cos(a) * (k % 4 ? .014 : .004), .018 + Math.floor(k / 4) * .022 + (k % 2) * .004, Math.sin(a) * (k % 4 ? .014 : .004), cg, { cast: false }); b.scale.y = .82; }
+    const wd = std(0xa57a4f, .55); mesh(L([[0, 0], [.037, 0], [.038, .004], [.037, .014], [.03, .016], [0, .016]], 40), wd, 0, .092, 0, cg); mesh(new THREE.SphereGeometry(.009, 16, 10), wd, 0, .112, 0, cg); }
   /* VR: 욕실1·2 세면기 앞 황마 발매트 + 회색 슬리퍼(앞코가 세면기 쪽) */
   await yieldIf(); const bathMat = (w, d, h, m, x, z, r = .045) => { const bv = .004, a = w / 2 - r - bv, b = d / 2 - r - bv, s = new THREE.Shape(); /* 11-23 루프 욕실 소품(55A·55C와 같은 방식): 모서리 각진 얇은 판 발매트 → 모서리 둥글고 가장자리가 둥글게 말린 매트(무늬는 판 전체에 한 번 펴 바름) */
     s.absarc(a, b, r, 0, Math.PI / 2); s.absarc(-a, b, r, Math.PI / 2, Math.PI); s.absarc(-a, -b, r, Math.PI, Math.PI * 1.5); s.absarc(a, -b, r, Math.PI * 1.5, Math.PI * 2);
