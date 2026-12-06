@@ -3179,6 +3179,20 @@ function mergeKids(G) { const envS = new Set(envMeshes), pk = new Set(pickables)
   if (dead.size) { const keep = envMeshes.filter(o => !dead.has(o)); envMeshes.length = 0; envMeshes.push(...keep, ...addE); }
   return [n0, n1, dead]; }
 function mergeAllKids() { const t0 = performance.now(), dead = new Set(); let n0 = 0, n1 = 0; for (const G of MKG) { const [a, b, d] = mergeKids(G); n0 += a; n1 += b; d.forEach(o => dead.add(o)); }
+  { /* 12-07 루프(프레임): 묶음 안에서 합친 뒤에도 동 출입구(ENTR 31곳 × 8)·옥상·놀이기구처럼 같은 재질을 쓰는 묶음이 묶음마다 따로 그려지던 것 → 장면 바로 아래 묶음끼리 같은 재질·같은 160m 칸이면 세계 좌표로 한 덩어리(모양·자리 그대로, 거울 뒤집힌 묶음은 뺌) */
+    const envS = new Set(envMeshes), pk = new Set(pickables), K = new Map(), OBR = THREE.Object3D.prototype.onBeforeRender, c = new THREE.Vector3();
+    const plain = g => Object.values(g.attributes).every(q => !q.isInterleavedBufferAttribute && q.array instanceof Float32Array && !q.normalized);
+    scene.updateMatrixWorld(true);
+    for (const G of MKG) { if (G.parent !== scene || !G.visible) continue;
+      for (const o of G.children) { if (!o.isMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material) || pk.has(o) || o.onBeforeRender !== OBR || !o.visible || o.matrixWorld.determinant() <= 0) continue; const g = o.geometry;
+        if (!g.attributes.position || Object.keys(g.morphAttributes || {}).length || g.groups.length > 1 || !plain(g)) continue; if (!g.boundingSphere) g.computeBoundingSphere(); c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+        const k = [o.material.uuid, o.renderOrder, o.castShadow, o.receiveShadow, envS.has(o), Object.keys(g.attributes).sort().join(), Math.floor(c.x / 160), Math.floor(c.z / 160)].join('|'); let a = K.get(k); if (!a) K.set(k, a = []); a.push(o); } }
+    const addE = [], dx = new Set();
+    for (const a of K.values()) { if (a.length < 2) continue; const gs = a.map(o => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); return g.applyMatrix4(o.matrixWorld); }), ks = Object.keys(gs[0].attributes); let tot = 0; for (const g of gs) tot += g.attributes.position.count; const mg = new THREE.BufferGeometry();
+      for (const k of ks) { const z = gs[0].attributes[k].itemSize, out = new Float32Array(tot * z); let p = 0; for (const g of gs) { out.set(g.attributes[k].array.subarray(0, g.attributes[k].count * z), p); p += g.attributes[k].count * z; } mg.setAttribute(k, new THREE.BufferAttribute(out, z)); }
+      gs.forEach(g => g.dispose()); mg.computeBoundingSphere(); mg.computeBoundingBox(); const m = new THREE.Mesh(mg, a[0].material); m.renderOrder = a[0].renderOrder; m.castShadow = a[0].castShadow; m.receiveShadow = a[0].receiveShadow; scene.add(m);
+      a.forEach(o => { o.parent.remove(o); dead.add(o); dx.add(o); }); if (envS.has(a[0])) addE.push(m); n0 += a.length; n1++; }
+    if (dx.size) { const keep = envMeshes.filter(o => !dx.has(o)); envMeshes.length = 0; envMeshes.push(...keep, ...addE); } }
   const used = new Set(); scene.traverse(o => { if (o.geometry) used.add(o.geometry); }); const gd = new Set(); dead.forEach(o => { if (!used.has(o.geometry)) gd.add(o.geometry); }); gd.forEach(g => g.dispose());
   window.__mergeKids = { groups: MKG.length, from: n0, to: n1, ms: Math.round(performance.now() - t0) }; MKG.length = 0; }
 function mergeFlat() { /* 12-06 루프(프레임): 바닥에 까는 칠·띠 조각(drapePoly·flatP — 차선·주차선·빗금·길 띠 수백 개)을 같은 재질·같은 그리기 순서·같은 160m 칸끼리 한 덩어리로 — 그리기 호출 수백 번 줄임(모양·자리 그대로, 칸으로 나눠 화면 밖 빼기는 유지). 창밖 촬영 모드는 그대로 */
