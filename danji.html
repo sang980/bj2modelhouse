@@ -5607,7 +5607,7 @@ async function buildOSM() {
         stripe(W0, u, n, tc, -7.6, gap + 7.6, 4.5, [gap / 2 - 1.1, gap / 2 + .7], s2 => s2 < gap / 2 ? yW : yE);
         for (const [t0, sA, sB] of [[tc + 2.25 + 2.2, -7.6, gap / 2 - 1.1], [tc - 2.25 - 2.65, gap / 2 + .7, gap + 7.6]]) { const ym = heightAt(W0[0] + u[0] * t0 + n[0] * (sA + sB) / 2, W0[1] + u[1] * t0 + n[1] * (sA + sB) / 2) + .5; /* 정지선(흰 실선 45cm): 남행은 횡단보도 북쪽, 북행은 남쪽 — 다가오는 차로 전체 */
           for (const k of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const tt = t0 + k[0] * .45, ss = k[1] ? sB : sA; cw.push(W0[0] + u[0] * tt + n[0] * ss, ym, W0[1] + u[1] * tt + n[1] * ss); } }
-        if (!LOW) { const SB = sigBatch1130(); /* 동문 횡단보도와 같은 신호: 양끝 보도 기둥 + 차로 위 팔 + 가로형 신호 + 기둥의 보행 신호 */
+        if (!LOW || DESK) { const SB = sigBatch1130(); /* 12-06 루프(데스크톱 조감도): 데스크톱에도 */ /* 동문 횡단보도와 같은 신호: 양끝 보도 기둥 + 차로 위 팔 + 가로형 신호 + 기둥의 보행 신호 */
           for (const [sx, sg2] of [[-9.6, 1], [gap + 9.6, -1]]) { const px = W0[0] + u[0] * (tc - 3.2) + n[0] * sx, pz = W0[1] + u[1] * (tc - 3.2) + n[1] * sx, y0 = heightAt(px, pz) - .1, ax = n[0] * sg2, az = n[1] * sg2, len = 6.5;
             SB.sig(px, y0, pz, ax, az, len, u[0] * sg2, u[1] * sg2); SB.ped(px + ax * .26, y0, pz + az * .26, ax, az); }
           SB.done(); } }
@@ -5621,7 +5621,7 @@ async function buildOSM() {
       const Wc = [W0[0] + u[0] * tc, W0[1] + u[1] * tc], Ec = [E0[0] + u[0] * tc, E0[1] + u[1] * tc], yW = heightAt(Wc[0], Wc[1]) + .5, yE = heightAt(Ec[0], Ec[1]) + .5, gap = (Ec[0] - Wc[0]) * n[0] + (Ec[1] - Wc[1]) * n[1];
       for (let s = -7.6; s < gap + 7.6; s += .95) { if (s > gap / 2 - 1 && s < gap / 2 + .6) continue; const y = s < gap / 2 ? yW : yE; for (const k of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const tt = tc - 2.25 + k[0] * 4.5, ss = s + k[1] * .45; cw.push(W0[0] + u[0] * tt + n[0] * ss, y, W0[1] + u[1] * tt + n[1] * ss); } }
       const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cw, 3)); cg.computeVertexNormals(); const cm = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ color: '#e6e6e0', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })); cm.receiveShadow = true; cm.renderOrder = 4; scene.add(cm); envMeshes.push(cm);
-      if (!LOW) { const SB = sigBatch1130(); /* 로드뷰(136동 앞): 동문 횡단보도 양끝에 신호등(팔 + 가로형 신호) */
+      if (!LOW || DESK) { const SB = sigBatch1130(); /* 12-06 루프(데스크톱 조감도): 데스크톱에도 */ /* 로드뷰(136동 앞): 동문 횡단보도 양끝에 신호등(팔 + 가로형 신호) */
         for (const [sx, sg2] of [[-9.6, 1], [gap + 9.6, -1]]) { const px = W0[0] + u[0] * (tc - 3.2) + n[0] * sx, pz = W0[1] + u[1] * (tc - 3.2) + n[1] * sx, y0 = heightAt(px, pz) - .1, ax = n[0] * sg2, az = n[1] * sg2, len = 6.5;
           SB.sig(px, y0, pz, ax, az, len, u[0] * sg2, u[1] * sg2); SB.ped(px + ax * .26, y0, pz + az * .26, ax, az); }
         SB.done(); } }
