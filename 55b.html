@@ -4954,6 +4954,17 @@ await yieldUI();
   mesh(RB(.12, .024, .07, .006, 2), bw, -.18, .03, 0, tr); wheels(-.18); for (const s of [-1, 1]) { mesh(BX(.12, .035, .006), blu, -.18, .059, s * .032, tr, { cast: false }); mesh(BX(.006, .035, .058), blu, -.18 + s * .057, .059, 0, tr, { cast: false }); }
   for (const [x, z, c, ry] of [[-.207, -.006, 0xf2c94c, .3], [-.178, .008, 0x6fb35a, -.25], [-.15, -.004, 0xd8453a, .55]]) mesh(LOWMEM ? BX(.026, .026, .026) : RB(.026, .026, .026, .0035, 2), std(c, .5), x, .055, z, tr, { cast: false }).rotation.y = ry;
   mesh(RB(.12, .024, .07, .006, 2), bw, -.34, .03, 0, tr); wheels(-.34); mesh(CY(.026, .026, .1, LOWMEM ? 20 : 40), std(0x6fb35a, .45), -.34, .07, 0, tr).rotation.z = Math.PI / 2; for (const x of [-.375, -.305]) mesh(CY(.028, .028, .006, LOWMEM ? 20 : 40), std(0xf2f0ea, .5), x, .07, 0, tr, { cast: false }).rotation.z = Math.PI / 2; }
+{ /* 12-07 루프 소품 퀄리티업(55B 알파룸): 휴지통 없던 D자 책상 — 창 쪽 끝 의자 옆 바닥에 라탄 휴지통(지름 24cm·높이 30cm, 위로 살짝 벌어진 바구니: 가로 엮음 결 그림 + 둥근 테 + 안쪽 짙은 바닥, 책상과 같이 옮겨지고 숨김) */
+  const bg = new THREE.Group(); bg.position.set(-.55, 0, .42); alphaDesk.add(bg);
+  const WS = LOWMEM ? 2 : 4, c = mkCanvas(128 * WS, 64 * WS), x = c.getContext('2d'); x.scale(WS, WS); x.fillStyle = '#c8a679'; x.fillRect(0, 0, 128, 64);
+  for (let r = 0; r < 16; r++) for (let k = 0; k < 16; k++) { const o = (r & 1) * 4; x.fillStyle = (r + k) & 1 ? 'rgba(120,85,45,.28)' : 'rgba(255,240,210,.22)'; x.beginPath(); x.ellipse(k * 8 + o, r * 4 + 2, 4.2, 1.7, 0, 0, 7); x.fill(); }
+  x.fillStyle = 'rgba(90,60,30,.25)'; for (let k = 0; k < 128; k += 8) x.fillRect(k, 0, .7, 64);
+  const t = toTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2);
+  const wv = std(0xffffff, .85, 0, { map: t, side: THREE.DoubleSide }), seg = LOWMEM ? 24 : 48;
+  mesh(new THREE.LatheGeometry([[.105, 0], [.106, .004], [.12, .3]].map(([a, b]) => new THREE.Vector2(a, b)), seg), wv, 0, 0, 0, bg);
+  mesh(CY(.104, .104, .006, seg), std(0x6b4f33, .9), 0, .006, 0, bg, { cast: false });
+  const rim = mesh(new THREE.TorusGeometry(.12, .008, 8, seg), std(0xb08a5c, .75), 0, .3, 0, bg); rim.rotation.x = Math.PI / 2;
+  const pp = mesh(new THREE.SphereGeometry(.035, 14, 10), std(0xf4f2ec, .95), .02, .24, -.01, bg); pp.scale.set(1.1, .8, .9); /* 구겨 버린 종이 한 뭉치 */ }
 { const hp = new THREE.Group(); hp.position.set(.33, .796, .08); hp.rotation.y = .5; alphaDesk.add(hp); /* 11-23 루프 소품: 55B 알파룸 D자 책상 둥근 쪽 끝에 눕혀 둔 크림색 헤드폰 — 반원 머리띠(안쪽 갈색 쿠션 띠) + 양쪽 둥근 귀 컵(바깥 은색 테) + 위를 보는 갈색 가죽 귀 패드·짙은 망 (책상과 같이 움직임) */
   const cr = std(0xe3d7c3, .45), pd = std(0x7a5a42, .8), mt = std(0xc9ccd1, .3, .8);
   { const b = mesh(new THREE.TorusGeometry(.085, .009, 10, 32, Math.PI), cr, 0, .012, 0, hp); b.rotation.x = -Math.PI / 2; const c = mesh(new THREE.TorusGeometry(.0765, .0055, 8, 28, Math.PI * .8), pd, 0, .012, 0, hp, { cast: false }); c.rotation.set(-Math.PI / 2, 0, Math.PI * .1); }
