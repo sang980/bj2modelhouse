@@ -3227,6 +3227,21 @@ function mergeFlat() { /* 12-06 루프(프레임): 바닥에 까는 칠·띠 조
   if (dead.size) { const keep = envMeshes.filter(o => !dead.has(o)); envMeshes.length = 0; envMeshes.push(...keep, ...addE); }
   window.__mergeFlat = { from: n0, to: n1, ms: Math.round(performance.now() - t0) }; }
 
+
+function mergeRoot() { /* 12-07 루프(프레임): 묶음(MKG)·바닥 칠(mergeFlat) 어디에도 안 들어가 장면 바로 아래 하나씩 놓인 작은 부품(정자·벤치·담장·옥상 기계실 등 ≈ 320개)을 같은 재질·같은 그림자·같은 160m 칸끼리 세계 좌표로 한 덩어리 — 클릭 판정(동·라벨), 반투명, 매 프레임 바뀌는 것(live), 손대는 것(onBeforeRender)은 뺌. 주변 건물 끄기(envMeshes)는 합친 것으로 넘김. 촬영(?cap)은 그대로 */
+  const t0 = performance.now(), envS = new Set(envMeshes), keep = new Set(), K = new Map(), OBR = THREE.Object3D.prototype.onBeforeRender, c = new THREE.Vector3(); for (const o of [...pickables, ...labels]) o.traverse && o.traverse(q => keep.add(q));
+  const plain = g => Object.values(g.attributes).every(q => !q.isInterleavedBufferAttribute && q.array instanceof Float32Array && !q.normalized);
+  scene.updateMatrixWorld(true);
+  for (const o of scene.children) { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || Array.isArray(o.material) || keep.has(o) || o.onBeforeRender !== OBR || !o.visible || o.material.transparent || o.userData.mgd || o.matrixWorld.determinant() <= 0) continue; const g = o.geometry;
+    if (!g.attributes.position || g.userData.live || Object.keys(g.morphAttributes || {}).length || !plain(g) || g.attributes.position.count > 20000) continue; if (!g.boundingSphere) g.computeBoundingSphere(); c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+    const k = [o.material.uuid, o.renderOrder, o.castShadow, o.receiveShadow, envS.has(o), Object.keys(g.attributes).sort().join(), Math.floor(c.x / 160), Math.floor(c.z / 160)].join('|'); let a = K.get(k); if (!a) K.set(k, a = []); a.push(o); }
+  const dead = new Set(), addE = []; let n0 = 0, n1 = 0;
+  for (const a of K.values()) { if (a.length < 2) continue; const gs = a.map(o => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); return g.applyMatrix4(o.matrixWorld); }), ks = Object.keys(gs[0].attributes); let tot = 0; for (const g of gs) tot += g.attributes.position.count; const mg = new THREE.BufferGeometry();
+    for (const k of ks) { const z = gs[0].attributes[k].itemSize, out = new Float32Array(tot * z); let p = 0; for (const g of gs) { out.set(g.attributes[k].array.subarray(0, g.attributes[k].count * z), p); p += g.attributes[k].count * z; } mg.setAttribute(k, new THREE.BufferAttribute(out, z)); }
+    gs.forEach(g => g.dispose()); mg.computeBoundingSphere(); mg.computeBoundingBox(); const m = new THREE.Mesh(mg, a[0].material); m.renderOrder = a[0].renderOrder; m.castShadow = a[0].castShadow; m.receiveShadow = a[0].receiveShadow; m.userData.mgd = a.length; scene.add(m);
+    a.forEach(o => { scene.remove(o); dead.add(o); }); if (envS.has(a[0])) addE.push(m); n0 += a.length; n1++; }
+  if (dead.size) { const kp = envMeshes.filter(o => !dead.has(o)); envMeshes.length = 0; envMeshes.push(...kp, ...addE); const used = new Set(); scene.traverse(o => { if (o.geometry) used.add(o.geometry); }); dead.forEach(o => { if (!used.has(o.geometry)) o.geometry.dispose(); }); }
+  window.__mergeRoot = { from: n0, to: n1, ms: Math.round(performance.now() - t0) }; }
 async function buildSchools() { window.__roofImp5 = CAPQ ? [] : null; /* 12-05 사용자: 도서관 옥상 나무도 임포스터로 */
   await YLD();
   const mk = draw => { const c = cnv(512 * TQ2, 256 * TQ2), g = c.getContext('2d'); g.scale(TQ2, TQ2); draw(g); const t = tex(c); return new THREE.MeshStandardMaterial({ map: t, roughnessMap: roughFrom(t), roughness: 1, envMapIntensity: .6 }); };
@@ -7052,6 +7067,7 @@ async function capHome(spec) { const LO1 = /[?&]lo=1/.test(location.search); /* 
   try { await build(); } catch (e) { console.error(e); $('#loading p').textContent = '불러오기 중 문제가 생겼습니다: ' + e.message; return; }
   if (!CAP_MODE) try { mergeFlat(); } catch (e) { console.warn('mergeFlat', e); }
   if (!CAP_MODE) try { mergeAllKids(); } catch (e) { console.warn('mergeKids', e); }
+  if (!CAP_MODE) try { mergeRoot(); } catch (e) { console.warn('mergeRoot', e); }
   if (!CAP_MODE) setTimeout(() => texDedup().catch(e => console.warn('texDedup', e)).then(() => texFree()).then(() => geoFree()).catch(e => console.warn('texFree', e)), 1500);
   if (!CAP_MODE) setTimeout(() => texFree().then(() => geoFree()).catch(e => console.warn('texFree', e)), 30000);
   if (!CAP_MODE) try { /* 12-06 루프(프레임): 반지름 4m 안 작은 물체(간판·표지·소품 조각)가 화면에서 1픽셀 반도 안 되면(먼 거리) 그리기에서 뺌 — 0.2초마다 거리·화각으로 다시 재서 가까워지면 바로 다시 그림(.visible 대신 레이어 1이라 다른 켜고 끄기와 안 섞임, 그림자 카메라는 레이어 1도 봄) */
