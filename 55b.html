@@ -2175,7 +2175,7 @@ toiletBrush(5.24, .62); toiletBrush(6.1, 6.25); /* 휴지통 앞 */
   ceilingPanel(6.47, 6.97, 5.84, 6.34, .8, 2.2);
 }
 await yieldUI();
-let _bLeaf = null, _bLeafM = null, _gBlade = null, _gBladeM = null; let SHV_O = null; let SHV_B = null; /* 11-22: 책장 검은 화병 재질 공유 */ /* 11-22: 욕실 유리병 꽃 잎 모양·재질 공유 */
+let _bLeaf = null, _bLeafM = null, _gBlade = null, _gBladeM = null; let SHV_O = null; let SHV_J = null; let SHV_B = null; /* 11-22: 책장 검은 화병 재질 공유 */ /* 11-22: 욕실 유리병 꽃 잎 모양·재질 공유 */
 // ── 욕실 소품(VR) ──
 { const g = fixed;
   // 수건 무늬: 위는 흰 타월, 아래 30%는 회색 띠(이음선) + 잔결
@@ -3764,7 +3764,15 @@ function systemShelf(g, x0, x1, z0, z1, alongZ, { chest = false, chestStart = fa
     box(ca, cb, 1.2, 1.22, .02, dep - .02, white); box(ca, cb, 1.19, 1.225, dep - .03, dep - .015, blk);
     if (style === 'b') { const [hx, , hz] = P((ca + cb) / 2, 0, cd * .5), ry = alongZ ? (wallMin ? Math.PI / 2 : -Math.PI / 2) : 0, gold = std(0xc9a64a, .25, .9); /* VR 55B: 서랍장 위 갈색 보석함 + 향수병, 위 선반 검정 원형 퀼팅백(검정 받침) + 액자 + 작은 병 */
       const t1 = new THREE.Group(); t1.position.set(hx, .68, hz); t1.rotation.y = ry; g.add(t1);
-      mesh(RB(.2, .075, .13, .008, 2), std(0x3a2a20, .4), -.04, .0375, 0, t1); mesh(BX(.203, .004, .133), std(0x22180f, .5), -.04, .056, 0, t1, { cast: false });
+      if (LOWMEM) { mesh(RB(.2, .075, .13, .008, 2), std(0x3a2a20, .4), -.04, .0375, 0, t1); mesh(BX(.203, .004, .133), std(0x22180f, .5), -.04, .056, 0, t1, { cast: false }); }
+      else { /* 12-06 루프 소품 퀄리티업(55B 침실 서랍장 위 갈색 보석함, 데스크톱): 민 갈색 상자 → 사피아노 가죽(잘게 엇갈린 빗금 눌림 결·잔 모공·은은한 광택) + 뚜껑 둘레 가는 박음질 띠(짙은 갈색 이음매 + 크림 실땀) + 앞면 금색 잠금쇠 — 결정적 값 */
+        const LM = SHV_J || (SHV_J = (() => { const jq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, c = mkCanvas(512, 512), q = c.getContext('2d'); q.fillStyle = '#4a3427'; q.fillRect(0, 0, 512, 512);
+          q.lineWidth = 1; for (let i = -512; i < 512; i += 3) { q.strokeStyle = 'rgba(25,15,9,' + (.12 + jq(i, 1) * .14).toFixed(3) + ')'; q.beginPath(); q.moveTo(i, 0); q.lineTo(i + 512, 512); q.stroke(); q.strokeStyle = 'rgba(120,88,66,' + (.05 + jq(i, 2) * .08).toFixed(3) + ')'; q.beginPath(); q.moveTo(i + 512, 0); q.lineTo(i, 512); q.stroke(); }
+          for (let i = 0; i < 5000; i++) { q.fillStyle = jq(i, 3) < .6 ? 'rgba(20,12,7,.25)' : 'rgba(140,105,80,.18)'; q.fillRect(jq(i, 4) * 512, jq(i, 5) * 512, 1, 1); }
+          const t = toTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: t, roughness: .5, clearcoat: .2, clearcoatRoughness: .45, sheen: .3, sheenColor: new THREE.Color(0x7a5a44), sheenRoughness: .6 }); })());
+        mesh(RB(.2, .075, .13, .008, 2), LM, -.04, .0375, 0, t1); mesh(BX(.203, .004, .133), std(0x22180f, .5), -.04, .056, 0, t1, { cast: false });
+        const st = std(0xe8dcc4, .7); for (let k = 0; k < 18; k++) { const x = -.04 - .09 + k * .0106; mesh(BX(.005, .0012, .0012), st, x, .049, .0656, t1, { cast: false }); mesh(BX(.005, .0012, .0012), st, x, .049, -.0656, t1, { cast: false }); } for (let k = 0; k < 11; k++) { const z = -.055 + k * .011; mesh(BX(.0012, .0012, .005), st, -.1406, .049, z, t1, { cast: false }); mesh(BX(.0012, .0012, .005), st, .0606, .049, z, t1, { cast: false }); }
+        mesh(RB(.022, .016, .004, .0015, 2), gold, -.04, .052, .0665, t1, { cast: false }); mesh(CY(.003, .003, .002, 12), std(0x8a7030, .3, .9), -.04, .052, .0688, t1, { cast: false }).rotation.x = Math.PI / 2; }
       { const o = mesh(new THREE.TorusGeometry(.022, .007, 8, 18), gold, -.07, .081, .01, t1, { cast: false }); o.rotation.x = Math.PI / 2; for (let i = 0; i < 5; i++) mesh(new THREE.SphereGeometry(.007, 8, 6), std(0xf3efe6, .25), -.03 + i * .012, .08, -.02 + Math.sin(i) * .01, t1, { cast: false }); }
       mesh(RB(.035, .06, .025, .005, 2), std(0x8a5524, .08, 0, { transparent: true, opacity: .8 }), .1, .03, .02, t1, { cast: false }); mesh(CY(.009, .009, .02, 12), M.black, .1, .07, .02, t1, { cast: false });
       const [sx, , sz] = P((ca + cb) / 2, 0, (dep - .02) * .5), t2 = new THREE.Group(); t2.position.set(sx, 1.222, sz); t2.rotation.y = ry; g.add(t2);
