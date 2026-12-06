@@ -686,7 +686,12 @@ if (!LOWMEM) { /* 11-30 루프 소품 퀄리티업: 55C 책 8종 표지 256 → 
 await phase('마감재를 만드는 중', 21);
 Object.assign(M, {
   fabricGrey: std(0x9a9c9e, .95),
-  kdoor: std(0xf4f3ef, .55), // 사진: 줄눈 없는 매끈한 무광 화이트 도어(문 나눔은 실제 이음선으로 표현)
+  kdoor: (() => { /* 12-06 루프 실내 퀄리티업: 주방·팬트리 수납장 문 — 색은 그대로(0xf4f3ef), 완전 매끈한 플라스틱 같던 반사 → 무광 필름의 고운 알갱이 거칠기(평균 .55 유지)·아주 옅은 요철 */
+    const S = LOWMEM ? 128 : 256, c = mkCanvas(S, S), x = c.getContext('2d'), hh = (a, b) => { const v = Math.sin(a * 91.7 + b * 47.3) * 43758.5453; return v - Math.floor(v); };
+    x.fillStyle = 'rgb(140,140,140)'; x.fillRect(0, 0, S, S);
+    for (let i = 0, N = S * S / 3; i < N; i++) { const v = 140 + ((hh(i, 1) - .5) * 44) | 0; x.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; x.fillRect(hh(i, 2) * S | 0, hh(i, 3) * S | 0, 1, 1); }
+    const t = toTex(c, { srgb: false, rep: [4, 4] });
+    return std(0xf4f3ef, 1, 0, { roughnessMap: t, bumpMap: t, bumpScale: .04 }); })(), // 사진: 줄눈 없는 매끈한 무광 화이트 도어(문 나눔은 실제 이음선으로 표현)
   quartz: std(0xffffff, .28, 0, { map: toTex(marbleCanvas()) }),
   art: std(0xffffff, .7, 0, { map: toTex(artCanvas()) }),
   artWall: std(0xf4f2ee, .7),
