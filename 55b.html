@@ -3211,6 +3211,12 @@ function flutedPedestal(x, z, withLamp) { const g = piece('사이드 테이블',
   const geo = new THREE.CylinderGeometry(.19, .21, .52, 48, 1); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getZ(i)); if (r > .05) { const k = 1 + .045 * Math.cos(a * 16); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } } geo.computeVertexNormals();
   mesh(geo, w, 0, .26, 0, g); mesh(CY(.22, .22, .03, 40), w, 0, .535, 0, g);
   if (withLamp) { // VR: 흰 도자기 화병 + 흰 카라 4송이(노란 꽃술), 옆에 검은 유리 캔들
+    { /* 12-07 루프 소품 퀄리티업(55B 안방 협탁): 화병 뒤 빈 자리에 둥근 베이지 린넨 코스터(바느질 테) + 물이 2/3 찬 맑은 유리잔(두꺼운 바닥·얇은 벽·물 윗면 메니스커스 테) */
+      const wg = new THREE.Group(); wg.position.set(.1, .55, -.12); g.add(wg); const sg = LOWMEM ? 24 : 48, LT = (p, m) => mesh(new THREE.LatheGeometry(p.map(([a, b]) => new THREE.Vector2(a, b)), sg), m, 0, 0, 0, wg, { cast: false });
+      mesh(CY(.048, .048, .004, sg), std(0xd8ccb4, .95), 0, .002, 0, wg, { cast: false }); if (!LOWMEM) { const st = mesh(new THREE.TorusGeometry(.041, .0008, 4, 64), std(0xb9a98c, .9), 0, .0041, 0, wg, { cast: false }); st.rotation.x = Math.PI / 2; }
+      LT([[0, .004], [.031, .004], [.033, .006], [.035, .1], [.0365, .104], [.0355, .105], [.0335, .101], [.0315, .016], [.029, .013], [0, .013]], std(0xf2f6f7, .03, 0, { transparent: true, opacity: .28, depthWrite: false }));
+      LT([[0, .0135], [.029, .0135], [.0313, .016], [.0326, .07], [0, .07]], std(0xd6e8ee, .02, 0, { transparent: true, opacity: .3, depthWrite: false }));
+      if (!LOWMEM) { const mn = mesh(new THREE.TorusGeometry(.0322, .0012, 4, 48), std(0xeaf4f6, .05, 0, { transparent: true, opacity: .5, depthWrite: false }), 0, .0705, 0, wg, { cast: false }); mn.rotation.x = Math.PI / 2; } }
     const vPts = [[0, 0], [.045, 0], [.055, .04], [.05, .12], [.035, .17], [.03, .2], [0, .2]].map(([a, b]) => new THREE.Vector2(a, b)), vase = new THREE.LatheGeometry(LOWMEM ? vPts : [vPts[0], ...new THREE.SplineCurve(vPts.slice(1, 6)).getPoints(40), vPts[6]], LOWMEM ? 28 : 72);
     if (LOWMEM) { mesh(vase, std(0xf2efe8, .35), .04, .55, -.02, g); mesh(new THREE.CylinderGeometry(.0585, .0495, .07, 28, 1, true), std(0x8c8f93, .45), .04, .585, -.02, g); mesh(CY(.0495, .0495, .003, 28), std(0x8c8f93, .45), .04, .5515, -.02, g); }
     else { /* 12-06 루프 소품 퀄리티업(55B 침실 협탁 투톤 화병): 28칸 민 흰 돌림판 + 민 회색 띠 → 72칸 매끈한 곡선, 위는 흰 유약(높이로 UV를 다시 매겨 입술은 유약 얇아 살짝 크림, 잔 빙렬 실금, 철분 잔점), 회색 띠 바로 위 유약 고임 그늘, 아래 회색 띠는 유약 없는 무광 석기(검은·흰 잔점, 돌림판 가로 결) — 결정적 값 */
