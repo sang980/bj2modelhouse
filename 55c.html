@@ -2815,6 +2815,13 @@ function coffeeTable(x, z, rot) {
       return std(0xffffff, .95, 0, { map: toTex(c), transparent: true, alphaTest: .2, side: THREE.DoubleSide }); })();
     for (let i = 0; i < 5; i++) { const a2 = i * 1.26 + .4, t = .1 + (i % 3) * .07, L = .23 + (i % 2) * .05 + i * .01, dir = new THREE.Vector3(Math.cos(a2) * Math.sin(t), Math.cos(t), Math.sin(a2) * Math.sin(t)), sg = new THREE.Group(); sg.position.copy(b0); sg.quaternion.setFromUnitVectors(Y, dir); g.add(sg);
       mesh(LOWMEM ? CY(.0016, .0016, L, 5) : CY(.0011, .0019, L, 8), stem, 0, L / 2, 0, sg, { cast: false }); for (let k = 0; k < 3; k++) { const p = mesh(new THREE.PlaneGeometry(.046, .14), pm, 0, L + .045, 0, sg, { cast: false }); p.rotation.y = k * Math.PI / 3 + i * .4; p.userData.noAO = true; } /* 판 모양이 AO에 사각형으로 찍히지 않게 */ } }
+  { /* 12-07 루프 소품 퀄리티업(55C 거실): 비어 있던 흰 D자 보조테이블 위 — 천 표지 큰 책 2권(아래 모래색 32×24cm·위 짙은 녹색 29×22cm, 엇갈려 쌓음·밝은 종이 단면) + 위에 호박색 유리 캔들 병(속 크림색 초·심지) + 옆에 벗겨 둔 나무 뚜껑 */
+    const dt = new THREE.Group(); dt.position.set(.0, .459, -.58); dt.rotation.y = .18; g.add(dt); const pap = std(0xf1ece0, .9), sg = LOWMEM ? 24 : 56;
+    for (const [w, h, d, c, y, ry] of [[.32, .028, .24, 0xcbb894, 0, 0], [.29, .024, .22, 0x3f5a48, .028, -.12]]) { const b = new THREE.Group(); b.position.y = y; b.rotation.y = ry; dt.add(b); mesh(RB(w, h, d, .003, 2), std(c, .85), 0, h / 2, 0, b); mesh(BX(w - .012, h - .006, d - .004), pap, .004, h / 2, 0, b, { cast: false }); }
+    const cj = new THREE.Group(); cj.position.set(-.04, .052, .01); dt.add(cj);
+    mesh(new THREE.CylinderGeometry(.04, .038, .08, sg, 1, true), std(0xb8722e, .08, 0, { transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false }), 0, .04, 0, cj, { cast: false });
+    mesh(CY(.038, .038, .006, sg), std(0x9a5a22, .2), 0, .003, 0, cj, { cast: false }); mesh(CY(.036, .036, .05, sg), std(0xf2e8d2, .7), 0, .031, 0, cj, { cast: false }); mesh(CY(.0012, .0012, .012, 6), std(0x2a2522, .8), 0, .062, 0, cj, { cast: false });
+    mesh(CY(.043, .043, .012, sg), std(0x9b7652, .6), .08, .058, -.035, dt); mesh(CY(.036, .036, .008, sg), std(0x8d6a48, .7), .08, .068, -.035, dt, { cast: false }); }
   mesh(new THREE.SphereGeometry(.06, LOWMEM ? 24 : 96, LOWMEM ? 16 : 64), M.chrome, .12, .455, -.15, g);
   return g;
 }
