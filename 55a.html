@@ -1769,7 +1769,11 @@ ledRectWall(5.24, 1.55, 6.575, 2.0, 1.0, -1, 0, 0xffd9a8, 1.2, 2.4); decorEnd();
       mesh(new THREE.LatheGeometry(pr, LOWMEM ? 32 : 64), LOWMEM ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .35, emissive: 0xfff4e2, emissiveIntensity: 1.1 }) : (() => { /* 12-06 루프 소품 퀄리티업(55A 창가 펜던트): 젖빛 유리가 고르게 빛나 흰 눈사람 덩어리처럼 보였음 → 속 전구 빛이 비치는 젖빛 유리 — 아래 큰 구 가운데가 가장 밝고 밑끝·잘록한 목·위 작은 구 꼭대기로 갈수록 옅어짐(세로 그림 = 돌림판 v), 윗구 아래쪽 은은한 빛 띠, 유리 표면 반들(.18) */
         const c = mkCanvas(8, 256), q = c.getContext('2d'), gr = q.createLinearGradient(0, 256, 0, 0); gr.addColorStop(0, '#a89f92'); gr.addColorStop(.12, '#efe8dc'); gr.addColorStop(.3, '#ffffff'); gr.addColorStop(.45, '#e9e1d4'); gr.addColorStop(.58, '#9c9488'); gr.addColorStop(.66, '#c9c1b4'); gr.addColorStop(.8, '#f4eee4'); gr.addColorStop(.93, '#bdb5a8'); gr.addColorStop(1, '#8f877b'); q.fillStyle = gr; q.fillRect(0, 0, 8, 256);
         const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: .18, emissive: 0xfff1dc, emissiveMap: t, emissiveIntensity: .82 }); })(), WX(x), y, WZ(z), p, { cast: false });
-      if (!LOWMEM) { mesh(new THREE.TorusGeometry(.0155, .0022, 8, 32).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb9a27a, roughness: .3, metalness: 1 }), WX(x), y + .191, WZ(z), p, { cast: false }); /* 12-06: 유리 입구와 검정 윗마개 사이 가는 황동 고리 */ } } /* VR: 불 켜진 흰 젖빛 유리 — 아래 큰 구 + 위 작은 구 */
+      if (!LOWMEM) { mesh(new THREE.TorusGeometry(.0155, .0022, 8, 32).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb9a27a, roughness: .3, metalness: 1 }), WX(x), y + .191, WZ(z), p, { cast: false }); /* 12-06: 유리 입구와 검정 윗마개 사이 가는 황동 고리 */
+        { /* 12-06 루프 조명 퀄리티업: 저녁에 켜진 젖빛 유리 둘레 은은한 빛 번짐(더하기 혼합 스프라이트, 낮엔 숨김 — 광원 추가 없이) */
+          const hm = window.__penHaloM || (window.__penHaloM = (() => { const c = mkCanvas(64, 64), q = c.getContext('2d'), g = q.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,216,168,.85)'); g.addColorStop(.25, 'rgba(255,216,168,.35)'); g.addColorStop(.6, 'rgba(255,216,168,.08)'); g.addColorStop(1, 'rgba(255,216,168,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64);
+            return new THREE.SpriteMaterial({ map: toTex(c), transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }); })());
+          const hs = new THREE.Sprite(hm); hs.position.set(WX(x), y + .07, WZ(z)); hs.scale.set(.5, .5, 1); hs.visible = !!window.__eveNow; hs.renderOrder = 5; p.add(hs); (window.__penHalo = window.__penHalo || []).push(hs); } } } /* VR: 불 켜진 흰 젖빛 유리 — 아래 큰 구 + 위 작은 구 */
   } }
 // 거실 평판등 2개(우물천장 중앙) + 커튼
 ceilingPanel(6.45, 6.93, 5.55, 6.55, 1.4, 3.4); ceilingPanel(6.99, 7.47, 5.55, 6.55, 1.4, 3.4);
@@ -4447,7 +4451,7 @@ function setTime(eve) {
   lampLight.intensity = eve ? 1.6 : .15;
   M.downlight.emissiveIntensity = eve ? 3.5 : .6;
   M.ledStrip.emissiveIntensity = eve ? 4 : 2.2;
-  M.globe.emissiveIntensity = eve ? 3 : 1.2;
+  M.globe.emissiveIntensity = eve ? 3 : 1.2; window.__eveNow = eve; if (window.__penHalo) window.__penHalo.forEach(s => { s.visible = eve; }); /* 12-06: 창가 펜던트 저녁 빛 번짐 */
   envBoost = eve ? .75 : .85;
   setEnvIntensity();
   renderer.toneMappingExposure = BASE_EXPOSURE * (eve ? 1.1 : 1.0);

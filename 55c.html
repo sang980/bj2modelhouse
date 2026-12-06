@@ -4420,7 +4420,7 @@ function setTime(eve) {
   lampLight.intensity = eve ? 1.6 : .15;
   M.downlight.emissiveIntensity = eve ? 3.5 : .6;
   M.ledStrip.emissiveIntensity = eve ? 4 : 2.2;
-  M.globe.emissiveIntensity = eve ? 3 : 1.2;
+  M.globe.emissiveIntensity = eve ? 3 : 1.2; window.__eveNow = eve; if (window.__penHalo) window.__penHalo.forEach(s => { s.visible = eve; }); /* 12-06: 창가 펜던트 저녁 빛 번짐 */
   envBoost = eve ? .75 : .85;
   setEnvIntensity();
   renderer.toneMappingExposure = BASE_EXPOSURE * (eve ? 1.1 : 1.0);
