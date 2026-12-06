@@ -2053,23 +2053,23 @@ async function cleanPaths(gOut, src, W0, H0) { /* 12-06 루프(성능): 한 번�
       for (const [tt, ss] of [[e0 - 1, -hw], [t + 1, -hw], [t + 1, hw], [e0 - 1, hw]]) Q.push(XY(uc + du * tt + dv * ss, vc + dv * tt + du * ss));
       g.beginPath(); for (const q of Q) g.lineTo(q[0], q[1]); g.closePath(); g.fill(); nc++; }
     console.log('pad links', nc, 'of', pads.length); } await YLD();
-  rectLawns(F, W, H, W0); await YLD(); rectLawns(F, W, H, W0, Math.atan2(.4985, .86689)); await YLD(); /* 12-06: 동쪽 ㄱ자 동(109~113, +30°) 쪽 길도 */
+  await rectLawns(F, W, H, W0); await YLD(); await rectLawns(F, W, H, W0, Math.atan2(.4985, .86689)); await YLD(); /* 12-06: 동쪽 ㄱ자 동(109~113, +30°) 쪽 길도 */
   gOut.save(); gOut.setTransform(1, 0, 0, 1, 0, 0); gOut.globalCompositeOperation = 'copy'; gOut.filter = 'blur(1px)'; gOut.imageSmoothingEnabled = true; gOut.drawImage(F, 0, 0, W0, H0); gOut.restore();
   const id = gOut.getImageData(0, 0, W0, H0), d = id.data; for (let i = 0; i < d.length; i += 4) { const v = d[i] > 127 ? 255 : 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } gOut.putImageData(id, 0, 0); }
-function rectLawns(F, W, H, W0, AXg = Math.atan2(-.4985, .86689)) { /* 12-06 사용자: "단지의 길이 반듯반듯 직사각형 모양이어야 한다" — 동 축(−30°)으로 돌린 좌표에서 길·잔디 경계선(줄마다 바뀌는 자리)을 앞뒤 5m 줄들의 같은 종류 경계 중앙값(±2.5m 안)으로 옮김 → 물결·혹으로 구불던 가장자리가 동 축과 나란한 곧은 변, 모서리는 직각. 비스듬한 단지 둘레 길은 이웃 줄 경계가 고르게 밀려 있어 중앙값이 제자리(기울기 그대로). 가로·세로 두 번씩 — 결정적 */
+async function rectLawns(F, W, H, W0, AXg = Math.atan2(-.4985, .86689)) { /* 12-06 사용자: "단지의 길이 반듯반듯 직사각형 모양이어야 한다" — 동 축(−30°)으로 돌린 좌표에서 길·잔디 경계선(줄마다 바뀌는 자리)을 앞뒤 5m 줄들의 같은 종류 경계 중앙값(±2.5m 안)으로 옮김 → 물결·혹으로 구불던 가장자리가 동 축과 나란한 곧은 변, 모서리는 직각. 비스듬한 단지 둘레 길은 이웃 줄 경계가 고르게 밀려 있어 중앙값이 제자리(기울기 그대로). 가로·세로 두 번씩 — 결정적 */
   const AX = AXg, Dm = Math.ceil(Math.hypot(W, H)), r = cnv(Dm, Dm), rg = r.getContext('2d', { willReadFrequently: true }); rg.fillStyle = '#000'; rg.fillRect(0, 0, Dm, Dm); rg.translate(Dm / 2, Dm / 2); rg.rotate(-AX); rg.drawImage(F, -W / 2, -H / 2); rg.setTransform(1, 0, 0, 1, 0, 0);
   const id = rg.getImageData(0, 0, Dm, Dm), d = id.data, N = Dm * Dm; let v = new Uint8Array(N); for (let i = 0; i < N; i++) v[i] = d[i * 4] > 127 ? 1 : 0;
   const mpp = 2 * (2655 / W0) * S, K = Math.round(8 / mpp), R = Math.round(3 / mpp); /* 앞뒤 8m 줄, ±3m 안 경계 */
-  const pass = (src, horiz) => { const at = horiz ? (a, b) => a * Dm + b : (a, b) => b * Dm + a, T = new Array(Dm);
+  const pass = async (src, horiz) => { const at = horiz ? (a, b) => a * Dm + b : (a, b) => b * Dm + a, T = new Array(Dm);
     for (let a = 0; a < Dm; a++) { const L = []; let p = 0; for (let b = 0; b < Dm; b++) { const c = src[at(a, b)]; if (c !== p) { L.push(b * 2 + c); p = c; } } if (p) L.push(Dm * 2); T[a] = L; } /* 경계 자리*2 + 종류(1 = 길 시작, 0 = 길 끝) */
     const out = new Uint8Array(N); let moved = 0;
-    for (let a = 0; a < Dm; a++) { const L = T[a]; if (!L.length) continue; const nw = [];
+    for (let a = 0; a < Dm; a++) { if ((a & 63) === 0) await YLD(); /* 12-06 루프(성능): 길 경계 반듯하게 펴기 4번이 한 번에 0.14~0.17초씩 멈춤 → 64줄마다 양보(결과 같음) */ const L = T[a]; if (!L.length) continue; const nw = [];
       for (const e of L) { const x = e >> 1, k = e & 1; if (x >= Dm) { nw.push(x); continue; } const c = []; for (let a2 = Math.max(0, a - K); a2 <= Math.min(Dm - 1, a + K); a2++) for (const e2 of T[a2]) { if ((e2 & 1) !== k) continue; const x2 = e2 >> 1; if (x2 >= x - R && x2 <= x + R) c.push(x2); }
         c.sort((p, q) => p - q); const m = c.length >= K ? c[c.length >> 1] : x; if (m !== x) moved++; nw.push(m); }
       let ok = true; for (let i = 1; i < nw.length; i++) if (nw[i] <= nw[i - 1]) { ok = false; break; } const E = ok ? nw : L.map(e => e >> 1);
       for (let i = 0; i + 1 < E.length; i += 2) for (let b = E[i]; b < Math.min(Dm, E[i + 1]); b++) out[at(a, b)] = 1; }
     return [out, moved]; };
-  let mv = []; for (let it = 0; it < 2; it++) for (const h of [true, false]) { const [o, m] = pass(v, h); v = o; mv.push(m); }
+  let mv = []; for (let it = 0; it < 2; it++) for (const h of [true, false]) { const [o, m] = await pass(v, h); v = o; mv.push(m); }
   for (let i = 0; i < N; i++) { const p = v[i] ? 255 : 0; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = p; d[i * 4 + 3] = 255; } rg.putImageData(id, 0, 0);
   const g = F.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.imageSmoothingEnabled = false; g.translate(W / 2, H / 2); g.rotate(AX); g.drawImage(r, -Dm / 2, -Dm / 2); g.restore();
   console.log('path edges moved', mv.join(',')); }
