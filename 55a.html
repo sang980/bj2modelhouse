@@ -705,7 +705,12 @@ Object.assign(M, {
   downlight: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6e8, emissiveIntensity: .6 }),
   globe: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3dc, emissiveIntensity: 1.2, roughness: .3 }),
   door: std(0xf4f3f0, .6),
-  frame: std(0xeeeeec, .5),
+  frame: (() => { /* 12-06 루프 실내 퀄리티업: 문틀·문선 — 색 그대로, 반들거리던 민 반사 → 필름 랩핑 무광 알갱이 거칠기(평균 .5)·아주 옅은 요철 */
+    const S = LOWMEM ? 64 : 128, c = mkCanvas(S, S), x = c.getContext('2d'), hh = (a, b) => { const v = Math.sin(a * 63.1 + b * 17.9) * 43758.5453; return v - Math.floor(v); };
+    x.fillStyle = 'rgb(128,128,128)'; x.fillRect(0, 0, S, S);
+    for (let i = 0, N = S * S / 3; i < N; i++) { const v = 128 + ((hh(i, 1) - .5) * 40) | 0; x.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; x.fillRect(hh(i, 2) * S | 0, hh(i, 3) * S | 0, 1, 1); }
+    const t = toTex(c, { srgb: false, rep: [3, 3] });
+    return std(0xeeeeec, 1, 0, { roughnessMap: t, bumpMap: t, bumpScale: .03 }); })(),
   winFrame: std(0xe9eaea, .45, .1),
   rail: std(0x2c2f33, .45, .7),
   sheer: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: .6, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: .12, depthWrite: false }),
