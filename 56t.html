@@ -3326,6 +3326,14 @@ await yieldUI();
 const alphaDesk = piece('원목 책상', 3.22, 6.15, Math.PI / 2); { const t = alphaDesk, pine = std(0xf6e6c8, .55, 0, { map: M.oak.map }); /* VR: 밝은 소나무 */
   mesh(RB(1.0, .03, .55, .008, 2), pine, 0, .72, 0, t); for (const [lx, lz] of [[-.47, -.24], [.47, -.24], [-.47, .24], [.47, .24]]) mesh(RB(.04, .71, .04, .006, 2), pine, lx, .355, lz, t); /* 11-23 루프 소품 퀄리티업: 아이 원목 책상 — 날카로운 상자 상판·다리·서랍장 → 모서리 둥글린 판재 + 상판 밑 뒤·옆 가로대 + 서랍 둥근 나무 손잡이 2 */
   mesh(RB(.9, .06, .02, .006, 2), pine, 0, .675, -.24, t); mesh(RB(.02, .06, .44, .006, 2), pine, -.47, .675, 0, t);
+  { /* 12-07 루프 소품 퀄리티업(56T 아이방 원목 책상): 연필꽂이 앞 빈 자리에 지우개·연필깎이 — 흰 지우개(파란 종이 띠 두른, 한쪽 끝 닳아 둥근) + 둥근 사과 모양 빨간 연필깎이(구멍·은색 칼날·초록 잎 꼭지) + 깎은 부스러기 몇 조각 */
+    const er = new THREE.Group(); er.position.set(-.36, .736, .15); er.rotation.y = .5; t.add(er);
+    mesh(RB(.042, .012, .02, .003, 2), std(0xf7f5ef, .85), 0, .006, 0, er, { cast: false }); mesh(BX(.026, .0125, .0205), std(0x3f7fd0, .7), .006, .00625, 0, er, { cast: false });
+    const sp = new THREE.Group(); sp.position.set(-.41, .736, .21); sp.rotation.y = -.4; t.add(sp); const sg = LOWMEM ? 16 : 32;
+    mesh(new THREE.LatheGeometry([[0, 0], [.013, 0], [.0175, .004], [.019, .012], [.0175, .021], [.012, .026], [.004, .027], [0, .0255]].map(([a, b]) => new THREE.Vector2(a, b)), sg), std(0xd8392f, .35), 0, 0, 0, sp);
+    { const h = mesh(CY(.0042, .0042, .004, 14), std(0x2a1c18, .9), .0175, .013, 0, sp, { cast: false }); h.rotation.z = Math.PI / 2; mesh(BX(.0015, .006, .008), std(0xc9ccd0, .25, .9), .0185, .0155, 0, sp, { cast: false }); }
+    mesh(CY(.0012, .0016, .007, 6), std(0x6b4a2c, .8), 0, .029, 0, sp, { cast: false }); { const lf = mesh(new THREE.SphereGeometry(.005, 10, 6), std(0x5aa842, .6), .004, .03, 0, sp, { cast: false }); lf.scale.set(1.4, .35, .8); lf.rotation.z = -.4; }
+    const sv = std(0xe6c79a, .9); for (const [dx, dz, ry] of [[.03, -.01, .3], [.036, .012, 1.4], [.025, .02, 2.2]]) { const c = mesh(new THREE.CylinderGeometry(.006, .009, .001, 10, 1, false, 0, Math.PI * 1.3), sv, -.41 + dx, .7365, .21 + dz, t, { cast: false }); c.rotation.y = ry; } }
   mesh(RB(.36, .4, .5, .006, 2), pine, .3, .48, 0, t); for (const y of [.36, .56]) mesh(BX(.34, .004, .005), std(0xc9ad7c, .6), .3, y, .253, t);
   { const kg = new THREE.LatheGeometry([[0, 0], [.006, 0], [.006, .006], [.013, .012], [.012, .018], [0, .019]].map(([a, b]) => new THREE.Vector2(a, b)), 16); for (const y of [.46, .62]) mesh(kg, std(0xe8cfa0, .5), .3, y, .249, t, { cast: false }).rotation.x = Math.PI / 2; }
   { const pageTex = k => toTex((() => { const PS = LOWMEM ? 4 : 10, c = mkCanvas(128 * PS, 96 * PS), x = c.getContext('2d'); x.scale(PS, PS); x.fillStyle = '#fbf8ef'; x.fillRect(0, 0, 128, 96); const cl = k ? ['#7cc35a', '#4fa3d9', '#f2c94c', '#e46d5a'] : ['#e46d5a', '#7cc35a', '#f2c94c', '#9b6bd1']; /* VR: 펼친 그림책 */
