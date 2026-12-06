@@ -754,11 +754,16 @@ for (const key of ['boucle', 'navy', 'check', 'charcoal', 'linen', 'throwBlue', 
 // 주방 상판/벽: 기본 MMA(상판)+타일(벽) ↔ 옵션 엔지니어드스톤
 const stoneCanvas = (() => { const c = marbleCanvas(), x = c.getContext('2d'); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#f3f2ef'; x.fillRect(0, 0, c.width, c.height); return c; })();
 const MAT_OPT = {
-  mma: { map: null, color: 0xf3f2ee, roughness: .4 },
+  mma: { map: toTex((() => { /* 12-06 루프 실내 퀄리티업: 기본 인조대리석(MMA) 상판 — 무늬 없는 민 색 → 고운 알갱이(밝은·회베이지 점 2만, 상자 면 UV가 가로로 늘어도 1px라 쌀알처럼만 보임) + 아주 옅은 큰 구름결(결정적 값, 공용 rnd 안 씀) */
+    const S = LOWMEM ? 512 : 1024, c = mkCanvas(S, S), x = c.getContext('2d'), k = S / 1024, hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 26; i++) { const g = x.createRadialGradient(hh(i, 1) * S, hh(i, 2) * S, 0, hh(i, 1) * S, hh(i, 2) * S, (120 + hh(i, 3) * 260) * k); const a = (.025 + hh(i, 4) * .03).toFixed(3); g.addColorStop(0, hh(i, 5) < .5 ? 'rgba(236,232,224,' + a + ')' : 'rgba(250,250,248,' + a + ')'); g.addColorStop(1, hh(i, 5) < .5 ? 'rgba(236,232,224,0)' : 'rgba(250,250,248,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); }
+    const N = (LOWMEM ? 5000 : 20000); for (let i = 0; i < N; i++) { const v = hh(i, 7); x.fillStyle = v < .55 ? 'rgba(190,184,172,' + (.25 + hh(i, 8) * .35).toFixed(3) + ')' : v < .8 ? 'rgba(215,212,206,.5)' : 'rgba(160,156,150,.4)'; x.fillRect(hh(i, 9) * S, hh(i, 11) * S, k * (hh(i, 12) < .85 ? 1 : 2), k); }
+    return c; })()), color: 0xf3f2ee, roughness: .4 },
   stone: { map: toTex(stoneCanvas), color: 0xffffff, roughness: .18 },
   tile: { map: toTex(tileCanvas(2, 4, [172, 171, 168], '#8f8e8a', { j: 5, veins: 10, gap: 3 }), { rep: [1, 1] }), color: 0xffffff, roughness: .25 }, // 55B(VR): 회색 대형 타일
 };
-M.counter = std(MAT_OPT.mma.color, MAT_OPT.mma.roughness);
+M.counter = std(MAT_OPT.mma.color, MAT_OPT.mma.roughness, 0, { map: MAT_OPT.mma.map });
 M.splash = std(0xffffff, .25, 0, { map: MAT_OPT.tile.map });
 M.carpet = new THREE.MeshPhysicalMaterial({ color: 0xcfc8bd, roughness: 1, map: toTex(noiseCanvas([255, 255, 255], 40), { rep: [10, 10] }), bumpMap: toTex(noiseCanvas([128, 128, 128], 150), { srgb: false, rep: [10, 10] }), bumpScale: 1.5, sheen: 1, sheenRoughness: .8, sheenColor: new THREE.Color(0x9a948a) });
 M.wall.bumpMap = (() => { const S = LOWMEM ? 256 : 512, c = mkCanvas(S, S), x = c.getContext('2d'), d = x.createImageData(S, S), fq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, k = S / 512; for (let y = 0; y < S; y++) for (let i = 0; i < S; i++) { const wx = Math.floor(i / (4 * k)), wy = Math.floor(y / (4 * k)), over = (wx + wy) & 1, th = over ? Math.sin((i / (4 * k)) * Math.PI) : Math.sin((y / (4 * k)) * Math.PI), sl = fq(over ? wy : wx, over ? 3 : 7) * 14 - 7, v = 128 + th * 10 + sl + (fq(i, y) - .5) * 26, p = (y * S + i) * 4; d.data[p] = d.data[p + 1] = d.data[p + 2] = clamp255(v); d.data[p + 3] = 255; } x.putImageData(d, 0, 0); return toTex(c, { srgb: false, rep: [2, 2] }); })(); M.wall.bumpScale = .3; const WALL_BUMP = M.wall.bumpMap; /* 12-06 루프 실내 퀄리티업(55B): 벽지 결 — 상자 면마다 0~1 UV에 잡음 3번 반복이라 긴 벽은 가로로 늘어지고 좁은 벽은 눌려 보였음 → 실크 벽지 직조 결(가로·세로 실 4mm 엇갈림, 실마다 굵기 차이 + 잔 잡음) 0.5m 한 장, 아래에서 벽 상자 UV를 실제 미터로 맞춤(색은 그대로, 결만) */
