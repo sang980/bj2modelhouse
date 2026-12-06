@@ -3008,6 +3008,11 @@ function kitchenProps(k) {
 }
 await yieldIf(); kitchenProps(k);
 await yieldIf(); tablePlant(fixed, WX(9.65), 1.28, WZ(2.36)).scale.setScalar(.7); // 욕실2 돌 선반 위 작은 화분
+if (!LOWMEM) { /* 12-07 루프 소품 퀄리티업(55A 욕실2 돌 선반): 비어 있던 오른쪽 끝(10.48)에 돌돌 만 흰 페이스 타월 3(아래 2 + 위 1, 끝면은 감긴 나선 그림) */
+  const rg = new THREE.Group(); rg.position.set(WX(10.49), 1.28, WZ(2.36)); fixed.add(rg); const tm = towelMat(0xf3f0ea);
+  const c = mkCanvas(128, 128), q = c.getContext('2d'); q.fillStyle = '#f3f0ea'; q.fillRect(0, 0, 128, 128); q.strokeStyle = 'rgba(150,140,125,.55)'; q.lineWidth = 2.2; q.beginPath(); for (let t = 0; t < 22; t += .1) { const r = 4 + t * 2.6, x = 64 + Math.cos(t) * r, y = 64 + Math.sin(t) * r; t ? q.lineTo(x, y) : q.moveTo(x, y); } q.stroke();
+  const em = std(0xffffff, .95, 0, { map: toTex(c) });
+  for (const [x, y] of [[-.032, .03], [.032, .03], [0, .085]]) { const r = mesh(new THREE.CylinderGeometry(.031, .031, .105, 24, 1), [tm, em, em], x, y, 0, rg); r.rotation.x = Math.PI / 2; } }
 /* VR(실사): 검정·흰 하운드투스 패브릭 — 8칸 반복 무늬 */
 let _hound = null, _houndB = null; const houndMat = (rep) => { if (!_hound) { const HS = LOWMEM ? 4 : 8, c = mkCanvas(64 * HS, 64 * HS), x = c.getContext('2d'); x.scale(HS, HS); x.fillStyle = '#f1f0ec'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#1b1b1d';
     for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) { const a = u < 4, b = v < 4, k = a && b ? 1 : (!a && !b) ? 0 : ((u + 7 - v) % 4 < 2 ? 1 : 0); if (k) x.fillRect(u * 8, v * 8, 8, 8); }
