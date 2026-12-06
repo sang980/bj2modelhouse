@@ -1101,6 +1101,14 @@ const doors = [], doorMeshes = [];
 const doorSpots = [], frontSpots = []; // 방문·현관문 위치(스위치 자동 배치용)
 const doorGlassTint = new THREE.MeshStandardMaterial({ color: 0x3a4250, roughness: .05, metalness: .2, transparent: true, opacity: .55, depthWrite: false });
 // horiz: 벽이 x 방향(z=line)인지 / hu: 경첩 위치(벽 방향 좌표) / du: 닫혔을 때 문짝이 뻗는 방향(+1/-1) / side: 열리는 쪽(+1/-1)
+function doorLeafMat() { /* 12-06 루프 실내 퀄리티업: 방문 문짝 — 민 흰 상자(벽과 같은 색이라 문이 벽에 묻힘) → 무광 필름 랩핑 세로 잔 결 + 미세 알갱이 + 가장자리 2cm 옅은 그늘, 같은 결 요철(폰은 절반 해상도) */
+  if (doorLeafMat.m) return doorLeafMat.m;
+  const S = LOWMEM ? 1 : 2, W = 256 * S, Hh = 512 * S, c = mkCanvas(W, Hh), x = c.getContext('2d'), b = mkCanvas(W, Hh), y = b.getContext('2d'), fq = (a, b2) => { const v = Math.sin(a * 127.1 + b2 * 311.7) * 43758.5453; return v - Math.floor(v); };
+  x.fillStyle = '#f4f3f0'; x.fillRect(0, 0, W, Hh); y.fillStyle = '#808080'; y.fillRect(0, 0, W, Hh);
+  for (let i = 0; i < 260 * S; i++) { const px = fq(i, 1) * W, w = .5 + fq(i, 2) * 1.5 * S, v = fq(i, 3); x.fillStyle = v < .5 ? 'rgba(120,112,100,' + (.007 + v * .016).toFixed(3) + ')' : 'rgba(255,255,255,' + (.01 + (v - .5) * .028).toFixed(3) + ')'; x.fillRect(px, 0, w, Hh); y.fillStyle = v < .5 ? 'rgba(90,90,90,.07)' : 'rgba(170,170,170,.07)'; y.fillRect(px, 0, w, Hh); }
+  for (let i = 0; i < 9000 * S * S; i++) { const v = fq(i, 7); x.fillStyle = v < .5 ? 'rgba(110,104,96,.05)' : 'rgba(255,255,255,.07)'; x.fillRect(fq(i, 8) * W, fq(i, 9) * Hh, 1, 1); }
+  const e = 7 * S; for (const [x0, y0, x1, y1, ww, hh] of [[0, 0, e, 0, e, Hh], [W, 0, W - e, 0, e, Hh], [0, 0, 0, e, W, e], [0, Hh, 0, Hh - e, W, e]]) { const g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(110,104,96,.16)'); g.addColorStop(1, 'rgba(110,104,96,0)'); x.fillStyle = g; x.fillRect(Math.min(x0, x1), Math.min(y0, y1), ww, hh); }
+  return (doorLeafMat.m = std(0xffffff, .55, 0, { map: toTex(c), bumpMap: toTex(b, { srgb: false }), bumpScale: .25 })); }
 function makeDoor({ parent, horiz, line, t, hu, du, side, lw, lh, lt = .04, style = 'solid', from, to, name = '문', startOpen = true, mat, handle = true }) {
   const pivot = new THREE.Group();
   const v = side * (t / 2 - lt / 2 - .004); // 열리는 쪽 벽면 가까이에 경첩
@@ -1109,7 +1117,7 @@ function makeDoor({ parent, horiz, line, t, hu, du, side, lw, lh, lt = .04, styl
   const leafParts = [];
   const add = (m) => { pivot.add(m); leafParts.push(m); return m; };
   if (style === 'solid') {
-    add(mesh(BX(lw, lh, lt), mat || M.door, lw / 2, lh / 2 + .01, 0));
+    add(mesh(BX(lw, lh, lt), mat || doorLeafMat(), lw / 2, lh / 2 + .01, 0));
   } else { // 유리문(검정 프레임)
     const g = style === 'tint' ? doorGlassTint : M.glass;
     add(mesh(BX(lw - .06, lh - .06, Math.min(.012, lt - .004)), g, lw / 2, lh / 2 + .01, 0, null, { cast: false, recv: false })); /* 유리가 테와 두께가 같으면 앞면이 겹쳐 z-fighting */
