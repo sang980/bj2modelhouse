@@ -2065,10 +2065,11 @@ async function rectLawns(F, W, H, W0, AXg = Math.atan2(-.4985, .86689)) { /* 12-
   const mpp = 2 * (2655 / W0) * S, K = Math.round(8 / mpp), R = Math.round(3 / mpp); /* 앞뒤 8m 줄, ±3m 안 경계 */
   const pass = async (src, horiz) => { const at = horiz ? (a, b) => a * Dm + b : (a, b) => b * Dm + a, T = new Array(Dm);
     for (let a = 0; a < Dm; a++) { const L = []; let p = 0; for (let b = 0; b < Dm; b++) { const c = src[at(a, b)]; if (c !== p) { L.push(b * 2 + c); p = c; } } if (p) L.push(Dm * 2); T[a] = L; } /* 경계 자리*2 + 종류(1 = 길 시작, 0 = 길 끝) */
-    const out = new Uint8Array(N); let moved = 0;
+    const out = new Uint8Array(N), HG = new Int32Array(2 * R + 1); let moved = 0;
     for (let a = 0; a < Dm; a++) { if ((a & 63) === 0) await YLD(); /* 12-06 루프(성능): 길 경계 반듯하게 펴기 4번이 한 번에 0.14~0.17초씩 멈춤 → 64줄마다 양보(결과 같음) */ const L = T[a]; if (!L.length) continue; const nw = [];
-      for (const e of L) { const x = e >> 1, k = e & 1; if (x >= Dm) { nw.push(x); continue; } const c = []; for (let a2 = Math.max(0, a - K); a2 <= Math.min(Dm - 1, a + K); a2++) for (const e2 of T[a2]) { if ((e2 & 1) !== k) continue; const x2 = e2 >> 1; if (x2 >= x - R && x2 <= x + R) c.push(x2); }
-        c.sort((p, q) => p - q); const m = c.length >= K ? c[c.length >> 1] : x; if (m !== x) moved++; nw.push(m); }
+      for (const e of L) { const x = e >> 1, k = e & 1; if (x >= Dm) { nw.push(x); continue; } HG.fill(0); let n = 0; const lo = (x - R) * 2; /* 12-06 루프(성능): 앞뒤 줄 경계를 모아 정렬하던 것 → 줄마다 정렬돼 있으니 이분 탐색으로 ±R 창만 훑고 칸 수 세기로 중앙값(결과 같음) */
+        for (let a2 = Math.max(0, a - K); a2 <= Math.min(Dm - 1, a + K); a2++) { const Q = T[a2]; let i0 = 0, i1 = Q.length; while (i0 < i1) { const md = (i0 + i1) >> 1; if (Q[md] < lo) i0 = md + 1; else i1 = md; } for (let i = i0; i < Q.length; i++) { const e2 = Q[i], x2 = e2 >> 1; if (x2 > x + R) break; if ((e2 & 1) === k) { HG[x2 - x + R]++; n++; } } }
+        let m = x; if (n >= K) { let t = n >> 1, j = 0; while (t >= HG[j]) { t -= HG[j]; j++; } m = x - R + j; } if (m !== x) moved++; nw.push(m); }
       let ok = true; for (let i = 1; i < nw.length; i++) if (nw[i] <= nw[i - 1]) { ok = false; break; } const E = ok ? nw : L.map(e => e >> 1);
       for (let i = 0; i + 1 < E.length; i += 2) for (let b = E[i]; b < Math.min(Dm, E[i + 1]); b++) out[at(a, b)] = 1; }
     return [out, moved]; };
