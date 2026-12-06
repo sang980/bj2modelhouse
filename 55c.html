@@ -1278,6 +1278,19 @@ wall(5.12, 4.99, 5.12, 8.22, TI, []);
     mesh(new THREE.PlaneGeometry(.46, .66), pm, 0, 0, .012, g, { cast: false });
     for (const [x, y, w, h] of [[0, .34, .5, .02], [0, -.34, .5, .02], [-.24, 0, .02, .7], [.24, 0, .02, .7]]) mesh(RB(w, h, .022, .003, 2), fw, x, y, .011, g, { cast: false });
     mesh(BX(.46, .66, .004), std(0xece7dc, .8), 0, 0, .004, g, { cast: false }); } }
+{ /* 12-07 루프 소품 퀄리티업(55C 알파룸): 비어 있던 북쪽 벽(면 z 5.05, 문 왼쪽)에 원목 키재기 자 22×150cm — 바닥에서 35~185cm 눈금(1cm 가는 줄·5cm 중간·10cm 굵은 줄 + 숫자), 자작나무 결, 연필로 그은 키 표시 3줄(3살·4살·5살) */
+  const PS = LOWMEM ? 2 : 4, W0 = 66, H0 = 450, c = mkCanvas(W0 * PS, H0 * PS), q = c.getContext('2d'); q.scale(PS, PS);
+  const gr = q.createLinearGradient(0, 0, W0, 0); gr.addColorStop(0, '#e9d7b8'); gr.addColorStop(.5, '#f1e2c6'); gr.addColorStop(1, '#e6d2b0'); q.fillStyle = gr; q.fillRect(0, 0, W0, H0);
+  const hq = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < 60; i++) { const x0 = hq(i, 1) * W0; q.strokeStyle = hq(i, 2) < .5 ? 'rgba(160,120,70,.10)' : 'rgba(255,250,235,.18)'; q.lineWidth = .3 + hq(i, 3) * .6; q.beginPath(); q.moveTo(x0, 0); for (let y = 0; y <= H0; y += 30) q.lineTo(x0 + Math.sin(y * .02 + i) * 1.2, y); q.stroke(); }
+  const yOf = cm => H0 - (cm - 35) * 3; q.fillStyle = '#5a4630'; q.textAlign = 'left'; q.textBaseline = 'middle';
+  for (let cm = 36; cm < 185; cm++) { const y = yOf(cm), L = cm % 10 === 0 ? 16 : cm % 5 === 0 ? 10 : 5; q.fillRect(0, y - .25, L, cm % 10 === 0 ? .8 : .5); if (cm % 10 === 0) { q.font = 'bold 7px sans-serif'; q.fillText(String(cm), 19, y + .3); } }
+  q.fillStyle = '#e07a5f'; q.font = 'bold 6px sans-serif'; q.textAlign = 'center'; q.fillText('GROW', W0 - 16, 30); q.fillStyle = '#81b29a'; q.beginPath(); q.arc(W0 - 12, 42, 4, 0, 7); q.fill(); q.fillStyle = '#f2cc8f'; q.beginPath(); q.arc(W0 - 21, 51, 3, 0, 7); q.fill();
+  q.strokeStyle = 'rgba(60,60,64,.75)'; q.fillStyle = 'rgba(60,60,64,.8)'; q.font = '6.5px sans-serif'; q.textAlign = 'left'; for (const [cm, t] of [[96, '3살'], [103.5, '4살'], [110, '5살']]) { const y = yOf(cm) + (hq(cm, 7) - .5); q.lineWidth = .6; q.beginPath(); q.moveTo(30, y); q.lineTo(W0 - 6, y - .6); q.stroke(); q.fillText(t, 44, y - 3.5); }
+  q.strokeStyle = 'rgba(120,90,55,.35)'; q.lineWidth = .8; q.strokeRect(.4, .4, W0 - .8, H0 - .8);
+  const g = new THREE.Group(); g.position.set(WX(3.3), 1.1, WZ(5.05)); fixed.add(g);
+  mesh(BX(.22, 1.5, .012), std(0xe4cfa9, .7), 0, 0, .006, g, { cast: false });
+  mesh(new THREE.PlaneGeometry(.22, 1.5), std(0xffffff, .72, 0, { map: toTex(c) }), 0, 0, .0125, g, { cast: false }); }
 wall(0, 2.54, 1.71, 2.54, TI, []); /* 평면도: 욕실1 북쪽 벽 z 2.54(면 2.48·2.60) — 그 북쪽(z 2.31~2.48)은 PS(배관 공간), 예전엔 욕실이 29cm 더 깊었음 */
 wall(3.4, 2.2, 3.4, 2.29, TI, []);
 // 현관창고 (물품옵션 1 선택 시 철거 → 현관장+복도팬트리)
