@@ -1823,7 +1823,11 @@ await yieldIf(); decorStart('헤드보드 벽판'); /* 11-21 사용자: 안방 �
   const fg = mergeGeometries(parts, false); mesh(fg, std(0xf3f1ec, .72), 0, 0, 0, fixed); } /* 문 옆 스위치·온도조절기(z ~5.18)가 벽판에 묻히지 않게 5.32부터 */
 M.fluted.bumpMap.repeat.set(3, 1); M.fluted.map.repeat.set(3, 1);
 await yieldIf(); pbox(8.88, 8.94, 1.15, 1.19, 5.32, 7.7, M.black, fixed);
-await yieldIf(); pbox(8.94, 8.95, 1.12, 1.15, 5.37, 7.65, M.ledStrip, fixed, { cast: false });
+await yieldIf(); pbox(8.94, 8.95, 1.12, 1.15, 5.37, 7.65, M.ledStrip, fixed, { cast: false }); if (!LOWMEM) { /* 12-06 루프 조명 퀄리티업: 안방 헤드보드 선반 아래 간접등 — 저녁에 루버 벽판으로 흘러내리는 따뜻한 빛(더하기 혼합 판, 낮엔 숨김, 광원 추가 없음) */
+  const c = mkCanvas(64, 64), q = c.getContext('2d'), gv = q.createLinearGradient(0, 0, 0, 64); gv.addColorStop(0, 'rgba(255,218,168,.95)'); gv.addColorStop(.18, 'rgba(255,218,168,.5)'); gv.addColorStop(.55, 'rgba(255,218,168,.12)'); gv.addColorStop(1, 'rgba(255,218,168,0)'); q.fillStyle = gv; q.fillRect(0, 0, 64, 64);
+  q.globalCompositeOperation = 'destination-in'; const gh = q.createLinearGradient(0, 0, 64, 0); gh.addColorStop(0, 'rgba(255,218,168,0)'); gh.addColorStop(.06, 'rgba(255,218,168,1)'); gh.addColorStop(.94, 'rgba(255,218,168,1)'); gh.addColorStop(1, 'rgba(255,218,168,0)'); q.fillStyle = gh; q.fillRect(0, 0, 64, 64);
+  const hm = new THREE.MeshBasicMaterial({ map: toTex(c), transparent: true, opacity: .42, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const hw = mesh(new THREE.PlaneGeometry(2.3, .6), hm, WX(8.94), 1.12 - .3, WZ(6.51), fixed, { cast: false, recv: false }); hw.rotation.y = Math.PI / 2; hw.renderOrder = 4; hw.visible = !!window.__eveNow; (window.__penHalo = window.__penHalo || []).push(hw); }
 await yieldIf(); { /* 11-28 루프 마감 퀄리티업: 헤드보드 위 벽판 — 그림으로 그린 줄눈 2줄 → 실제 판 3장(둥근 모서리 4mm, 판 사이 6mm 틈) + 틈 뒤 어두운 바탕 */
   pbox(8.88, 8.887, 1.19, H, 5.32, 7.7, std(0x8f8b84, .9), fixed, { cast: false }); const pw = (7.7 - 5.32) / 3, pm = std(0xe9e6e0, .8);
   for (let i = 0; i < 3; i++) mesh(RB(.014, H - 1.19 - .004, pw - .006, .004, 3), pm, WX(8.893), (1.19 + H) / 2, WZ(5.32 + pw * (i + .5)), fixed); }
