@@ -1267,6 +1267,17 @@ wall(2.76, 4.99, 2.76, 6.6, TI, [], 'sp-bent');
 wall(2.36, 6.6, 2.76, 6.6, TI, [], 'sp-bent'); // 분양 자료 1-2: 창 쪽 구간이 침실2 쪽으로 꺾여 들어감(알파룸에 붙박이장 자리)
 wall(2.36, 6.6, 2.36, 8.22, TI, [], 'sp-bent');
 wall(5.12, 4.99, 5.12, 8.22, TI, []);
+{ /* 12-07 루프 소품 퀄리티업(55C 알파룸): 비어 있던 서쪽 벽(침실2 경계, 알파룸 쪽 면 x 2.82)에 원목 액자 알파벳 포스터 50×70cm — 노란 알파벳 러그와 같은 색 결(겨자·하늘·분홍·초록 둥근 칸 A~Z), 아래 작은 글씨 줄. 기본 벽·꺾음 벽 그룹에 하나씩(통합 옵션이면 벽과 함께 사라짐) */
+  const PS = LOWMEM ? 2 : 4, W0 = 100, H0 = 140, c = mkCanvas(W0 * PS, H0 * PS), q = c.getContext('2d'); q.scale(PS, PS); q.fillStyle = '#f6f2e9'; q.fillRect(0, 0, W0, H0);
+  q.fillStyle = '#2a2a2c'; q.font = 'bold 9px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('ABC', W0 / 2, 12); q.fillStyle = 'rgba(42,42,44,.55)'; q.font = '3.2px sans-serif'; q.fillText('LEARN · PLAY · GROW', W0 / 2, 20);
+  const COL = ['#f2c43d', '#8fc3dc', '#f2a7a0', '#9cc79a', '#f0a35c', '#b7a6d9'], L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (let i = 0; i < 26; i++) { const r = Math.floor(i / 5), k = i % 5, x = 12 + k * 19, y = 32 + r * 18.5; if (i === 25) { /* Z는 가운데 */ } const cx = i === 25 ? W0 / 2 : x, cy = y; q.fillStyle = COL[(i * 7) % COL.length]; q.beginPath(); q.arc(cx, cy, 7.4, 0, Math.PI * 2); q.fill(); q.fillStyle = 'rgba(255,255,255,.28)'; q.beginPath(); q.arc(cx - 2, cy - 2.4, 3.2, 0, Math.PI * 2); q.fill(); q.fillStyle = '#2a2a2c'; q.font = 'bold 8px sans-serif'; q.fillText(L[i], cx, cy + .4); }
+  q.strokeStyle = 'rgba(42,42,44,.25)'; q.lineWidth = .3; q.strokeRect(4, 4, W0 - 8, H0 - 8);
+  const pm = std(0xffffff, .75, 0, { map: toTex(c) }), fw = std(0xd9bf96, .5);
+  for (const tag of ['sp-base', 'sp-bent']) { const g = new THREE.Group(); g.position.set(WX(2.825), 1.45, WZ(5.85)); g.rotation.y = Math.PI / 2; tagGroup(tag).add(g);
+    mesh(new THREE.PlaneGeometry(.46, .66), pm, 0, 0, .012, g, { cast: false });
+    for (const [x, y, w, h] of [[0, .34, .5, .02], [0, -.34, .5, .02], [-.24, 0, .02, .7], [.24, 0, .02, .7]]) mesh(RB(w, h, .022, .003, 2), fw, x, y, .011, g, { cast: false });
+    mesh(BX(.46, .66, .004), std(0xece7dc, .8), 0, 0, .004, g, { cast: false }); } }
 wall(0, 2.54, 1.71, 2.54, TI, []); /* 평면도: 욕실1 북쪽 벽 z 2.54(면 2.48·2.60) — 그 북쪽(z 2.31~2.48)은 PS(배관 공간), 예전엔 욕실이 29cm 더 깊었음 */
 wall(3.4, 2.2, 3.4, 2.29, TI, []);
 // 현관창고 (물품옵션 1 선택 시 철거 → 현관장+복도팬트리)
