@@ -5289,6 +5289,14 @@ window.__mh = {
   avatarHeight: () => { const b = new THREE.Box3().setFromObject(avatar); return +(b.max.y - b.min.y).toFixed(3); },
 };
 window.__mhLoaded = true;
+setTimeout(() => (async () => { /* 12-07 루프(메모리): 옵션 두 갈래(수납장·아일랜드·벽 옵션 등)가 따로 그렸지만 픽셀이 완전히 같은 캔버스 그림을 한 장으로 — 원본 크기 전체 픽셀이 같을 때만 같은 source를 씀(캔버스 메모리 해제·옵션 바꿀 때 다시 올리기 없음). 이미 다시 그려진(version>1) 그림은 건드리지 않음, 잘게 나눠 쉬어 가며 */
+  const t0 = performance.now(), K = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'aoMap'], byImg = new Map(), Y = () => new Promise(r => setTimeout(r, 0));
+  scene.traverse(o => { if (!o.material) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) for (const k of K) { const t = m[k]; if (!t || !t.isTexture || t.isDataTexture || t.isCompressedTexture || t.isVideoTexture || t.isCubeTexture || t.isRenderTargetTexture || t.version > 1) continue; const im = t.image; if (!(im instanceof HTMLCanvasElement) || !(im.width > 0)) continue; let a = byImg.get(im); if (!a) byImg.set(im, a = []); if (!a.includes(t)) a.push(t); } });
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true }), G = new Map(); let i0 = 0;
+  for (const im of byImg.keys()) { x.clearRect(0, 0, 32, 32); x.drawImage(im, 0, 0, 32, 32); const d = x.getImageData(0, 0, 32, 32).data; let s1 = 0, s2 = 0; for (let i = 0; i < d.length; i++) { s1 = (s1 * 31 + d[i]) >>> 0; s2 = (s2 + d[i] * (i + 1)) >>> 0; } const h = im.width + 'x' + im.height + ':' + s1 + '_' + s2; let b = G.get(h); if (!b) G.set(h, b = []); b.push(im); if (++i0 % 40 === 0) await Y(); }
+  const px = im => { const g = im.getContext('2d'); return g ? g.getImageData(0, 0, im.width, im.height).data : null; }, same = (a, b) => { if (!a || !b || a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+  let n = 0, px2 = 0; for (const b of G.values()) { if (b.length < 2) continue; const reps = []; for (const im of b) { const d = px(im); await Y(); if (!d) continue; const r = reps.find(r => same(r.d, d)); if (!r) { reps.push({ im, d, src: byImg.get(im)[0].source }); continue; } if (byImg.get(im).some(t => t.version > 1)) continue; for (const t of byImg.get(im)) { t.dispose(); t.source = r.src; } n++; px2 += im.width * im.height; } }
+  window.__texDedup = [n, Math.round(px2 * 4 / 1e6), Math.round(performance.now() - t0)]; })().catch(e => console.warn('texDedup', e)), 2000);
 
 /* 일조 시뮬레이션(sun.js): 날짜·시각별 해·달·하늘 + 창으로 드는 햇빛 */
 /* 공용 파일(sun·interior·measure.js) 캐시 우회: 주소에 1분마다 바뀌는 꼬리표 — 푸시 뒤 브라우저가 10분짜리 캐시(GitHub Pages max-age 600)의 옛 파일을 쓰지 않게 */
