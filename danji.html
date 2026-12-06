@@ -3185,7 +3185,7 @@ function mergeAllKids() { const t0 = performance.now(), dead = new Set(); let n0
     scene.updateMatrixWorld(true);
     for (const G of MKG) { if (G.parent !== scene || !G.visible) continue;
       for (const o of G.children) { if (!o.isMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material) || pk.has(o) || o.onBeforeRender !== OBR || !o.visible || o.matrixWorld.determinant() <= 0) continue; const g = o.geometry;
-        if (!g.attributes.position || Object.keys(g.morphAttributes || {}).length || g.groups.length > 1 || !plain(g)) continue; if (!g.boundingSphere) g.computeBoundingSphere(); c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+        if (!g.attributes.position || Object.keys(g.morphAttributes || {}).length || !plain(g)) continue; /* 12-07: 재질 하나면 면 묶음(상자 6면) 상관없음 — 출입구 캐노피·키패드도 */ if (!g.boundingSphere) g.computeBoundingSphere(); c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
         const k = [o.material.uuid, o.renderOrder, o.castShadow, o.receiveShadow, envS.has(o), Object.keys(g.attributes).sort().join(), Math.floor(c.x / 160), Math.floor(c.z / 160)].join('|'); let a = K.get(k); if (!a) K.set(k, a = []); a.push(o); } }
     const addE = [], dx = new Set();
     for (const a of K.values()) { if (a.length < 2) continue; const gs = a.map(o => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); return g.applyMatrix4(o.matrixWorld); }), ks = Object.keys(gs[0].attributes); let tot = 0; for (const g of gs) tot += g.attributes.position.count; const mg = new THREE.BufferGeometry();
