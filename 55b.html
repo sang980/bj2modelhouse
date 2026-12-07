@@ -2366,6 +2366,11 @@ await yieldIf(); { const g = fixed;
   await yieldIf(); paperHolder(6.5, 6.895, 0, -1, .72); callBell(6.3, 6.895, 0, -1, 1.05, g);                              // 변기 옆 남쪽 벽
   await yieldIf(); dispenser(5.97, 1.28, 5.87, 0xc9b8a0, Math.PI / 2); dispenser(5.97, 1.28, 5.95, 0x8f8a83, Math.PI / 2); grassPot(5.97, 1.28, 6.72); // 돌 선반 위
   await yieldIf(); toothSet(5.96, 1.28, 6.2, -Math.PI / 2, 0xd5ddd3); /* 11-22: 세면기 옆 돌 선반(벽 서쪽) — 세이지 컵 */
+  if (!LOWMEM) { /* 12-07 루프 소품 퀄리티업(55B 욕실 선반): 양치 컵과 디스펜서 사이 빈자리에 각진 유리 향수병 — 두꺼운 둥근 모서리 유리(아래 두꺼운 바닥) + 안쪽 옅은 분홍 향수 + 금빛 목 고리 + 금빛 원통 뚜껑 */
+    const pf = new THREE.Group(); pf.position.set(WX(5.97), 1.28, WZ(6.03)); pf.rotation.y = .25; g.add(pf);
+    mesh(RB(.034, .062, .05, .006, 4), new THREE.MeshPhysicalMaterial({ color: 0xf4f6f6, roughness: .04, transmission: .85, thickness: .012, ior: 1.5, transparent: true, opacity: .55 }), 0, .031, 0, pf, { cast: false });
+    mesh(RB(.024, .04, .04, .004, 3), std(0xf1c9c4, .2, 0, { transparent: true, opacity: .75 }), 0, .029, 0, pf, { cast: false });
+    const gd = std(0xcfa75a, .25, 1); mesh(CY(.0065, .0065, .006, 20), gd, 0, .065, 0, pf, { cast: false }); mesh(CY(.012, .012, .03, 28), gd, 0, .083, 0, pf, { cast: false }); }
   if (!LOWMEM) { /* 12-07 루프 소품 퀄리티업(55B 욕실2 돌 선반): 비어 있던 양치컵과 풀 화분 사이에 유리 화장솜 병 — 맑은 유리 몸통(두꺼운 바닥·입술) + 안에 동그란 화장솜 12(살짝 눌린 공) + 원목 뚜껑(손잡이 꼭지) */
     const cg = new THREE.Group(); cg.position.set(WX(5.97), 1.28, WZ(6.53)); g.add(cg); const L = (pts, n) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), n);
     mesh(L([[0, 0], [.034, 0], [.036, .004], [.036, .088], [.033, .092], [.031, .09], [.031, .008], [0, .008]], 40), std(0xe6eef0, .05, 0, { transparent: true, opacity: .3, depthWrite: false }), 0, 0, 0, cg, { cast: false });
