@@ -81,7 +81,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
     const run = keys.ShiftLeft || keys.ShiftRight, sp = (run ? 4.5 : 1.5) * dt, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
     if (kf || ks) { const p = { x: P.x + (fx * kf + rx * ks) * sp, z: P.z + (fz * kf + rz * ks) * sp }; if (performance.now() - colAt > 400) nearCols(); collide(p);
       const g0 = gy(P.x, P.z), g1 = gy(p.x, p.z); if (g1 - g0 < 1.2) { P.x = p.x; P.z = p.z; } /* 1.2m 넘는 옹벽은 못 올라감(내려가기는 됨) */ }
-    if (window.__treeLOD && performance.now() - lodAt > 400) { lodAt = performance.now(); window.__treeLOD(P.x, P.z); } /* 12-07 루프: 둘레 나무·관목만 촘촘한 모양 */
+    if (window.__treeLOD && performance.now() - lodAt > 200) { lodAt = performance.now(); window.__treeLOD(P.x, P.z); } /* 12-07 루프: 둘레 나무·관목만 촘촘한 모양 */
     const ty = gy(P.x, P.z) + EYE; P.y += (ty - P.y) * Math.min(1, dt * (ty < P.y ? 6 : 10));
     const bob = (kf || ks) ? Math.sin(performance.now() * (run ? .016 : .011)) * .025 : 0;
     camera.position.set(P.x, P.y + bob, P.z); camera.rotation.set(P.pitch, P.yaw, 0); camera.updateMatrixWorld();
