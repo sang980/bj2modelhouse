@@ -6,7 +6,7 @@ export function initWalk(o) {
   const { THREE: T, D, canvas, camera, controls } = o;
   const isTouch = matchMedia('(pointer: coarse)').matches;
   const EYE = 1.6, keys = {}, P = { x: 0, z: 0, y: 0, yaw: 0, pitch: 0 };
-  let on = false, home = null, type = null, dong = null, cols = [], colAt = 0, saved = null;
+  let lodAt = 0, on = false, home = null, type = null, dong = null, cols = [], colAt = 0, saved = null;
 
   const ui = document.createElement('div'); ui.id = 'wkUI'; ui.hidden = true;
   ui.innerHTML = `<style>
@@ -55,7 +55,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
     controls.enabled = false; camera.near = .25; camera.far = 9000; camera.fov = isTouch && innerWidth < innerHeight ? 76 : 68; camera.rotation.order = 'YXZ'; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(.3);
     $('#wkTop b').textContent = d + '동 공동현관 앞'; $('#wkTop span').textContent = '단지를 걸어 보세요. 동 사이 길·놀이터·상가까지 갈 수 있습니다.';
     $('#wkHome').hidden = !home; nearCols(); return true; }
-  function exit() { if (!on) return; on = false; window.__walkOn = false; document.body.classList.remove('walking'); ui.hidden = true;
+  function exit() { if (!on) return; on = false; window.__walkOn = false; if (window.__treeLOD) window.__treeLOD(null); document.body.classList.remove('walking'); ui.hidden = true;
     camera.near = saved.near; camera.far = saved.far; camera.fov = saved.fov; camera.rotation.order = saved.order; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(saved.sky);
     controls.enabled = true; const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); D.goTo([P.x - fx * 160, P.y + 110, P.z - fz * 160], [P.x, P.y, P.z], 1.8);
     try { history.replaceState(null, '', location.pathname); } catch (er) {} }
@@ -81,6 +81,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
     const run = keys.ShiftLeft || keys.ShiftRight, sp = (run ? 4.5 : 1.5) * dt, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
     if (kf || ks) { const p = { x: P.x + (fx * kf + rx * ks) * sp, z: P.z + (fz * kf + rz * ks) * sp }; if (performance.now() - colAt > 400) nearCols(); collide(p);
       const g0 = gy(P.x, P.z), g1 = gy(p.x, p.z); if (g1 - g0 < 1.2) { P.x = p.x; P.z = p.z; } /* 1.2m 넘는 옹벽은 못 올라감(내려가기는 됨) */ }
+    if (window.__treeLOD && performance.now() - lodAt > 400) { lodAt = performance.now(); window.__treeLOD(P.x, P.z); } /* 12-07 루프: 둘레 나무·관목만 촘촘한 모양 */
     const ty = gy(P.x, P.z) + EYE; P.y += (ty - P.y) * Math.min(1, dt * (ty < P.y ? 6 : 10));
     const bob = (kf || ks) ? Math.sin(performance.now() * (run ? .016 : .011)) * .025 : 0;
     camera.position.set(P.x, P.y + bob, P.z); camera.rotation.set(P.pitch, P.yaw, 0); camera.updateMatrixWorld();
