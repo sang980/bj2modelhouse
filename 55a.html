@@ -3014,6 +3014,12 @@ function kitchenProps(k) {
 await yieldIf(); kitchenProps(k);
 await yieldIf(); tablePlant(fixed, WX(9.65), 1.28, WZ(2.36)).scale.setScalar(.7); // 욕실2 돌 선반 위 작은 화분
 if (!LOWMEM) { /* 12-07 루프 소품 퀄리티업(55A 욕실2 돌 선반): 비어 있던 오른쪽 끝(10.48)에 돌돌 만 흰 페이스 타월 3(아래 2 + 위 1, 끝면은 감긴 나선 그림) */
+  if (!LOWMEM) { /* 12-07 루프 소품 퀄리티업(55A 욕실2 선반): 화분과 핸드솝 사이 빈자리에 흰 도자기 작은 화병(돌림판·좁은 목) + 말린 라벤더 3줄기(가는 줄기 + 보라 꽃이삭 알갱이, 살짝 벌어짐) */
+    const lv = new THREE.Group(); lv.position.set(WX(9.97), 1.28, WZ(2.36)); fixed.add(lv);
+    mesh(new THREE.LatheGeometry([[0, 0], [.022, 0], [.027, .006], [.03, .03], [.026, .06], [.012, .078], [.0095, .086], [.011, .09], [.008, .09], [.007, .08], [0, .078]].map(([a, b]) => new THREE.Vector2(a, b)), 40), std(0xf1eee8, .45), 0, 0, 0, lv);
+    const sm = std(0x6f7d55, .8), fm = std(0x8a76b8, .85), sg = new THREE.CylinderGeometry(.0012, .0014, 1, 5), bg = new THREE.SphereGeometry(.0042, 8, 6);
+    for (const [ax, az, L] of [[-.16, .05, .14], [.12, -.08, .16], [.02, .17, .13]]) { const st = new THREE.Group(); st.position.y = .07; st.rotation.set(az, 0, ax); lv.add(st); const s = mesh(sg, sm, 0, L / 2, 0, st, { cast: false }); s.scale.y = L;
+      for (let k = 0; k < 9; k++) { const b = mesh(bg, fm, (k % 2 ? 1 : -1) * .0025, L - .005 - k * .0065, ((k % 3) - 1) * .002, st, { cast: false }); b.scale.set(1, 1.5, 1); } } }
   const rg = new THREE.Group(); rg.position.set(WX(10.49), 1.28, WZ(2.36)); fixed.add(rg); const tm = towelMat(0xf3f0ea);
   const c = mkCanvas(128, 128), q = c.getContext('2d'); q.fillStyle = '#f3f0ea'; q.fillRect(0, 0, 128, 128); q.strokeStyle = 'rgba(150,140,125,.55)'; q.lineWidth = 2.2; q.beginPath(); for (let t = 0; t < 22; t += .1) { const r = 4 + t * 2.6, x = 64 + Math.cos(t) * r, y = 64 + Math.sin(t) * r; t ? q.lineTo(x, y) : q.moveTo(x, y); } q.stroke();
   const em = std(0xffffff, .95, 0, { map: toTex(c) });
