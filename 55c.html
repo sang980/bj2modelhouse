@@ -2647,6 +2647,13 @@ await yieldIf(); { const g = fixed;
     const t = new THREE.Group(); t.position.set(.165, r, .008); t.rotation.set(0, -.12, -Math.PI / 2); s.add(t); mesh(_tp.gq, _tp.mt, 0, 0, 0, t, { cast: false });
     mesh(BX(.004, .008, r * 2 * 1.42 + .002), _tp.blue, r - .002, L / 2 + .004, 0, t, { cast: false }); mesh(CY(.0065, .0065, .006, 16), _tp.neck, 0, -L / 2 - .003, 0, t, { cast: false }); mesh(CY(.0095, .0105, .018, 20), _tp.cap, 0, -L / 2 - .015, 0, t, { cast: false }); };
   toothSet(.95, 1.25, 4.865, 0, 0xe4e2dc); /* 11-22: 욕실1 돌 선반 — 다육 화분과 흰 돌 사이(세면기 위), 연회색 컵 */
+  if (!LOWMEM) { /* 12-07 루프 소품 퀄리티업(55C 욕실1 돌 선반): 비어 있던 왼쪽 끝에 리드 디퓨저 — 호박색 유리 각진 둥근 병(돌림판·어깨 좁힘) + 안쪽 향 액 + 검은 목 고리 + 등나무 스틱 6(부채꼴로 벌어짐, 길이·기울기 제각각) */
+    const rd = new THREE.Group(); rd.position.set(WX(.33), 1.25, WZ(4.865)); g.add(rd);
+    mesh(new THREE.LatheGeometry([[0, 0], [.026, 0], [.029, .003], [.03, .01], [.03, .062], [.027, .074], [.014, .084], [.0095, .086], [.0095, .093], [0, .093]].map(([a, b]) => new THREE.Vector2(a, b)), 32), new THREE.MeshPhysicalMaterial({ color: 0xb8742a, roughness: .08, transmission: .55, thickness: .01, transparent: true, opacity: .82 }), 0, 0, 0, rd, { cast: false });
+    mesh(new THREE.CylinderGeometry(.026, .026, .045, 28), std(0x7a3e12, .3), 0, .026, 0, rd, { cast: false });
+    mesh(new THREE.CylinderGeometry(.0105, .0105, .009, 20), std(0x1b1b1b, .45), 0, .0905, 0, rd, { cast: false });
+    const sm = std(0x9c7a52, .85), sg = new THREE.CylinderGeometry(.0017, .0017, 1, 5);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + .3, tl = .13 + .25 * (.5 + .5 * Math.sin(k * 2.7)) * .2, L = .2 + (k % 3) * .012, s = mesh(sg, sm, 0, 0, 0, rd, { cast: false }); s.scale.y = L; const ax = Math.cos(a) * tl, az = Math.sin(a) * tl; s.rotation.set(az, 0, -ax); s.position.set(Math.sin(ax) * L / 2 * 1 + 0, .07 + L / 2 * Math.cos(tl), Math.sin(az) * L / 2); } }
   { const T = 1.25; succ(.58, T, 4.865, 0xf4f2ee); succ(.7, T, 4.865, 0xd9cdb6); /* VR 55C: 돌 선반 위 다육 화분 2 + 흰 매끈한 돌 2 */
     if (LOWMEM) { for (const [x, s] of [[1.42, 1], [1.52, .8]]) { const st = mesh(new THREE.SphereGeometry(.04 * s, 20, 14), std(0xf6f5f2, .3), WX(x), T + .022 * s, WZ(4.865), g); st.scale.set(1.25, .55, 1); } }
     else { /* 12-06 루프 소품 퀄리티업(55C 욕실 돌 선반 흰 매끈한 돌 2, 데스크톱): 20×14칸 완벽한 납작 구(민 흰색) → 64×40칸 강돌(한쪽이 살짝 더 부풀고 옆구리가 눌린 고르지 않은 둥근 모양, 돌마다 다름) + 흰 대리석 조약돌 그림(옅은 회색 실금 결 2~3줄·잔 회색 반점·아주 옅은 크림 얼룩) + 손때 묻은 반광 — 결정적 값 */
