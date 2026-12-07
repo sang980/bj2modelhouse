@@ -2021,7 +2021,12 @@ function buildDong(D, G, MAT) {
     /* 코어(계단·엘리베이터) — 뒤쪽, 옥상 기계실까지 */
     const cores = D.w.length > 1 ? (wi === 0 ? [.5] : []) : (n === 4 ? [.25, .75] : [.5]);
     for (const t of cores) { const s = t * L - L / 2, ccx = cx + ux * s - fx * (DEP / 2 + CORE_D / 2 - .4), ccz = cz + uz * s - fz * (DEP / 2 + CORE_D / 2 - .4), ch = H + (NOSOLAR.has(D.d) ? 2.2 : .5);
-      obox(ccx, ccz, ux, uz, CORE_W, CORE_D, yLowR, ch, { front: { gb: G.core, uv: uvTile(CORE_W, FH) }, back: { gb: G.core, uv: uvTile(CORE_W, FH) }, left: { gb: G.core, uv: uvTile(CORE_D, FH) }, right: { gb: G.core, uv: uvTile(CORE_D, FH) }, top: { gb: NOSOLAR.has(D.d) ? G.white : G.fin } }); /* 태양광 동은 코어를 캐노피 높이 아래로(모형: 옥상에 흰 상자 안 보임) */ if (!LOW && NOSOLAR.has(D.d)) CORT.push([ccx, ccz, ux, uz, CORE_W, CORE_D, ch + YOFF]);
+      obox(ccx, ccz, ux, uz, CORE_W, CORE_D, yLowR, ch, { front: { gb: G.core, uv: uvTile(CORE_W, FH) }, back: { gb: G.core, uv: uvTile(CORE_W, FH) }, left: { gb: G.core, uv: uvTile(CORE_D, FH) }, right: { gb: G.core, uv: uvTile(CORE_D, FH) }, top: { gb: NOSOLAR.has(D.d) ? G.white : G.fin } }); /* 태양광 동은 코어를 캐노피 높이 아래로(모형: 옥상에 흰 상자 안 보임) */ if (DESK && !CAPQ) { /* 12-07 루프 walkIn(걷기 눈높이, 데스크톱 화면만·촬영 제외): 계단실 코어 벽의 층마다 작은 창이 그림뿐이라 눈높이에서 평평한 판 → 그림 창 자리(면 가운데, 층 바닥에서 0.31~0.69FH)에 맞춰 입체 창턱(8cm 내밀고 밑면까지) + 아래 6개 층은 창 둘레 틀(좌·우·위 2.5cm 내밂, 그림의 밝은 테와 같은 폭) — 건물에 붙은 앞면은 빼고 뒤·양옆 3면 */
+        const WB = { gb: G.white }, WF = { front: WB, back: WB, left: WB, right: WB, top: WB }, WS = { ...WF, bottom: WB }, yb0 = FH * (1 - 176 / 256), yt0 = FH * (1 - 80 / 256), k0 = Math.max(0, Math.ceil((yLowR + .3 - yb0) / FH));
+        for (const [nx, nz, tx, tz, Wf, d0] of [[-fx, -fz, ux, uz, CORE_W, CORE_D / 2], [ux, uz, fx, fz, CORE_D, CORE_W / 2], [-ux, -uz, fx, fz, CORE_D, CORE_W / 2]]) {
+          const wx = ccx + nx * d0, wz = ccz + nz * d0, hw = 30 / 512 * Wf, bw = 6 / 512 * Wf, at = (s, d) => [wx + tx * s + nx * d, wz + tz * s + nz * d];
+          for (let k = k0; k * FH + yt0 + .1 < ch; k++) { const yb = k * FH + yb0, yt = k * FH + yt0; let p = at(0, .03); obox(p[0], p[1], tx, tz, 2 * hw + .1, .1, yb - .06, yb, WS);
+            if (k < k0 + 6) { for (const s of [-1, 1]) { p = at(s * (hw - bw / 2), .0125); obox(p[0], p[1], tx, tz, bw, .025, yb, yt, WF); } p = at(0, .0125); obox(p[0], p[1], tx, tz, 2 * hw, .025, yt - 6 / 256 * FH, yt + .01, WF); } } } } if (!LOW && NOSOLAR.has(D.d)) CORT.push([ccx, ccz, ux, uz, CORE_W, CORE_D, ch + YOFF]);
       /* (모형: 옥탑 기계실이 태양광 캐노피 뒤에 낮게 숨어 보이지 않음) */
       /* 공동현관: 코어 뒤쪽 캐노피 + 유리문 */
       const ex = ccx - fx * (CORE_D / 2 + 1.1), ez = ccz - fz * (CORE_D / 2 + 1.1);
