@@ -1147,7 +1147,7 @@ const TYPE_PAGE = { '55A': '55a.html', '55B': '55b.html', '55C': '55c.html', '56
 
 /* ---------- 렌더러·장면 ---------- */
 const canvas = $('#c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: 'high-performance' }); const UPL = new WeakSet(); { const gl0 = renderer.getContext(), bd0 = gl0.bufferData.bind(gl0); gl0.bufferData = (t, d, u) => { if (d && d.buffer) UPL.add(d); return bd0(t, d, u); }; } /* 12-07 루프(메모리): GPU에 올라간 모양 배열 기록(geoFree용) */
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: 'high-performance' }); renderer.debug.checkShaderErrors = /[?&]dbg/.test(location.search); /* 12-08 루프 perf(로딩): 셰이더 오류 검사(프로그램마다 링크 상태·로그를 동기로 읽어 병렬 컴파일을 기다리게 함)를 끔 — ?dbg 일 때만 켬 */ const UPL = new WeakSet(); { const gl0 = renderer.getContext(), bd0 = gl0.bufferData.bind(gl0); gl0.bufferData = (t, d, u) => { if (d && d.buffer) UPL.add(d); return bd0(t, d, u); }; } /* 12-07 루프(메모리): GPU에 올라간 모양 배열 기록(geoFree용) */
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const L = document.getElementById('loading'); if (L) { L.classList.remove('done'); const p = L.querySelector('p'); if (p) p.textContent = LITE ? '휴대폰 그래픽 메모리가 부족합니다. 다른 앱·탭을 닫고 새로고침해 주세요.' : '그래픽 메모리가 부족해 가벼운 화질로 다시 불러오는 중…'; }
   if (!LITE) setTimeout(() => { const u = new URL(location.href); u.searchParams.set('lite', '1'); location.replace(u.toString()); }, 600); }); /* 11-16: 휴대폰에서 3D가 끊기면(그래픽 메모리 부족) 한 번만 가벼운 화질로 자동 재로딩 */
 renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1 : PHONE ? 1.5 : 1.75));
