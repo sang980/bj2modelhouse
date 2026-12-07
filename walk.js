@@ -32,6 +32,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   const ALL = [];
   for (const k in D.BLD) for (const p of D.BLD[k].pieces) ALL.push({ cx: p.cx, cz: p.cz, ux: p.ux, uz: p.uz, hx: p.L / 2 + .1, hz: D.DEP / 2 + .1 });
   for (const e of D.WENT || []) { ALL.push({ cx: e.cx, cz: e.cz, ux: e.ux, uz: e.uz, hx: D.CORE_W / 2, hz: D.CORE_D / 2 }); ALL.push({ cx: e.x, cz: e.z, ux: e.ux, uz: e.uz, hx: 2.2, hz: 1.2 }); }
+  if (D.POND) { const q = D.POND; ALL.push({ cx: q.cx, cz: q.cz, ux: q.ux, uz: q.uz, hx: q.hu + .45, hz: q.hv + .45 }); } /* 12-07 사용자: 저류지 울타리 안으로는 못 들어감 */
   function nearCols() { cols = ALL.filter(b => Math.hypot(b.cx - P.x, b.cz - P.z) < Math.max(b.hx, b.hz) + 40); colAt = performance.now(); }
   function collide(p, r = .3) {
     for (const b of cols) { const rx = p.x - b.cx, rz = p.z - b.cz; let lx = rx * b.ux + rz * b.uz, lz = -rx * b.uz + rz * b.ux;

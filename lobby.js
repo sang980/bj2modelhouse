@@ -150,7 +150,7 @@ export function initLobby(o) {
     /* 문 위 층 표시(홀 쪽) */
     const indC = cnv(256, 96), indQ = indC.getContext('2d'), indT = tex(indC); indT.wrapS = indT.wrapT = T.ClampToEdgeWrapping;
     const indM = keep(new T.MeshBasicMaterial({ map: indT, toneMapped: false }));
-    span(-.2, .2, 2.33, 2.5, -WT - .025, -WT, M.black, shared); plane(.36, .135, indM, 0, 2.415, -WT - .027, Math.PI, shared);
+    span(-.23, .23, 2.19, 2.375, -WT - .03, -WT, M.black, shared); plane(.42, .155, indM, 0, 2.2825, -WT - .033, Math.PI, shared); /* 12-07 사용자: 층수 표시가 홀 천장(2.4m)에 묻혀 안 보임 → 문틀 위~천장 아래로 내리고 키움 */
     /* 호출 버튼(문 오른쪽) */
     const callG = new T.Group(); callG.position.set(EL + .32, 1.12, -WT - .005); shared.add(callG);
     { const p = new T.Mesh(BX(.1, .2, .012), M.ss); p.position.z = .004; callG.add(p); }
