@@ -1,0 +1,98 @@
+/* 단지 걷기 — danji.html 위에서 사람 눈높이(1.6m)로 걸어 다니기
+   우리 집 → 엘리베이터 → 1층 로비 → 공동현관 자동문을 나오면(danji.html?walk=동-호&type=) 그 동 공동현관 앞에서 시작.
+   조감도의 동 카드 '공동현관 앞에서 걸어 보기'로도 시작. 건물(동·코어·공동현관 상자)은 뚫고 지나가지 않음. */
+export function initWalk(o) {
+  if (window.__walk) return window.__walk;
+  const { THREE: T, D, canvas, camera, controls } = o;
+  const isTouch = matchMedia('(pointer: coarse)').matches;
+  const EYE = 1.6, keys = {}, P = { x: 0, z: 0, y: 0, yaw: 0, pitch: 0 };
+  let on = false, home = null, type = null, dong = null, cols = [], colAt = 0, saved = null;
+
+  const ui = document.createElement('div'); ui.id = 'wkUI'; ui.hidden = true;
+  ui.innerHTML = `<style>
+#wkUI{position:fixed;inset:0;pointer-events:none;z-index:40;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+#wkTop{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(20,22,26,.72);color:#fff;border-radius:14px;padding:9px 16px 10px;text-align:center;max-width:min(92vw,560px);backdrop-filter:blur(6px)}
+#wkTop b{display:block;font-size:15px}#wkTop span{display:block;font-size:13px;opacity:.88;margin-top:3px}
+#wkBtns{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:max(12px,env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#wkBtns button{border:0;border-radius:12px;background:#fff;color:#1d1f23;font:600 13px/1 inherit;padding:10px 13px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+#wkHelp{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);color:#fff;font-size:12px;background:rgba(20,22,26,.55);padding:6px 12px;border-radius:10px;white-space:nowrap}
+#wkJoy{position:absolute;left:max(24px,calc(env(safe-area-inset-left,0px) + 16px));bottom:calc(46px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:rgba(250,250,250,.22);border:1.5px solid rgba(255,255,255,.5);pointer-events:auto;touch-action:none;display:none}
+#wkJoy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.9)}
+body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.walking #unitv{display:none!important}
+</style><div id="wkTop"><b></b><span></span></div><div id="wkBtns"><button type="button" id="wkHome">우리 집으로 돌아가기</button><button type="button" id="wkExit">조감도로 보기</button></div><div id="wkHelp"></div><div id="wkJoy"><i></i></div>`;
+  document.body.appendChild(ui);
+  const $ = s => ui.querySelector(s), joy = $('#wkJoy'), knob = joy.firstElementChild;
+  $('#wkHelp').textContent = isTouch ? '왼쪽 원으로 걷기 · 화면을 끌어 둘러보기' : 'W·A·S·D / 방향키로 걷기 · Shift 달리기 · 끌어서 둘러보기 · Esc 조감도';
+  if (isTouch) joy.style.display = 'block';
+
+  const inSite = (x, z) => D.polyDist(D.SITE, x, z) < 0;
+  const gy = (x, z) => inSite(x, z) ? D.levelAt(x, z) : D.groundAt(x, z);
+
+  /* 충돌: 동(판상 조각)·코어·공동현관 상자 — 회전된 상자(OBB) */
+  const ALL = [];
+  for (const k in D.BLD) for (const p of D.BLD[k].pieces) ALL.push({ cx: p.cx, cz: p.cz, ux: p.ux, uz: p.uz, hx: p.L / 2 + .1, hz: D.DEP / 2 + .1 });
+  for (const e of D.WENT || []) { ALL.push({ cx: e.cx, cz: e.cz, ux: e.ux, uz: e.uz, hx: D.CORE_W / 2, hz: D.CORE_D / 2 }); ALL.push({ cx: e.x, cz: e.z, ux: e.ux, uz: e.uz, hx: 2.2, hz: 1.2 }); }
+  function nearCols() { cols = ALL.filter(b => Math.hypot(b.cx - P.x, b.cz - P.z) < Math.max(b.hx, b.hz) + 40); colAt = performance.now(); }
+  function collide(p, r = .3) {
+    for (const b of cols) { const rx = p.x - b.cx, rz = p.z - b.cz; let lx = rx * b.ux + rz * b.uz, lz = -rx * b.uz + rz * b.ux;
+      const qx = Math.max(-b.hx, Math.min(lx, b.hx)), qz = Math.max(-b.hz, Math.min(lz, b.hz)); let dx = lx - qx, dz = lz - qz; const d2 = dx * dx + dz * dz; if (d2 >= r * r) continue;
+      if (d2 > 1e-9) { const d = Math.sqrt(d2); lx = qx + dx / d * r; lz = qz + dz / d * r; } else { const ax = b.hx - Math.abs(lx), az = b.hz - Math.abs(lz); if (ax < az) lx = Math.sign(lx || 1) * (b.hx + r); else lz = Math.sign(lz || 1) * (b.hz + r); }
+      p.x = b.cx + lx * b.ux - lz * b.uz; p.z = b.cz + lx * b.uz + lz * b.ux; } }
+
+  function entranceFor(d, ho) {
+    const E = (D.WENT || []).filter(e => e.d === d); if (!E.length) return null;
+    let tx = E[0].x, tz = E[0].z;
+    if (ho) { const m = /^(T?)(\d{3,4})$/i.exec(ho); if (m) { const n = +m[2], v = D.unitView(d, m[1] ? -(100 + n % 100) : n); if (v && !v.err) { tx = v.x; tz = v.z; } } }
+    return E.reduce((a, e) => Math.hypot(e.x - tx, e.z - tz) < Math.hypot(a.x - tx, a.z - tz) ? e : a, E[0]); }
+
+  function start(d, ho, ty) {
+    const e = entranceFor(d, ho); if (!e) return false; dong = d;
+    if (!on) saved = { near: camera.near, far: camera.far, fov: camera.fov, order: camera.rotation.order, sky: D.sky ? D.sky.scale.x : 1 };
+    on = true; window.__walkOn = true; document.body.classList.add('walking'); ui.hidden = false; if (D.select) D.select(null);
+    const k = 1.22 + 2.2; P.x = e.x - e.fx * k; P.z = e.z - e.fz * k; P.yaw = Math.atan2(e.fx, e.fz); P.pitch = -.04; /* 문 밖 2.2m, 건물 반대쪽(바깥)을 봄 */
+    P.y = Math.max(gy(P.x, P.z), e.y - .2) + EYE;
+    controls.enabled = false; camera.near = .25; camera.far = 9000; camera.fov = isTouch && innerWidth < innerHeight ? 76 : 68; camera.rotation.order = 'YXZ'; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(.3);
+    $('#wkTop b').textContent = d + '동 공동현관 앞'; $('#wkTop span').textContent = '단지를 걸어 보세요. 동 사이 길·놀이터·상가까지 갈 수 있습니다.';
+    $('#wkHome').hidden = !home; nearCols(); return true; }
+  function exit() { if (!on) return; on = false; window.__walkOn = false; document.body.classList.remove('walking'); ui.hidden = true;
+    camera.near = saved.near; camera.far = saved.far; camera.fov = saved.fov; camera.rotation.order = saved.order; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(saved.sky);
+    controls.enabled = true; const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); D.goTo([P.x - fx * 160, P.y + 110, P.z - fz * 160], [P.x, P.y, P.z], 1.8);
+    try { history.replaceState(null, '', location.pathname); } catch (er) {} }
+  $('#wkExit').addEventListener('click', exit);
+  $('#wkHome').addEventListener('click', () => { if (home && type && D.TYPE_PAGE[type]) location.href = D.TYPE_PAGE[type] + '?home=' + encodeURIComponent(home) + '&from=out'; });
+  document.querySelectorAll('#bar [data-v]').forEach(b => b.addEventListener('click', exit, true));
+
+  /* 입력 */
+  addEventListener('keydown', e => { if (!on || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; keys[e.code] = true; if (e.code === 'Escape') exit(); if (/^Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  let drag = null, joyId = null, jv = { x: 0, y: 0 };
+  canvas.addEventListener('pointerdown', e => { if (!on) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  addEventListener('pointermove', e => { if (!on || !drag || drag.id !== e.pointerId) return; const k = isTouch ? .006 : .0042; P.yaw -= (e.clientX - drag.x) * k; P.pitch = Math.max(-1.3, Math.min(1.25, P.pitch - (e.clientY - drag.y) * k)); drag.x = e.clientX; drag.y = e.clientY; });
+  addEventListener('pointerup', e => { if (drag && drag.id === e.pointerId) drag = null; }); addEventListener('pointercancel', () => { drag = null; });
+  const jm = e => { if (e.pointerId !== joyId) return; const r = joy.getBoundingClientRect(); let dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } jv = { x: dx, y: dy }; knob.style.transform = `translate(${dx * 34}px,${dy * 34}px)`; };
+  joy.addEventListener('pointerdown', e => { joyId = e.pointerId; joy.setPointerCapture(e.pointerId); jm(e); e.stopPropagation(); });
+  joy.addEventListener('pointermove', jm); const je = e => { if (e.pointerId !== joyId) return; joyId = null; jv = { x: 0, y: 0 }; knob.style.transform = ''; }; joy.addEventListener('pointerup', je); joy.addEventListener('pointercancel', je);
+
+  /* 매 프레임(danji 루프에서 부름): 걷는 중이면 카메라를 맡고 true */
+  window.__walkTick = dt => { if (!on) return false;
+    const kf = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - jv.y, ks = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + jv.x, kr = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0) + (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0);
+    P.yaw += kr * dt * 1.7;
+    const run = keys.ShiftLeft || keys.ShiftRight, sp = (run ? 4.5 : 1.5) * dt, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+    if (kf || ks) { const p = { x: P.x + (fx * kf + rx * ks) * sp, z: P.z + (fz * kf + rz * ks) * sp }; if (performance.now() - colAt > 400) nearCols(); collide(p);
+      const g0 = gy(P.x, P.z), g1 = gy(p.x, p.z); if (g1 - g0 < 1.2) { P.x = p.x; P.z = p.z; } /* 1.2m 넘는 옹벽은 못 올라감(내려가기는 됨) */ }
+    const ty = gy(P.x, P.z) + EYE; P.y += (ty - P.y) * Math.min(1, dt * (ty < P.y ? 6 : 10));
+    const bob = (kf || ks) ? Math.sin(performance.now() * (run ? .016 : .011)) * .025 : 0;
+    camera.position.set(P.x, P.y + bob, P.z); camera.rotation.set(P.pitch, P.yaw, 0); camera.updateMatrixWorld();
+    controls.target.set(P.x + fx * 10, P.y, P.z + fz * 10);
+    return true; };
+
+  /* 동 카드: 공동현관 앞에서 걸어 보기 */
+  const cl = document.getElementById('cd-l'); if (cl) cl.addEventListener('click', e => { const a = e.target.closest('[data-walk]'); if (!a) return; e.preventDefault(); home = null; type = null; start(+a.dataset.walk); });
+
+  const api = { start, exit, get on() { return on; }, P };
+  window.__walk = api;
+  /* 주소 ?walk=109-1001&type=55A → 바로 그 동 공동현관 앞 */
+  const q = new URLSearchParams(location.search), w = q.get('walk');
+  if (w) { const m = /^(\d{3})(?:-(T?\d{3,4}))?$/i.exec(w); if (m) { home = m[2] ? m[1] + '-' + m[2].toUpperCase() : null; type = (q.get('type') || '').toUpperCase() || null; start(+m[1], m[2] || null); } }
+  return api;
+}

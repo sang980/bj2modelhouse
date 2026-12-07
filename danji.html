@@ -1879,7 +1879,7 @@ const ROOFB = []; function buildRoofB() { /* 11-29 루프 퀄리티업(데스크
     { const z = -D / 2 - .03; add(new THREE.BoxGeometry(1.05, 2.15, .04), dk, 0, 1.075, z, false); add(new THREE.BoxGeometry(.92, 2.04, .03), st, 0, 1.03, z - .015, false); add(new THREE.CylinderGeometry(.012, .012, .14, CQS(8)).rotateZ(Math.PI / 2), ch, .32, 1.0, z - .05, false); add(new THREE.BoxGeometry(1.3, .05, .45), cp, 0, 2.28, -D / 2 - .22); }
     { const z = D / 2 + .03; add(new THREE.BoxGeometry(1.4, .95, .04), dk, -W / 4, 1.75, z, false); for (let k = 0; k < 8; k++) { const f = add(new THREE.BoxGeometry(1.3, .1, .015), st, -W / 4, 1.36 + k * .11, z + .03, false); f.rotation.x = .6; } }
     { const rx = W / 2 - .3, rz = 0; add(new THREE.CylinderGeometry(.09, .11, .12, CQS(12)), dk, rx, 2.66, rz, false); add(new THREE.CylinderGeometry(.025, .035, 2.4, CQS(10)), ch, rx, 3.9, rz); add(new THREE.ConeGeometry(.03, .25, CQS(10)), ch, rx, 5.22, rz, false); for (let k = 0; k < 3; k++) { const a = k * 2.09; add(new THREE.CylinderGeometry(.006, .006, .5, 6), ch, rx + Math.cos(a) * .12, 3.0, rz + Math.sin(a) * .12, false).rotation.set(Math.sin(a) * .45, 0, -Math.cos(a) * .45); } } } }
-const ENTR = []; function buildEntr() { /* 11-29 루프 퀄리티업(데스크톱): 공동현관 — 밝은 상자 + 짙은 문 판 → 알루미늄 틀 유리 양문(가운데 맞닿는 줄·세로 손잡이 2) + 문 위 띠창 + 앞으로 1.4m 나온 캔틸레버 캐노피(매입등 2) + 문 옆 세로 동 번호 판(흰 바탕 짙은 숫자) + 반대쪽 출입 키패드(작은 화면) */
+const ENTR = [], WENT = []; /* 12-07 사용자: 걷기 모드용 공동현관 위치(모든 기기) */ function buildEntr() { /* 11-29 루프 퀄리티업(데스크톱): 공동현관 — 밝은 상자 + 짙은 문 판 → 알루미늄 틀 유리 양문(가운데 맞닿는 줄·세로 손잡이 2) + 문 위 띠창 + 앞으로 1.4m 나온 캔틸레버 캐노피(매입등 2) + 문 옆 세로 동 번호 판(흰 바탕 짙은 숫자) + 반대쪽 출입 키패드(작은 화면) */
   const al = new THREE.MeshStandardMaterial({ color: '#3a3d41', roughness: .4, metalness: .6 }), gl = new THREE.MeshStandardMaterial({ color: '#2b3a44', roughness: .06, metalness: .3, transparent: true, opacity: .7 }), ch = new THREE.MeshStandardMaterial({ color: '#c9ccd0', roughness: .25, metalness: .9 }), cn = new THREE.MeshStandardMaterial({ color: '#e9e8e3', roughness: .6 }), dl = new THREE.MeshStandardMaterial({ color: '#fffaf0', emissive: '#fff1d6', emissiveIntensity: .6 }), kp = new THREE.MeshStandardMaterial({ color: '#1b1c1f', roughness: .3, metalness: .4 }), kps = new THREE.MeshStandardMaterial({ color: '#2a5d8f', emissive: '#2a6fb0', emissiveIntensity: .5 });
   const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), gV = B(.06, 2.5, .07), gH = B(2.32, .06, .07), gM = B(.04, 2.38, .06), gG = B(1.06, 2.38, .02), gT = B(2.2, .38, .02), gHd = new THREE.CylinderGeometry(.012, .012, .5, CQS(10)), gC = B(3.2, .14, 1.45), gD = new THREE.CylinderGeometry(.07, .07, .01, 16), gK = B(.13, .2, .035), gKs = B(.09, .06, .002);
   for (const [ex, ez, ux, uz, fx, fz, y0, dn] of ENTR) { const g = new THREE.Group(), q = Math.atan2(-uz, ux); g.position.set(ex, y0, ez); g.rotation.y = q; scene.add(g); MKG.push(g); const zs = (-uz * fx + ux * fz) >= 0 ? -1 : 1, Z = v => zs * v; /* 로컬 z가 앞(f)이면 문은 −z 쪽 */
@@ -1970,7 +1970,7 @@ function buildDong(D, G, MAT) {
       const ex = ccx - fx * (CORE_D / 2 + 1.1), ez = ccz - fz * (CORE_D / 2 + 1.1);
       /* 공동현관(모형 VE22·VE24): 코어 뒤로 튀어나온 작은 밝은 회색 상자 + 짙은 문 */
       obox(ex, ez, ux, uz, 4.4, 2.4, yBackR - .1, yBackR + 3.3, { front: { gb: G.white }, back: { gb: G.white }, left: { gb: G.white }, right: { gb: G.white }, top: { gb: G.white } });
-      obox(ex - fx * 1.22, ez - fz * 1.22, ux, uz, 2.2, .04, yBackR, yBackR + 2.5, { back: { gb: G.fin } }); if (DESK) ENTR.push([ex, ez, ux, uz, fx, fz, yBackR + YOFF, D.d]); } /* 11-29: obox처럼 동 바닥 높이(YOFF)를 더해야 단 높이가 다른 동에서도 문·캐노피가 상자에 맞음 */
+      obox(ex - fx * 1.22, ez - fz * 1.22, ux, uz, 2.2, .04, yBackR, yBackR + 2.5, { back: { gb: G.fin } }); if (DESK) ENTR.push([ex, ez, ux, uz, fx, fz, yBackR + YOFF, D.d]); WENT.push({ x: ex, z: ez, ux, uz, fx, fz, y: yBackR + YOFF, d: D.d, cx: ccx, cz: ccz }); } /* 11-29: obox처럼 동 바닥 높이(YOFF)를 더해야 단 높이가 다른 동에서도 문·캐노피가 상자에 맞음 */
     /* 테라스(56T): 테라스 층 앞 포디움(낮은 단 ~ 테라스 바닥) — 앞 옹벽까지, 위는 옥상정원 */
     if (t) { const TB = [111, 112, 113].includes(D.d) ? G.white : G.brick; /* 모형 VE27·VN17: 111~113동 테라스 난간·처마는 밝은 회색 */ const shallow = t === 1 && dW && dW - DEP / 2 < 1.5, dep0 = shallow ? Math.max(.9, dW - DEP / 2) : Math.max(3.8, (dW || DEP / 2 + 3.8) - DEP / 2), dep = t === 1 ? Math.min(dep0, 4.6) : dep0, /* 11-16 도면: 104·105동은 옹벽이 건물 면 바로 앞 → 테라스가 앞으로 나오지 않음 */ ox = DEP / 2 + dep / 2, F = (gb, uv) => ({ gb, uv }); /* 모형 VE04: 한 줄 56T 테라스는 폭 약 4.5m(그 앞은 낮은 화단 띠) */
       /* 도장 옹벽(아래 단 ~ 테라스 바닥) + 테라스 바닥 */
@@ -6784,7 +6784,7 @@ function setPivot() { if (unit || (tween && !tween.done)) return; const dd = piv
   controls.target.copy(camera.position).addScaledVector(_pv, Math.max(controls.minDistance + 1, Math.min(dd, controls.maxDistance * .9))); }
 addEventListener('pointerdown', e => { if (e.target === canvas) setPivot(); }, true); /* OrbitControls보다 먼저 */
 { let lastW = 0; addEventListener('wheel', e => { if (e.target !== canvas) return; const now = performance.now(); if (now - lastW > 400) setPivot(); lastW = now; }, { capture: true, passive: true }); } /* 휠을 굴리기 시작할 때 */
-canvas.addEventListener('pointerup', e => { if (!down || unit || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; down = null;
+canvas.addEventListener('pointerup', e => { if (!down || unit || window.__walkOn || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; down = null;
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObjects([...pickables, ...labels.filter(l => l.visible)], false)[0]; if (hit) select(hit.object.userData.dong); else select(null); });
 function select(d, fly2) {
@@ -6802,7 +6802,7 @@ function select(d, fly2) {
   if (D.t) rows.push(['테라스', '56T ' + D.t + '개 층 (1층 바닥 아래, 낮은 단 쪽)']);
   if (D.pit) rows.push(['비고', '1층 아래 필로티 (지면 해발 130m)']);
   $('#cd-d').innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
-  $('#cd-l').innerHTML = D.ty.map(t => `<a href="${TYPE_PAGE[t]}">${t} 세대 둘러보기</a>`).join('');
+  $('#cd-l').innerHTML = D.ty.map(t => `<a href="${TYPE_PAGE[t]}">${t} 세대 둘러보기</a>`).join('') + `<a href="#" data-walk="${d}">공동현관 앞에서 걸어 보기</a>`;
   $('#card').hidden = false; $('#dong').value = String(d); $('#cd-err').textContent = ''; $('#cd-hoin').value = '';
   { const hi = $('#cd-hint'), inp = $('#cd-hoin'); hi.hidden = !D.t; inp.setAttribute('inputmode', D.t ? 'text' : 'numeric'); inp.placeholder = D.t ? '호수 (예: 601, B101)' : '호수 입력 (예: 1003)';
     if (D.t) hi.innerHTML = `테라스(56T) 세대는 호수 앞에 <b>B</b>를 붙여 입력하세요. 예: <b>B101</b>${D.t > 1 ? ', <b>B201</b>(테라스 지하 2층)' : ''}<br>1층은 테라스 세대 바로 위 층입니다.`; }
@@ -6887,7 +6887,7 @@ $('#cd-ho').addEventListener('submit', e => { e.preventDefault(); const d = +$('
   if (r.err) { $('#cd-err').textContent = r.err; return; } $('#cd-err').textContent = '';
   try { localStorage.setItem('mh:home', r.home); } catch (er) {} /* 메인 화면의 마지막 고른 동·호도 같이 */
   location.href = TYPE_PAGE[r.type] + '?home=' + r.home; });
-window.__danji = { BLD, TZ, SITE, polyDist, groundAt, levelAt, unitView, enterUnit, exitUnit, scene, camera, controls, goTo, select, heightAt, renderer, look: enterUnit, YARD, WALKS, pathDist, inPoly };
+window.__danji = { WENT, sky, DEP, CORE_W, CORE_D, TYPE_PAGE, BLD, TZ, SITE, polyDist, groundAt, levelAt, unitView, enterUnit, exitUnit, scene, camera, controls, goTo, select, heightAt, renderer, look: enterUnit, YARD, WALKS, pathDist, inPoly };
 
 /* ---------- 루프 ---------- */
 const clock = new THREE.Clock(), fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), mv = new THREE.Vector3(), vel = new THREE.Vector3(), want = new THREE.Vector3(), YAX = new THREE.Vector3(0, 1, 0);
@@ -6903,7 +6903,8 @@ function loop() {
     camera.position.lerpVectors(flyFrom.p, p, e); controls.target.lerpVectors(flyFrom.t, t, e); }
   /* PC 드론 조종: W·S 앞뒤, A·D 옆, Q·E 내려가기·올라가기, ←·→ 제자리 회전, ↑·↓도 앞뒤, Shift 빠르게 — 부드럽게 가속·감속 */
   const kx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), kz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), ky = (keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0), kr = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0);
-  if (unit) vel.set(0, 0, 0);
+  const WALK = !!(window.__walkTick && window.__walkTick(dt)); /* 12-07 사용자: 걷기 모드(walk.js)면 카메라는 걷기가 맡음 */
+  if (unit || WALK) vel.set(0, 0, 0);
   else {
     if (kx || kz || ky) { camera.getWorldDirection(fwd); fwd.y = 0; if (fwd.lengthSq() < 1e-4) { fwd.set(0, 1, 0).applyQuaternion(camera.quaternion); fwd.y = 0; } fwd.normalize(); rgt.crossVectors(fwd, YAX).normalize();
       const sp = Math.min(700, Math.max(18, camera.position.y * .9)) * (keys.ShiftLeft || keys.ShiftRight ? 3 : 1);
@@ -6911,8 +6912,8 @@ function loop() {
     vel.lerp(want, 1 - Math.exp(-dt * 6));
     if (vel.lengthSq() > .04) { mv.copy(vel).multiplyScalar(dt); camera.position.add(mv); controls.target.add(mv); } else vel.set(0, 0, 0);
     if (kr) { mv.subVectors(controls.target, camera.position).applyAxisAngle(YAX, kr * dt * (keys.ShiftLeft || keys.ShiftRight ? 1.8 : 1.1)); controls.target.copy(camera.position).add(mv); } }
-  if (tween) camera.lookAt(controls.target); else controls.update(); /* 이동 중에는 거리 제한(min/maxDistance)이 끼어들지 않게 */
-  const gy = polyDist(SITE, camera.position.x, camera.position.z) < 0 ? levelAt(camera.position.x, camera.position.z) + .8 : heightAt(camera.position.x, camera.position.z) + 4; /* 단지 안은 그 단(해발고) 위 */ if (camera.position.y < gy) { const d = gy - camera.position.y; camera.position.y += d; }
+  if (WALK) { /* 걷기 */ } else if (tween) camera.lookAt(controls.target); else controls.update(); /* 이동 중에는 거리 제한(min/maxDistance)이 끼어들지 않게 */
+  const gy = polyDist(SITE, camera.position.x, camera.position.z) < 0 ? levelAt(camera.position.x, camera.position.z) + .8 : heightAt(camera.position.x, camera.position.z) + 4; /* 단지 안은 그 단(해발고) 위 */ if (!WALK && camera.position.y < gy) { const d = gy - camera.position.y; camera.position.y += d; }
   sky.position.copy(camera.position);
   scene.fog.density = .000205 * FOGK * (1 - .55 * smooth(350, 1800, camera.position.y)); /* 높이 올라가면 시정이 넓어지게 */
   const far = camera.position.distanceTo(controls.target) > 1600, lOn = $('#lbl').classList.contains('on');
@@ -7140,6 +7141,7 @@ async function capHome(spec) { const LO1 = /[?&]lo=1/.test(location.search); /* 
   const fromHash = () => { const m = location.hash.match(/^#(\d{3})-(\d{3,4})$/); if (m && !(unit && location.hash === unit.hash)) { enterUnit(+m[1], +m[2]); if (unit) unit.hash = location.hash; } }; /* 주소 #104-1003 → 그 세대 거실 전망 */
   if (CAP_MODE) { const capFail = why => { if (window.__capOut) return; const m = { type: 'danji-cap', cap: CAP_MODE, err: why, hq: CAP_HQ }; window.__capOut = m; try { parent.postMessage(m, '*'); } catch (er) {} }; canvas.addEventListener('webglcontextlost', () => capFail('blank')); capHome(CAP_MODE).catch(e => { console.warn('cap', e); capFail('blank'); }); return; } /* 12-05 사용자(거실 창밖 스카이박스가 안 나옴): 촬영 중 오류·그래픽 메모리 끊김이면 4분 기다리지 않고 바로 알려 보통 화질로 다시 찍게 함 */ /* 우리 집 창밖 촬영 모드 */
   setTimeout(fromHash, 400); addEventListener('hashchange', fromHash);
+  import('./walk.js?v=' + Math.floor(Date.now() / 60000)).then(m => m.initWalk({ THREE, D: window.__danji, canvas, camera, controls })).catch(e => console.warn('walk', e)); /* 12-07 사용자: 단지 걷기(공동현관 자동문을 나오면 ?walk=동-호) */
 })();
 </script>
 </body>
