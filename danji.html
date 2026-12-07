@@ -131,7 +131,7 @@ const tick = () => new Promise(r => { if (document.hidden) { const c = new Messa
 const prog = p => { $('#lp').textContent = Math.round(p) + '%'; };
 
 /* ---------- 좌표: 배치도 전체 해상도(2655×2693) px → 월드 m (x 동쪽, z 남쪽) ---------- */
-const S = .1375, OX = 1409, OY = 1511;
+const S = .1375, OX = 1409, OY = 1511; let LAWN_Q = null; /* 12-08: 배치도 픽셀로 잔디인지(포장·모래가 아니면 참) — build()에서 채움 */
 const W = (fx, fy) => [(fx - OX) * S, (fy - OY) * S];
 
 /* ---------- 난수·노이즈 ---------- */
@@ -1525,7 +1525,7 @@ async function build() {
         for (let x = 0; x < W2; x++) { let acc = 0; for (let y = -R; y <= R; y++) acc += tmp[Math.min(H2 - 1, Math.max(0, y)) * W2 + x]; for (let y = 0; y < H2; y++) { bl[y * W2 + x] = acc / (2 * R + 1); acc += tmp[Math.min(H2 - 1, y + R + 1) * W2 + x] - tmp[Math.max(0, y - R) * W2 + x]; } }
         for (let i = 0; i < N; i++) { const v = d[i * 4 + ch]; d[i * 4 + ch] = Math.max(0, Math.min(255, v + 1.1 * (v - bl[i]))); } } }
     await YLD(); pg.putImageData(id, 0, 0); if (opq) _planD = d; if (_gk) pmPut(_gk, pc); window.__planC = 'calc'; }
-  await YLD(); const planData = _planD || pg.getImageData(0, 0, PW, PH).data;
+  await YLD(); const planData = _planD || pg.getImageData(0, 0, PW, PH).data; LAWN_Q = (x, z) => { const px = Math.round((x / S + OX) / PK), py = Math.round((z / S + OY) / PK); if (px < 0 || py < 0 || px >= PW || py >= PH) return false; const k4 = (py * PW + px) * 4, r = planData[k4], g = planData[k4 + 1], b = planData[k4 + 2], lum = .299 * r + .587 * g + .114 * b, mx = Math.max(r, g, b), mn = Math.min(r, g, b); return !(lum > 150 && lum < 250 && mx - mn < 34 && g - Math.max(r, b) < 6) && !(r > g + 10 && lum > 150); };
   const MS = 32, mc = cnv(Math.ceil(PW / MS), Math.ceil(PH / MS)), mg = mc.getContext('2d');
   const toM = p => [p[0] / PK / MS, p[1] / PK / MS];
   mg.fillStyle = '#fff'; mg.strokeStyle = '#fff'; mg.lineJoin = 'round'; mg.lineCap = 'round';
@@ -2378,7 +2378,7 @@ async function buildYard() {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; const P = [], U = [], I = [];
     for (const [x, z] of FZ) { let best = null, bd = 1e9; for (const k in BLD) for (const p of BLD[k].pieces) { const d = Math.hypot(x - p.cx, z - p.cz); if (d < bd) { bd = d; best = p; } } if (!best) continue;
       const ux = best.ux, uz = best.uz, hl = 5, hw = 2.4, y = levelAt(x, z), Q = [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]].map(([a, b2]) => [x + ux * a - uz * b2, z + uz * a + ux * b2]);
-      if (Q.some(q => Math.abs(levelAt(q[0], q[1]) - y) > .3)) continue; const n0 = P.length / 3; for (const q of Q) P.push(q[0], y + .07, q[1]); U.push(0, 1, 1, 1, 1, 0, 0, 0); /* 위에서 볼 때 글자가 바로 읽히게(거울상 방지) */ I.push(n0, n0 + 2, n0 + 1, n0, n0 + 3, n0 + 2); }
+      if (Q.some(q => Math.abs(levelAt(q[0], q[1]) - y) > .3)) continue; if (!CAP_MODE && LAWN_Q) { let nl = 0; for (const a of [-4, -2, 0, 2, 4]) for (const b2 of [-1.8, 0, 1.8]) if (LAWN_Q(x + ux * a - uz * b2, z + uz * a + ux * b2)) nl++; if (nl >= 4) continue; } /* 12-08 루프 walkIn(걷기 눈높이): 소방차 전용구역 점선 사각형이 잔디 위(108동 앞 [90, 61])에 그려져 노란 점선이 풀밭·나무 줄기 사이를 지나던 것 → 자리 15점 중 4점 넘게 잔디면 그리지 않음(포장 위 것만) — 촬영은 그대로 */ const n0 = P.length / 3; for (const q of Q) P.push(q[0], y + .07, q[1]); U.push(0, 1, 1, 1, 1, 0, 0, 0); /* 위에서 볼 때 글자가 바로 읽히게(거울상 방지) */ I.push(n0, n0 + 2, n0 + 1, n0, n0 + 3, n0 + 2); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals();
     const fm = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .9, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -16 })); fm.receiveShadow = true; fm.renderOrder = 4; scene.add(fm); }
   /* 어린이놀이터-2: 모래색 바닥 + 놀이기구 + 흰 퍼걸러 */
