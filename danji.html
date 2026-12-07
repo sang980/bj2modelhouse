@@ -6129,10 +6129,15 @@ async function buildOSM() {
   await YLD();
   const add = (gb, mat, near) => { if (!gb.i.length) return; const g0 = gb.build(), nT = (g0.index ? g0.index.count : g0.attributes.position.count) / 3;
     if (DESK && !CAPQ && !CAP_MODE && nT > 150000) { /* 12-08 루프 perf(걷기·조감도): 주변 옥상 묶음(5km 넓이 한 덩어리, 약 50만 면)이 걷기 그림자(260m 칸) 안에 늘 걸려 매 프레임 그림자 지도에 통째로 그려지던 것 → 600m 칸으로 나눠 그림자·화면 밖 조각은 건너뜀(모양·재질 그대로) */
-      const g = g0.index ? g0.toNonIndexed() : g0, pa = g.attributes.position.array, ks = Object.keys(g.attributes), B2 = new Map(), C = 600;
-      for (let t = 0; t < pa.length / 9; t++) { const cx = (pa[t * 9] + pa[t * 9 + 3] + pa[t * 9 + 6]) / 3, cz = (pa[t * 9 + 2] + pa[t * 9 + 5] + pa[t * 9 + 8]) / 3, k = Math.floor(cx / C) + ',' + Math.floor(cz / C); let a = B2.get(k); if (!a) B2.set(k, a = []); a.push(t); }
-      for (const ts of B2.values()) { const o = new THREE.BufferGeometry(); for (const k of ks) { const at = g.attributes[k], s = at.itemSize, src = at.array, dst = new src.constructor(ts.length * 3 * s); ts.forEach((t, j) => dst.set(src.subarray(t * 3 * s, t * 3 * s + 3 * s), j * 3 * s)); o.setAttribute(k, new THREE.BufferAttribute(dst, s, at.normalized)); } o.computeBoundingSphere(); const m = new THREE.Mesh(o, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); envMeshes.push(m); }
-      g.dispose(); g0.dispose(); return; }
+      /* 12-08 루프 perf(조감도 로딩 o5954→o5956 681→426ms): 같은 결과를 색인 그대로 읽어(toNonIndexed 복사 없이) 숫자 칸 번호·미리 잡은 배열에 한 번에 채움 — 전엔 면마다 문자열 칸 이름·배열 push·subarray 복사 */
+      const ix = g0.index ? g0.index.array : null, pa = g0.attributes.position.array, ks = Object.keys(g0.attributes), C = 600, cell = new Int32Array(nT), B2 = new Map(), cnt = [];
+      for (let t = 0; t < nT; t++) { const i0 = ix ? ix[t * 3] : t * 3, i1 = ix ? ix[t * 3 + 1] : t * 3 + 1, i2 = ix ? ix[t * 3 + 2] : t * 3 + 2, cx = (pa[i0 * 3] + pa[i1 * 3] + pa[i2 * 3]) / 3, cz = (pa[i0 * 3 + 2] + pa[i1 * 3 + 2] + pa[i2 * 3 + 2]) / 3, k = (Math.floor(cx / C) + 50000) * 100000 + Math.floor(cz / C) + 50000; let c = B2.get(k); if (c === undefined) { c = cnt.length; B2.set(k, c); cnt.push(0); } cell[t] = c; cnt[c]++; }
+      const outs = cnt.map(() => new THREE.BufferGeometry());
+      for (const k of ks) { const at = g0.attributes[k], s = at.itemSize, src = at.array, dsts = cnt.map(n => new src.constructor(n * 3 * s)), ptr = new Int32Array(cnt.length);
+        for (let t = 0; t < nT; t++) { const c = cell[t], d = dsts[c]; let o = ptr[c]; for (let v = 0; v < 3; v++) { const b = (ix ? ix[t * 3 + v] : t * 3 + v) * s; for (let j = 0; j < s; j++) d[o++] = src[b + j]; } ptr[c] = o; }
+        dsts.forEach((d, c) => outs[c].setAttribute(k, new THREE.BufferAttribute(d, s, at.normalized))); }
+      for (const o of outs) { o.computeBoundingSphere(); const m = new THREE.Mesh(o, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); envMeshes.push(m); }
+      g0.dispose(); return; }
     const m = new THREE.Mesh(g0, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); envMeshes.push(m); };
   await YLD();
   for (const g0 of SDC) { const tx = 7.6, tz = 266.6, ux = .864, uz = -.502, bm = toPhys(new THREE.MeshLambertMaterial({ color: '#8f4b3b' }), { roughness: .78, specularIntensity: .5 }), wm = toPhys(new THREE.MeshLambertMaterial({ color: '#f2f0ea' }), { roughness: .78, specularIntensity: .5 }), tb = new GB(), cb = new GB(), F2 = gb => ({ front: { gb }, back: { gb }, left: { gb }, right: { gb }, top: { gb } }); /* 종탑: 벽돌 4.2m 각, 24m + 흰 십자가 */
