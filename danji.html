@@ -158,7 +158,13 @@ let __carWK = null; function carGeoWalk() { /* 12-07 루프(단지 밖 걷기 �
     rims.push(new THREE.CylinderGeometry(.22, .22, .02, 24).rotateZ(Math.PI / 2).translate(wx + s * .11, .33, wz), new THREE.CylinderGeometry(.06, .06, .04, 12).rotateZ(Math.PI / 2).translate(wx + s * .125, .33, wz));
     for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; rims.push(new THREE.BoxGeometry(.03, .17, .045).translate(0, .1, 0).rotateX(a).translate(wx + s * .12, .33, wz)); } }
   const glass = new THREE.MeshStandardMaterial({ color: '#14181c', roughness: .08, metalness: .1, envMapIntensity: .4 }), rimM = new THREE.MeshStandardMaterial({ color: '#c3c6ca', roughness: .25, metalness: .9 });
-  return __carWK = { body, cab, roof, wheel: mg(tires), rim: mg(rims), glass, rimM }; }
+  const pil = [], trim = []; for (const s of [-1, 1]) { /* 12-08 루프 walkOut(걷기 눈높이, 데스크톱 60m 안 차만): 가까이 선 주차 차가 흰 덩어리 + 통유리 실내라 장난감 같던 것 → 차체색 창 기둥(앞 A·가운데 B·뒤 C 필러, 유리 옆면에 붙임) + 짙은 문 틈 3줄·문 손잡이 2·문턱 몰딩·사이드미러(바퀴와 같은 짙은 재질) */
+    const sl = (z0, y0, z1, y1, w) => { const L = Math.hypot(z1 - z0, y1 - y0); return new THREE.BoxGeometry(.035, w, L).rotateX(-Math.atan2(y1 - y0, z1 - z0)).translate(s * .772, (y0 + y1) / 2, (z0 + z1) / 2); };
+    pil.push(sl(-1.25, .93, -.7, 1.38, .07), sl(1.05, .93, .6, 1.38, .1), new THREE.BoxGeometry(.035, .46, .1).translate(s * .772, 1.15, .02), new THREE.BoxGeometry(.035, .035, 1.36).translate(s * .772, 1.365, -.05));
+    for (const z of [-1.02, .02, 1.02]) trim.push(new THREE.BoxGeometry(.014, .44, .014).translate(s * .887, .66, z));
+    for (const z of [-.42, .6]) trim.push(new THREE.BoxGeometry(.03, .03, .15).translate(s * .893, .8, z));
+    trim.push(new THREE.BoxGeometry(.02, .07, 2.5).translate(s * .885, .43, 0), new THREE.BoxGeometry(.16, .09, .11).translate(s * .86, 1.0, -1.0)); }
+  return __carWK = { body: mg([body, ...pil]), cab, roof, wheel: mg([...tires, ...trim]), rim: mg(rims), glass, rimM }; }
 let __carHD = null; function carGeoHD() { /* 11-28 데스크톱 주차 차 모양(공용): 옆모습을 밀어 만든 차체(본닛·트렁크 경사·둥근 모서리) + 사다리꼴 유리 실내 + 차체색 지붕 판 + 바퀴 4(12각, 한 덩어리) — 바퀴 밑이 y=0 */
   if (__carHD) return __carHD; const ext = (pts, depth, bev) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -depth / 2); g.rotateY(Math.PI / 2); return g; };
   const body = ext([[-2.12, .38], [-2.17, .66], [-1.92, .86], [-1.05, .94], [1.35, .94], [2.06, .8], [2.16, .58], [2.1, .38]], 1.62, .07), cab = ext([[-1.05, .92], [-.6, 1.38], [.7, 1.38], [1.25, .92]], 1.42, .05), roof = new THREE.BoxGeometry(1.24, .06, 1.15).translate(0, 1.43, -.05);
