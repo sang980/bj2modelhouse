@@ -26,7 +26,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   if (isTouch) joy.style.display = 'block';
 
   const inSite = (x, z) => D.polyDist(D.SITE, x, z) < 0;
-  const gy = (x, z) => inSite(x, z) ? D.levelAt(x, z) : D.groundAt(x, z);
+  const gy = (x, z) => inSite(x, z) ? D.levelAt(x, z) : Math.max(D.groundAt(x, z), window.__roadY ? window.__roadY(x, z) : -1e9); /* 12-08: 단지 밖은 차도·보도 띠 노면 위를 걸음(띠가 지형보다 0.4~0.55m 위) */
 
   /* 충돌: 동(판상 조각)·코어·공동현관 상자 — 회전된 상자(OBB) */
   const ALL = [];
