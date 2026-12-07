@@ -266,7 +266,7 @@ export function initLobby(o) {
 
     /* ───── 상태 ───── */
     const player = { x: (OWN_LEFT ? -1 : 1) * (DX - .35), z: -HALL_D + .75, yaw: 0, pitch: -.06, floor: HOMEF }; player.yaw = Math.atan2(player.x, -(-.15 - player.z)); /* 우리 집 문 바로 앞에서 엘리베이터 쪽을 비스듬히 봄 */
-    let carFloor = HOMEF === 1 ? (TOP > 3 ? 4 : TOP) : 1, carTarget = null, moving = false, moveT = 0, doorTarget = 0, doorHold = 0, closeAt = 0, travelQ = [], dir = 0;
+    let carFloor = HOMEF === 1 ? (TOP > 3 ? 4 : TOP) : 1, carTarget = null, moving = false, moveT = 0, doorTarget = 0, doorHold = 0, closeAt = 0, travelQ = [], dir = 0, queued = null;
     const inCar = () => player.z > .02;
     const curFloor = () => inCar() ? carFloor : player.floor;
     let lastView = null;
@@ -282,7 +282,7 @@ export function initLobby(o) {
     function openDoors() { doorTarget = 1; doorHold = 5.5; closeAt = 0; }
     function closeSoon(t) { closeAt = t; }
     function callElevator() { beep(700, .08); callUp.userData.lit(true); callDn.userData.lit(true); if (carFloor === player.floor && !moving) { openDoors(); setTimeout(() => { callUp.userData.lit(false); callDn.userData.lit(false); }, 600); return; } carTarget = player.floor; if (doorV > 0 || doorTarget > 0) closeSoon(.1); else startMove(); }
-    function pressFloor(f) { beep(760, .07); if (!inCar()) return; if (moving) { if (f !== carTarget) say('이동 중입니다. 도착하면 다시 눌러 주세요.'); return; } if (f === carFloor) { openDoors(); return; } floorBtns.forEach(b => b.userData.lit(false)); floorBtns.get(f).userData.lit(true); carTarget = f; closeSoon(1.0); }
+    function pressFloor(f) { beep(760, .07); if (!inCar()) return; if (moving) { if (f !== carTarget) { queued = f; floorBtns.get(f).userData.lit(true); say(flName(f) + '층 예약 — 지금 층에 선 뒤 이어서 갑니다.'); } return; } /* 12-07 사용자: 이동 중에 누른 층은 예약해 두었다가 이어서 감 */ if (f === carFloor) { openDoors(); return; } floorBtns.forEach(b => b.userData.lit(false)); floorBtns.get(f).userData.lit(true); carTarget = f; closeSoon(1.0); }
     function startMove() { if (carTarget == null || carTarget === carFloor) { carTarget = null; return; } if (!inCar() && carTarget !== player.floor) { /* 사람이 안 탄 채로 다른 층으로 보내면 취소 */ floorBtns.forEach(b => b.userData.lit(false)); carTarget = null; return; } moving = true; dir = carTarget > carFloor ? 1 : -1; moveT = 0; drawInd(); }
     const stepF = (f, d) => { let i = FLOORS.indexOf(f) + d; i = Math.max(0, Math.min(FLOORS.length - 1, i)); return FLOORS[i]; };
     let goingOut = false, goingHome = false;
@@ -361,7 +361,8 @@ export function initLobby(o) {
       const inDoorway = Math.abs(player.x) < EL + .1 && player.z > -.35 && player.z < .1;
       if (doorTarget === 0 && inDoorway && doorV > .05) { doorTarget = 1; doorHold = 2.5; } /* 문 사이에 서 있으면 다시 열림 */
       const dv = doorTarget - doorV; if (Math.abs(dv) > .001) { setDoor(doorV + Math.sign(dv) * Math.min(Math.abs(dv), dt / 1.1)); if (doorV <= .001 && doorTarget === 0 && carTarget != null && !moving) startMove(); }
-      if (moving) { moveT += dt; const per = FLOORS.length > 10 ? .55 : .8; if (moveT >= per) { moveT = 0; carFloor = stepF(carFloor, dir); drawInd(); if (carFloor === carTarget) { moving = false; dir = 0; drawInd(); carTarget = null; floorBtns.forEach(b => b.userData.lit(false)); callUp.userData.lit(false); callDn.userData.lit(false); ding(); setTimeout(() => { if (R) openDoors(); }, 450); } } }
+      if (!moving && carTarget != null && doorTarget === 0 && doorV <= .001 && closeAt === 0) startMove(); /* 12-07 사용자: 문이 이미 닫혀 있을 때 층 버튼을 눌러도 출발 */
+      if (moving) { moveT += dt; const per = FLOORS.length > 10 ? .55 : .8; if (moveT >= per) { moveT = 0; carFloor = stepF(carFloor, dir); drawInd(); if (carFloor === carTarget) { moving = false; dir = 0; drawInd(); carTarget = null; floorBtns.forEach(b => b.userData.lit(false)); callUp.userData.lit(false); callDn.userData.lit(false); ding(); setTimeout(() => { if (!R) return; openDoors(); if (queued != null && queued !== carFloor) { carTarget = queued; floorBtns.get(queued).userData.lit(true); closeSoon(3.5); } queued = null; }, 450); } } }
       /* 자동문 */
       if (autoHold > 0) { autoHold -= dt; if (autoHold <= 0) autoTarget = 0; }
       if (autoTarget === 0 && autoV > .02 && Math.abs(player.x) < 1.2 && player.z < -LOBBY_D + .7 && player.z > -LOBBY_D - .7) { autoTarget = 1; autoHold = 2; }
@@ -375,7 +376,7 @@ export function initLobby(o) {
       lCar.intensity = inCar() || doorV > .05 ? 3.6 : 0;
       renderer.render(scene, camera);
     }
-    window.__lobbyDbg = { player, camera, scene, renderer, M, get carFloor() { return carFloor; } };
+    window.__lobbyDbg = { player, camera, scene, renderer, M, get carFloor() { return carFloor; }, pressFloor, get st() { return { moving, carTarget, doorV, doorTarget, closeAt, queued }; } };
     setView(); setDoor(0); requestAnimationFrame(() => { fade.style.opacity = 0; }); frame();
     say(DONG + '동 ' + hoName(HOMEF, LINE) + '호 현관을 나왔습니다. 엘리베이터 호출 버튼을 누르세요.'); sayT = 4;
     void fwd;
