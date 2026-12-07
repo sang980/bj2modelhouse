@@ -2445,10 +2445,13 @@ async function buildYard() {
     const slideG = (() => { const prof = [[-.34, .3], [-.32, .02], [-.24, -.045], [-.12, -.07], [0, -.075], [.12, -.07], [.24, -.045], [.32, .02], [.34, .3]], N = 28, pos = [], idx = [], pt = t => { const e = t < .82 ? t / .82 : 1, sm = e * e * (3 - 2 * e); return [0, 1.52 - 1.2 * sm, 1.2 + 3.1 * t]; };
       for (let i = 0; i <= N; i++) { const [px, py, pz] = pt(i / N); for (const [u, v] of prof) pos.push(px + u, py + v, pz); if (i) { const b0 = (i - 1) * prof.length, b1 = i * prof.length; for (let k = 0; k < prof.length - 1; k++) idx.push(b0 + k, b1 + k, b0 + k + 1, b0 + k + 1, b1 + k, b1 + k + 1); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; })();
+    const PNLG = DESK && !CAPQ ? (() => { /* 12-07 루프 walkIn(걷기 눈높이, 데스크톱 화면만·촬영 제외): 놀이터 미끄럼틀 탑 옆막이가 모서리 각진 얇은 색 판 → 모서리 둥근(8cm) 3cm 판 + 가운데 둥근 들여다보는 창(지름 36cm)·가장자리 둥근 모깎기 */
+      const w = 2.05, h = .62, r = .08, s = new THREE.Shape(); s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r); s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2); s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+      const ho = new THREE.Path(); ho.absarc(0, 0, .18, 0, Math.PI * 2, true); s.holes.push(ho); const gg = new THREE.ExtrudeGeometry(s, { depth: .022, bevelEnabled: true, bevelThickness: .004, bevelSize: .006, bevelSegments: 2, curveSegments: 20 }); gg.translate(0, 0, -.015); gg.computeVertexNormals(); return gg; })() : null;
     for (const [x, z, y, ux, uz, col] of HT) { const g = grp(x, y, z, ux, uz), cm = COL[col] || COL.b;
       for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { tube(g, [i * 1.1, 0, j * 1.1], [i * 1.1, 2.95, j * 1.1], .065, post, 16); add(g, new THREE.SphereGeometry(.075, CQS(12), CQS(8)), post, i * 1.1, 2.95, j * 1.1); }
       add(g, new THREE.BoxGeometry(2.36, .1, 2.36), deck, 0, 1.47, 0);
-      for (const [ax, az, ry] of [[-1.1, 0, Math.PI / 2], [1.1, 0, Math.PI / 2], [0, -1.1, 0]]) { const pnl = add(g, new THREE.BoxGeometry(2.05, .62, .03), cm, ax, 1.86, az); pnl.rotation.y = ry; }
+      for (const [ax, az, ry] of [[-1.1, 0, Math.PI / 2], [1.1, 0, Math.PI / 2], [0, -1.1, 0]]) { const pnl = add(g, PNLG || new THREE.BoxGeometry(2.05, .62, .03), cm, ax, 1.86, az); pnl.rotation.y = ry; }
       for (const [a, b] of [[[-1.1, 2.3, -1.1], [1.1, 2.3, -1.1]], [[-1.1, 2.3, -1.1], [-1.1, 2.3, 1.1]], [[1.1, 2.3, -1.1], [1.1, 2.3, 1.1]], [[-1.1, 2.3, 1.1], [-.4, 2.3, 1.1]], [[.4, 2.3, 1.1], [1.1, 2.3, 1.1]]]) tube(g, a, b, .025, post);
       { const rf = add(g, new THREE.ConeGeometry(1.95, .95, 4, 1), cm, 0, 2.95 + .47, 0); rf.rotation.y = Math.PI / 4; add(g, new THREE.SphereGeometry(.1, CQS(12), CQS(8)), post, 0, 3.92, 0); }
       add(g, slideG, COL.y, 0, 0, 0); for (const sx of [-.34, .34]) tube(g, [sx, 1.82, 1.15], [sx, 1.82, 1.5], .022, post);
@@ -3005,7 +3008,7 @@ function buildModelSigns() {
   { const cx = STAIR1.reduce((t, p) => t + p[0], 0) / 4, cz = STAIR1.reduce((t, p) => t + p[1], 0) / 4; one('하부외부계단1', '', cx - 1.5, cz + .6, 136.2 - Y0, .8); } /* 모형 WE4: 계단실 상자 위 판 */
   one('근린생활시설', '', -92.93, 82.28, 118 - Y0, .5); /* 지붕 기계실 상자 위 */
   one('주민운동시설3', '', -12, 84, levelAt(-12, 84), 2.4);
-  { const P = YARD.sand, x = P.reduce((a, p) => a + p[0], 0) / 4, z = P.reduce((a, p) => a + p[1], 0) / 4; one('어린이놀이터2', '', x - 6, z + 4, levelAt(x, z), 2.4); }
+  { const P = YARD.sand, x = P.reduce((a, p) => a + p[0], 0) / 4, z = P.reduce((a, p) => a + p[1], 0) / 4; one('어린이놀이터2', '', DESK && !CAPQ ? x - 2.6 : x - 6, DESK && !CAPQ ? z + 2 : z + 4, levelAt(x, z), 2.4); } /* 12-07 루프 walkIn(걷기 눈높이, 데스크톱 화면만·촬영 제외): 이름 판 기둥이 미끄럼틀 탑 지붕을 뚫고 서 있던 것 → 탑 옆(지붕 끝 밖)으로 */
   { const P = YARD.sandW, x = P.reduce((a, p) => a + p[0], 0) / 4, z = P.reduce((a, p) => a + p[1], 0) / 4; one('유아놀이터', '', x - 7, z + 3, levelAt(x - 7, z + 3), 2.4); } /* 모형 VE10: 122동 옆 놀이터 표지판 */
   one('외부계단5', '', 145.5, -28.8, levelAt(138, -24) + 3.2, .9);
   one('외부계단2', '', -60.57, 39.89, 121 - Y0 + 3.4, .6); one('외부계단3', '', 72.1, 49.1, 121 - Y0 + 3.1, .6); /* 모형 VE09·사진 2: 계단탑 위 사인 */
