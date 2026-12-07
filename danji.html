@@ -3523,6 +3523,13 @@ function mergeAllKids() { const t0 = performance.now(), dead = new Set(); let n0
     if (dx.size) { const keep = envMeshes.filter(o => !dx.has(o)); envMeshes.length = 0; envMeshes.push(...keep, ...addE); } }
   const used = new Set(); scene.traverse(o => { if (o.geometry) used.add(o.geometry); }); const gd = new Set(); dead.forEach(o => { if (!used.has(o.geometry)) gd.add(o.geometry); }); gd.forEach(g => g.dispose());
   window.__mergeKids = { groups: MKG.length, from: n0, to: n1, ms: Math.round(performance.now() - t0) }; MKG.length = 0; }
+function matDedup() { /* 12-08 루프 perf(걷기·조감도 프레임·메모리, 데스크톱 화면만·촬영 제외): 색·그림·값이 똑같은 재질이 부품마다 따로 만들어져(1500개 중 약 320개가 겹침) 합치기(같은 재질끼리 한 덩어리)에서 빠지고 재질 바꿈이 잦던 것 → 합치기 전에 모든 속성(색·그림 같은 것·수치·셰이더 고침 함수)이 같은 재질을 하나로. 클릭 판정(동·라벨)·반투명·userData 붙은 재질은 그대로 */
+  const t0 = performance.now(), keep = new Set(), fid = new Map(), F = f => { if (!fid.has(f)) fid.set(f, fid.size); return fid.get(f); }; for (const o of [...pickables, ...labels]) o.traverse && o.traverse(q => { if (q.material) (Array.isArray(q.material) ? q.material : [q.material]).forEach(m => keep.add(m)); });
+  const sig = m => { if (keep.has(m) || m.transparent || Object.keys(m.userData).length) return null; const p = [m.type, F(m.onBeforeCompile), F(m.customProgramCacheKey)]; for (const k of Object.keys(m).sort()) { if (k === 'uuid' || k === 'name' || k === 'id' || k === 'version' || k[0] === '_' || k === 'userData' || k === 'onBeforeCompile' || k === 'customProgramCacheKey') continue; const v = m[k];
+      if (v && v.isColor) p.push(k + v.getHexString()); else if (v && v.isTexture) p.push(k + v.uuid); else if (v && (v.isVector2 || v.isVector3 || v.isEuler)) p.push(k + v.toArray()); else if (v === null || typeof v !== 'object') p.push(k + ':' + (typeof v === 'function' ? 'f' + F(v) : v)); else { try { p.push(k + JSON.stringify(v)); } catch (e) { return null; } } } return p.join('|'); };
+  const S = new Map(), M = new Map(); let n = 0; const one = m => { if (M.has(m)) return M.get(m); const s = sig(m); let r = m; if (s) { if (S.has(s)) r = S.get(s); else S.set(s, m); } M.set(m, r); if (r !== m) n++; return r; };
+  scene.traverse(o => { if (!o.isMesh || !o.material) return; if (Array.isArray(o.material)) o.material = o.material.map(one); else o.material = one(o.material); });
+  window.__matDedup = { mats: M.size, merged: n, ms: Math.round(performance.now() - t0) }; }
 function mergeFlat() { /* 12-06 루프(프레임): 바닥에 까는 칠·띠 조각(drapePoly·flatP — 차선·주차선·빗금·길 띠 수백 개)을 같은 재질·같은 그리기 순서·같은 160m 칸끼리 한 덩어리로 — 그리기 호출 수백 번 줄임(모양·자리 그대로, 칸으로 나눠 화면 밖 빼기는 유지). 창밖 촬영 모드는 그대로 */
   const t0 = performance.now(), envS = new Set(envMeshes), pk = new Set(pickables), G = new Map(), OBR = THREE.Object3D.prototype.onBeforeRender;
   const plain = g => Object.values(g.attributes).every(q => !q.isInterleavedBufferAttribute && q.array instanceof Float32Array && !q.normalized);
@@ -7477,6 +7484,7 @@ async function capHome(spec) { const LO1 = /[?&]lo=1/.test(location.search); /* 
 
 (async () => {
   try { await build(); } catch (e) { console.error(e); $('#loading p').textContent = '불러오기 중 문제가 생겼습니다: ' + e.message; return; }
+  if (DESK && !CAPQ && !CAP_MODE) try { matDedup(); } catch (e) { console.warn('matDedup', e); }
   if (!CAP_MODE) try { mergeFlat(); } catch (e) { console.warn('mergeFlat', e); }
   if (!CAP_MODE) try { mergeAllKids(); } catch (e) { console.warn('mergeKids', e); }
   if (!CAP_MODE) try { mergeRoot(); } catch (e) { console.warn('mergeRoot', e); }
