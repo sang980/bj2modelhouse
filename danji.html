@@ -3507,7 +3507,15 @@ function buildPond(pm) { /* 12-07 사용자: 저류지(빗물을 잠시 모아 �
   im(new THREE.BoxGeometry(.06, .45, .44).translate(-.7, .225, 0), mLamp, BEN); im(new THREE.BoxGeometry(.06, .45, .44).translate(.7, .225, 0), mLamp, BEN); }
   /* 가로등(네 모서리 + 긴 변 가운데) */
   const LMP = [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0]].map(([a, c]) => { const u = a * (Q.hu + 4.1), v = c * (Q.hv + 4.1), p = P(u, v); return { x: p[0], y: H(u, v), z: p[1], yaw: toC(p) }; });
-  im(new THREE.CylinderGeometry(.05, .07, 3.9, 10).translate(0, 1.95, 0), mLamp, LMP); im(new THREE.BoxGeometry(.18, .1, .62).translate(0, 3.9, .25), mLamp, LMP); im(new THREE.BoxGeometry(.14, .03, .5).translate(0, 3.84, .27), mGlow, LMP, false);
+  if (DESK && !CAPQ && !CAP_MODE) { /* 12-08 루프 walkIn(걷기 눈높이, 데스크톱 화면만·촬영 제외): 저류지 가로등 6개가 10각 기둥 + 네모 상자 등갓이라 벤치 옆에서 보면 막대에 상자 → 24각 위로 가늘어지는 기둥 + 아래 둥근 받침(플랜지·볼트 4)·점검구 문, 위 마개, 0.95m 팔 + 빗살 + 둥근 모서리 얇은 LED 등(위 덮개·아래 빛판) */
+    const mgU = gs => { const Pp = [], N = [], U = []; for (const g of gs) { const h = g.index ? g.toNonIndexed() : g, pa = h.attributes.position.array, na = h.attributes.normal.array, ua = h.attributes.uv.array; for (let k = 0; k < pa.length; k++) { Pp.push(pa[k]); N.push(na[k]); } for (let k = 0; k < ua.length; k++) U.push(ua[k]); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return o; };
+    const pole = [new THREE.CylinderGeometry(.045, .075, 3.5, 24, 1, true).translate(0, 1.9, 0), new THREE.CylinderGeometry(.13, .13, .025, 24).translate(0, .0125, 0), new THREE.CylinderGeometry(.09, .1, .12, 24).translate(0, .085, 0), new THREE.CylinderGeometry(.05, .045, .04, 24).translate(0, 3.66, 0), new THREE.BoxGeometry(.06, .3, .012).translate(0, .55, .074)];
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; pole.push(new THREE.CylinderGeometry(.012, .012, .03, 6).translate(Math.sin(a) * .105, .04, Math.cos(a) * .105)); }
+    pole.push(new THREE.CylinderGeometry(.028, .028, .95, 12).rotateX(Math.PI / 2).translate(0, 3.6, .5), new THREE.CylinderGeometry(.014, .014, .53, 8).rotateX(Math.atan2(.4, .35)).translate(0, 3.425, .2)); /* 팔 + 아래 빗살 */
+    const head = new THREE.CylinderGeometry(.11, .14, .07, 24).scale(1, 1, 2.2).translate(0, 3.66, 1.05);
+    im(mgU([...pole, head]), mLamp, LMP); im(new THREE.CylinderGeometry(.1, .1, .012, 24).scale(1, 1, 2.2).translate(0, 3.62, 1.05), mGlow, LMP, false);
+  } else {
+  im(new THREE.CylinderGeometry(.05, .07, 3.9, 10).translate(0, 1.95, 0), mLamp, LMP); im(new THREE.BoxGeometry(.18, .1, .62).translate(0, 3.9, .25), mLamp, LMP); im(new THREE.BoxGeometry(.14, .03, .5).translate(0, 3.84, .27), mGlow, LMP, false); }
   /* 공원 나무(산책로 바깥 고리, 약 6m 간격) — 연결로·동쪽 산책로 자리는 비움 */
   const TR = []; rOff(7.2).forEach(([u, v], i) => { if (i % 4) return; if (Math.abs(u) < 3.6 && v < 0) return; const p = P(u, v); if (pathDist(EASTPATH, p[0], p[1]) < 3.6) return; const h = hash2(i, 7501), s = .85 + h * .4; TR.push({ x: p[0], y: H(u, v), z: p[1], yaw: h * 6, s, col: new THREE.Color().setHSL(.24 + hash2(i, 7502) * .07, .42 + hash2(i, 7503) * .15, .13 + hash2(i, 7504) * .06) }); });
   const DET = (!LOW || DESK) ? 2 : 1;
