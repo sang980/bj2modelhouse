@@ -4925,7 +4925,7 @@ async function buildTrees(planData, PW, PH, PK) { if (!LOW) acUnits1130(); /* 12
   await YLD(); const pts = [];
   /* 단지 안: 배치도의 짙은 녹색(수관) 픽셀 */
   await YLD(); const inBld = (x, z) => { for (const k in BLD) for (const p of BLD[k].pieces) { const dx = x - p.cx, dz = z - p.cz, s = dx * p.ux + dz * p.uz, t = dx * -p.uz + dz * p.ux; if (Math.abs(s) < p.L / 2 + 3 && t > -(DEP / 2 + CORE_D + 2.5) && t < DEP / 2 + (BLD[k].D.t ? 9 : 4.5)) return true; } return false; }; /* 앞면(거실 창) 앞은 조금 띄움 */
-  await YLD(); const step = LOW ? 3.6 : 2.5; /* 모형: 단지 안 나무가 빽빽함 */
+  await YLD(); const step = LOW && !DESK ? 3.6 : 2.5; /* 모형: 단지 안 나무가 빽빽함 */ /* 12-08 루프 walkIn(데스크톱): 데스크톱도 휴대폰 간격 3.6m라 걸을 때 단지 안 나무가 듬성 → 촬영과 같은 2.5m(모형처럼 빽빽), 휴대폰은 그대로 */
   await YLD(); for (let z = -140; z < 170; z += step) for (let x = -180; x < 175; x += step) {
     const jx = x + (rand() - .5) * step, jz = z + (rand() - .5) * step;
     if (polyDist(SITE, jx, jz) > -2.5) continue;
@@ -5039,7 +5039,7 @@ async function buildTrees(planData, PW, PH, PK) { if (!LOW) acUnits1130(); /* 12
       grid = new Map(), gk = (x, z) => (Math.floor(x / 3) + 500) * 2000 + Math.floor(z / 3) + 500;
     for (const t of pts) { if (t[4] === 1) continue; const k = gk(t[0], t[2]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(t); }
     const nearTree = (x, z) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = grid.get(gk(x + a * 3, z + b * 3)); if (L) for (const t of L) if (Math.hypot(t[0] - x, t[2] - z) < t[3] * .75 + .5) return true; } return false; };
-    const step = LOW ? 1.9 : 1.25, ST = window.__shrubStat = { site: 0, lawn: 0, pave: 0, prob: 0, body: 0, yard: 0, lvl: 0, tree: 0, ok: 0 };
+    const step = LOW && !DESK ? 1.9 : 1.25, ST = window.__shrubStat = { site: 0, lawn: 0, pave: 0, prob: 0, body: 0, yard: 0, lvl: 0, tree: 0, ok: 0 };
     for (let z = -136; z < 166; z += step) for (let x = -178; x < 172; x += step) {
       const h1 = hash2(x * 11 | 0, z * 13 | 0), h2 = hash2(z * 7 | 0, x * 5 | 0), jx = x + (h1 - .5) * step * .9, jz = z + (h2 - .5) * step * .9;
       if (polyDist(SITE, jx, jz) > -2.2) { ST.site++; continue; } if (!lawn(pix(jx, jz))) { ST.lawn++; continue; }
