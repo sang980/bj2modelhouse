@@ -3647,7 +3647,7 @@ function wallPush(p, feet, r, ox, oz) { const lo = feet + .6, hi = feet + 2, i0 
   return hit; }
 function wallScan(ms = 6) { const t0 = performance.now(); scene.traverse(o => { if (o.isMesh && performance.now() - t0 < ms) wallAdd(o); }); }
 window.__wallCol = { push: wallPush, scan: wallScan, get n() { return WN; }, get cells() { return WSG.size; } };
-async function geoFree() { /* 12-07 루프(메모리): GPU에 이미 올라간 모양 데이터(꼭짓점 위치·면 방향·UV·색·면 번호 배열 ≈ 100MB)를 페이지 메모리에서 비움 — 클릭 판정에 쓰는 동·라벨(pickables·labels), 매 프레임 바뀌는 깃발(userData.live), 인스턴스 배열은 그대로. 비우기 전에 경계 상자·구는 미리 계산(화면 밖 판정용) */
+async function geoFree() { if (window.__noFree) return; /* 점검용: 겹친 면 스캔할 때 모양 배열을 남겨 둠 */ /* 12-07 루프(메모리): GPU에 이미 올라간 모양 데이터(꼭짓점 위치·면 방향·UV·색·면 번호 배열 ≈ 100MB)를 페이지 메모리에서 비움 — 클릭 판정에 쓰는 동·라벨(pickables·labels), 매 프레임 바뀌는 깃발(userData.live), 인스턴스 배열은 그대로. 비우기 전에 경계 상자·구는 미리 계산(화면 밖 판정용) */
   const keep = new Set(); for (const o of [...pickables, ...labels]) o.traverse && o.traverse(q => { if (q.geometry) keep.add(q.geometry); });
   const G = new Set(), GM = []; scene.traverse(o => { if ((o.isMesh || o.isLine || o.isLineSegments) && !o.isSprite && o.geometry && !keep.has(o.geometry) && !o.geometry.userData.live && !o.geometry.morphAttributes.position) { GM.push(o); G.add(o.geometry); } });
   { let t0 = performance.now(); for (const o of GM) { wallAdd(o); if (performance.now() - t0 > 7) { await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); } } } /* 벽 선분 뽑기는 7ms씩 나눠서(걷는 중 끊김 없게) */
