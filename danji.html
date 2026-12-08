@@ -4672,6 +4672,14 @@ async function buildSchools() { window.__roofImp5 = CAPQ ? [] : null; /* 12-05 �
       const mT = mk(g => { g.fillStyle = '#d8281e'; g.beginPath(); g.moveTo(64, 6); g.lineTo(124, 118); g.lineTo(4, 118); g.closePath(); g.fill(); g.fillStyle = '#f6c915'; g.beginPath(); g.moveTo(64, 30); g.lineTo(104, 106); g.lineTo(24, 106); g.closePath(); g.fill(); g.fillStyle = '#1a1a1a'; fig(g, 54, 84, 12); fig(g, 76, 88, 9); });
       const mB = mk(g => { g.fillStyle = '#1f5fc4'; g.beginPath(); g.moveTo(64, 4); g.lineTo(122, 48); g.lineTo(122, 124); g.lineTo(6, 124); g.lineTo(6, 48); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(64, 26); g.lineTo(108, 110); g.lineTo(20, 110); g.closePath(); g.fill(); g.fillStyle = '#1a1a1a'; fig(g, 64, 82, 12); g.fillRect(34, 100, 60, 5); });
       for (const [dd, mat] of [[pd + 2.9, mT], [pd + 1.7, mB]]) { const c = at(84.86, dd), m = new THREE.Mesh(new THREE.PlaneGeometry(.8, .8), mat); m.position.set(c[0], yA - .45, c[1]); m.rotation.y = Math.atan2(-u[0], -u[1]); scene.add(m); } }
+    if (DESK && !CAP_MODE) { /* 12-09 35회차: 로드뷰 t 72.5 — 학교 쪽 보도 t 70 노란 단속 카메라 기둥(길 위로 뻗은 팔 + 카메라 상자 2 + 둥근 표지 뒷면), 걷기 화면만 */
+      const gS4 = new GB(), gK4 = new GB(), gG4 = new GB(), F7 = gb => ({ front: { gb }, back: { gb }, left: { gb }, right: { gb }, top: { gb }, bottom: { gb } }), tq = 70, pd = -(HW + .45);
+      const pp = at(tq, pd), y0 = heightAt(pp[0], pp[1]), yA = y0 + 6.0, ac = at(tq, pd + 2.3);
+      obox(pp[0], pp[1], u[0], u[1], .2, .2, y0 - .1, y0 + 6.3, F7(gS4)); obox(pp[0], pp[1], u[0], u[1], .34, .34, y0 - .1, y0 + .35, F7(gS4));
+      obox(ac[0], ac[1], nv[0], nv[1], 4.6, .12, yA, yA + .12, F7(gS4));
+      for (const dd of [pd + 2.4, pd + 3.9]) { const c = at(tq - .12, dd); obox(c[0], c[1], u[0], u[1], .5, .2, yA + .2, yA + .42, F7(gK4)); obox(c[0], c[1], u[0], u[1], .06, .06, yA + .12, yA + .2, F7(gS4)); }
+      { const c = at(tq + .05, pd + 3.15); obox(c[0], c[1], nv[0], nv[1], .7, .04, yA - .8, yA - .1, F7(gG4)); obox(c[0], c[1], nv[0], nv[1], .06, .06, yA - .1, yA, F7(gS4)); }
+      for (const [gb, mat] of [[gS4, toPhys(new THREE.MeshLambertMaterial({ color: '#f2b90f' }), { roughness: .5, specularIntensity: .5 })], [gK4, new THREE.MeshLambertMaterial({ color: '#e8e8e6' })], [gG4, new THREE.MeshLambertMaterial({ color: '#9a9fa3' })]]) { const m = new THREE.Mesh(gb.build(), mat); m.castShadow = true; scene.add(m); } }
     { /* 12-09 7회차: 남서 어귀 큰길 앞 노란 줄 횡단보도(t 3.5~7.5) + 양쪽 보도 가장자리 검은 난간(데스크톱) */
       const gX3 = new GB(); for (let d = -HW + .4; d < HW - .6; d += .9) QU(gX3, H(at(3.5, d), ZL + .016), H(at(7.5, d), ZL + .016), H(at(7.5, d + .45), ZL + .016), H(at(3.5, d + .45), ZL + .016), [0, 1, 0]);
       { const m = new THREE.Mesh(gX3.build(), new THREE.MeshLambertMaterial({ color: '#f0c020', ...off(-5, -10) })); m.renderOrder = 4; m.receiveShadow = true; scene.add(m); }
