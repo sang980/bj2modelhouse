@@ -5249,7 +5249,7 @@ async function frontRowWest() { /* 12-06 루프(성능): 건물 목록 훑기·�
       if (!hitRoad && polyDist(SITE, c[0], c[1]) > 8) { const lv2 = 3 + (rr() * 3 | 0); out.push(0, lv2, Math.round((lv2 * 2.9 + .6) * 10), 0, 4); for (const v of P) out.push(Math.round(v[0] / .2), Math.round(v[1] / .2)); made++; }
       t += w + gap; } }
   GEO.bld = out; console.log('front row west', cut, 'removed,', made, 'placed'); }
-async function buildOSM() {
+const OBLD = []; async function buildOSM() {
   await frontRowWest();
   await YLD();
   const B = GEO.bld, n = B.length, G = {}, M = {};
@@ -5320,7 +5320,7 @@ async function buildOSM() {
       for (let di = -1; di <= 1 && !dup; di++) for (let dj = -1; dj <= 1 && !dup; dj++) { const L = DUP.get((gi + di) * 100003 + gj + dj); if (L) for (const q of L) if (inPoly(q.P, cx, cz) || inPoly(P, q.cx, q.cz)) { dup = true; dupSame = Math.abs(q.lv - lv) <= 1; dupE = q.e + .18; break; } }
       if (dup) { for (let k = 0; k < np; k++) { const dx = P[k][0] - cx, dz = P[k][1] - cz, l = Math.hypot(dx, dz) || 1; P[k] = [P[k][0] - dx / l * dupE, P[k][1] - dz / l * dupE]; } dupLow = dupSame ? .15 : 0; dupN++; } /* 11-17 겹침 검사: 같은 자리에 거의 같은 건물이 두 번 들어간 곳 — 안쪽으로 0.2m 줄이고 지붕을 낮춰 같은 면 깜빡임 없앰(위치·색 순서는 그대로) */
       else { const kk = gi * 100003 + gj; if (!DUP.has(kk)) DUP.set(kk, []); const e = eH(cx, cz); DUP.get(kk).push({ P, lv, A: Aa, cx, cz, e }); for (let k = 0; k < np; k++) { const dx = P[k][0] - cx, dz = P[k][1] - cz, l = Math.hypot(dx, dz) || 1; P[k] = [P[k][0] - dx / l * e, P[k][1] - dz / l * e]; } } } /* 일부만 겹친 이웃 건물의 같은 평면 벽도 서로 떨어지게: 건물마다 0.04~0.37m 다르게 안쪽으로 */
-    const dist = Math.hypot(cx, cz - 15); if (LOW && dist > (DESK ? 2600 : 1800)) continue; /* 12-06: 데스크톱 조감도는 2.6km까지(산업단지·먼 주택가가 빈 회색 판이던 것), 휴대폰 1.8km 그대로 */
+    const dist = Math.hypot(cx, cz - 15); if (dist < 1400 && !GB.mute && !(kind === 6 && lv <= 3 && np <= 12 && Math.max(...P.map(p => p[0])) - Math.min(...P.map(p => p[0])) < 14 && HOPE_P && polyDist(HOPE_P, cx, cz) < 0)) OBLD.push(P); /* 12-08 루프 walkOut(걷기): 단지 밖 건물 외곽선 — 걷기 충돌용(팔각정 빼고). 전엔 단지 동만 막혀 있어 수정구청·빌라 벽을 그냥 뚫고 건물 속(옥상 기계실을 밑에서 보는 화면)으로 들어갔음 */ if (LOW && dist > (DESK ? 2600 : 1800)) continue; /* 12-06: 데스크톱 조감도는 2.6km까지(산업단지·먼 주택가가 빈 회색 판이던 것), 휴대폰 1.8km 그대로 */
     if ((kind === 3 || kind === 4 || lv === 4) && cx > -80 && cx < 140 && cz > 85 && cz < 200 && SCHOOL_PADS.some(sp => inPoly(sp.p, cx, cz))) { SCHOOL_BLD.push({ P, lv, h, cx, cz, np }); continue; } /* 학교 건물은 따로 상세 모델 */
     if (Math.abs(cx) < OE - 60 && Math.abs(cz) < OE - 60) { og.beginPath(); P.forEach((p, k) => { const X = (p[0] + OE) / ORS, Z = (p[1] + OE) / ORS; k ? og.lineTo(X, Z) : og.moveTo(X, Z); }); og.closePath(); og.fill(); og.lineWidth = 1.2; og.stroke(); }
     let gmin = Infinity, gs = 0; for (const p of P) { const gy = heightAt(p[0], p[1]); gmin = Math.min(gmin, gy); gs += gy; }
@@ -7311,7 +7311,7 @@ $('#cd-ho').addEventListener('submit', e => { e.preventDefault(); const d = +$('
   if (r.err) { $('#cd-err').textContent = r.err; return; } $('#cd-err').textContent = '';
   try { localStorage.setItem('mh:home', r.home); } catch (er) {} /* 메인 화면의 마지막 고른 동·호도 같이 */
   location.href = TYPE_PAGE[r.type] + '?home=' + r.home; });
-window.__danji = { POND, WENT, sky, DEP, CORE_W, CORE_D, TYPE_PAGE, BLD, TZ, SITE, polyDist, groundAt, levelAt, unitView, enterUnit, exitUnit, scene, camera, controls, goTo, select, heightAt, renderer, look: enterUnit, YARD, WALKS, pathDist, inPoly };
+window.__danji = { OBLD, POND, WENT, sky, DEP, CORE_W, CORE_D, TYPE_PAGE, BLD, TZ, SITE, polyDist, groundAt, levelAt, unitView, enterUnit, exitUnit, scene, camera, controls, goTo, select, heightAt, renderer, look: enterUnit, YARD, WALKS, pathDist, inPoly };
 
 /* ---------- 루프 ---------- */
 const clock = new THREE.Clock(), fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), mv = new THREE.Vector3(), vel = new THREE.Vector3(), want = new THREE.Vector3(), YAX = new THREE.Vector3(0, 1, 0);

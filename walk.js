@@ -33,7 +33,12 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   for (const k in D.BLD) for (const p of D.BLD[k].pieces) ALL.push({ cx: p.cx, cz: p.cz, ux: p.ux, uz: p.uz, hx: p.L / 2 + .1, hz: D.DEP / 2 + .1 });
   for (const e of D.WENT || []) { ALL.push({ cx: e.cx, cz: e.cz, ux: e.ux, uz: e.uz, hx: D.CORE_W / 2, hz: D.CORE_D / 2 }); ALL.push({ cx: e.x, cz: e.z, ux: e.ux, uz: e.uz, hx: 2.2, hz: 1.2 }); }
   if (D.POND) { const q = D.POND; ALL.push({ cx: q.cx, cz: q.cz, ux: q.ux, uz: q.uz, hx: q.hu + .45, hz: q.hv + .45 }); } /* 12-07 사용자: 저류지 울타리 안으로는 못 들어감 */
-  function nearCols() { cols = ALL.filter(b => Math.hypot(b.cx - P.x, b.cz - P.z) < Math.max(b.hx, b.hz) + 40); colAt = performance.now(); }
+  /* 12-08 루프 walkOut: 단지 밖 건물(OSM 외곽선, 단지 로딩 중 계속 늘어남) — 20m 칸에 나눠 두고, 걷는 자리가 벽 0.35m 안이면 미끄러지듯 옆으로만 */
+  const OG = new Map(); let oN = 0;
+  function oGrid() { const L = D.OBLD || []; for (; oN < L.length; oN++) { const p = L[oN]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of p) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
+      for (let i = Math.floor((x0 - 1) / 20); i <= Math.floor((x1 + 1) / 20); i++) for (let j = Math.floor((z0 - 1) / 20); j <= Math.floor((z1 + 1) / 20); j++) { const k = i * 4099 + j; if (!OG.has(k)) OG.set(k, []); OG.get(k).push(p); } } }
+  const oHit = (x, z) => { if (inSite(x, z)) return false; const L = OG.get(Math.floor(x / 20) * 4099 + Math.floor(z / 20)); return !!L && L.some(p => D.polyDist(p, x, z) < .35); };
+  function nearCols() { oGrid(); cols = ALL.filter(b => Math.hypot(b.cx - P.x, b.cz - P.z) < Math.max(b.hx, b.hz) + 40); colAt = performance.now(); }
   function collide(p, r = .3) {
     for (const b of cols) { const rx = p.x - b.cx, rz = p.z - b.cz; let lx = rx * b.ux + rz * b.uz, lz = -rx * b.uz + rz * b.ux;
       const qx = Math.max(-b.hx, Math.min(lx, b.hx)), qz = Math.max(-b.hz, Math.min(lz, b.hz)); let dx = lx - qx, dz = lz - qz; const d2 = dx * dx + dz * dz; if (d2 >= r * r) continue;
@@ -79,7 +84,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
     const kf = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - jv.y, ks = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + jv.x, kr = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0) + (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0);
     P.yaw += kr * dt * 1.7;
     const run = keys.ShiftLeft || keys.ShiftRight, sp = (run ? 4.5 : 1.5) * dt, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
-    if (kf || ks) { const p = { x: P.x + (fx * kf + rx * ks) * sp, z: P.z + (fz * kf + rz * ks) * sp }; if (performance.now() - colAt > 400) nearCols(); collide(p);
+    if (kf || ks) { const p = { x: P.x + (fx * kf + rx * ks) * sp, z: P.z + (fz * kf + rz * ks) * sp }; if (performance.now() - colAt > 400) nearCols(); collide(p); if (oHit(p.x, p.z)) { if (!oHit(p.x, P.z)) p.z = P.z; else if (!oHit(P.x, p.z)) p.x = P.x; else { p.x = P.x; p.z = P.z; } }
       const g0 = gy(P.x, P.z), g1 = gy(p.x, p.z); if (g1 - g0 < 1.2) { P.x = p.x; P.z = p.z; } /* 1.2m 넘는 옹벽은 못 올라감(내려가기는 됨) */ }
     if (window.__treeLOD && performance.now() - lodAt > 200) { lodAt = performance.now(); window.__treeLOD(P.x, P.z); } /* 12-07 루프: 둘레 나무·관목만 촘촘한 모양 */
     const ty = gy(P.x, P.z) + EYE; P.y += (ty - P.y) * Math.min(1, dt * (ty < P.y ? 6 : 10));
