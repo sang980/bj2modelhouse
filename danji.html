@@ -4610,6 +4610,11 @@ async function buildSchools() { window.__roofImp5 = CAPQ ? [] : null; /* 12-05 �
       const mt2 = tex(mc); mt2.wrapS = mt2.wrapT = THREE.RepeatWrapping;
       { const m = new THREE.Mesh(gMe.build(), new THREE.MeshLambertMaterial({ map: mt2, transparent: true, alphaTest: .12, side: THREE.DoubleSide })); scene.add(m); }
       { const m = new THREE.Mesh(gPo.build(), new THREE.MeshLambertMaterial({ color: '#2f7d47', side: THREE.DoubleSide })); m.castShadow = true; scene.add(m); } }
+    if (DESK && !CAP_MODE) { /* 12-09 요청 9 장미길 20회차: 로드뷰 파노 (6,256)(t≈21, 북동쪽을 봄) — 남서 어귀 건물(벽돌 건물) 쪽 보도 뒤에 밝은 회색 판넬 담(낮은 콘크리트 턱 위, 회색 틀·기둥 2m 간격, 높이 약 2.2m)이 t 22~46 → 걷기 화면만 */
+      const gPn = new GB(), gFr = new GB(), gBs = new GB(), FX = gb => ({ front: { gb }, back: { gb }, left: { gb }, right: { gb }, top: { gb } }), dP = 6.4, yp = t => heightAt(...at(t, dP));
+      for (let t = 22; t < 46; t += 2) { const c = at(t + 1, dP), y0 = Math.min(yp(t), yp(t + 2)), y1 = Math.max(yp(t), yp(t + 2)); obox(c[0], c[1], u[0], u[1], 2, .22, y0 - .3, y1 + .5, FX(gBs)); obox(c[0], c[1], u[0], u[1], 1.9, .04, y1 + .5, y1 + 2.2, FX(gPn)); for (const hh of [.5, 1.33, 2.17]) obox(c[0], c[1], u[0], u[1], 2, .07, y1 + hh, y1 + hh + .06, FX(gFr));
+        for (const tt of t === 44 ? [t, t + 2] : [t]) { const p = at(tt, dP); obox(p[0], p[1], u[0], u[1], .09, .09, y1 + .5, y1 + 2.3, FX(gFr)); } }
+      for (const [gb, col] of [[gPn, '#d8dcdf'], [gFr, '#8d9296'], [gBs, '#b7b5ae']]) { const m = new THREE.Mesh(gb.build(), new THREE.MeshLambertMaterial({ color: col })); m.castShadow = m.receiveShadow = true; scene.add(m); } }
     { /* 12-09 7회차: 남서 어귀 큰길 앞 노란 줄 횡단보도(t 3.5~7.5) + 양쪽 보도 가장자리 검은 난간(데스크톱) */
       const gX3 = new GB(); for (let d = -HW + .4; d < HW - .6; d += .9) QU(gX3, H(at(3.5, d), ZL + .016), H(at(7.5, d), ZL + .016), H(at(7.5, d + .45), ZL + .016), H(at(3.5, d + .45), ZL + .016), [0, 1, 0]);
       { const m = new THREE.Mesh(gX3.build(), new THREE.MeshLambertMaterial({ color: '#f0c020', ...off(-5, -10) })); m.renderOrder = 4; m.receiveShadow = true; scene.add(m); }
