@@ -3494,8 +3494,17 @@ function buildPond(pm) { /* 12-07 사용자: 저류지(빗물을 잠시 모아 �
   /* 벤치(나무 좌판·등판, 철 다리) — 저류지를 바라봄 */
   const C0 = P(0, 0), toC = (p) => Math.atan2(C0[0] - p[0], C0[1] - p[1]);
   const BEN = [[Q.hu + 4, -6], [Q.hu + 4, 0], [Q.hu + 4, 6], [-(Q.hu + 4), -6], [-(Q.hu + 4), 0], [-(Q.hu + 4), 6], [-2.6, Q.hv + 4], [2.6, Q.hv + 4], [-4.2, -(Q.hv + 4)], [4.2, -(Q.hv + 4)]].map(([u, v]) => { const p = P(u, v); return { x: p[0], y: H(u, v) + .08, z: p[1], yaw: toC(p) }; });
+  if (DESK && !CAPQ && !CAP_MODE) { /* 12-08 루프 walkIn(걷기 눈높이, 데스크톱 화면만·촬영 제외): 저류지 공원 벤치 10개가 통판 좌판(7cm)·통판 등판·납작한 철판 다리 2라 1.6m 눈높이에서 상자 같던 것 → 모서리 둥근 나무 살 좌판 5줄(1.5cm 틈)·등받이 살 3줄(뒤로 기움), 철 옆틀(앞다리·등까지 올라가는 뒷다리·좌판 받침·팔걸이)·가운데 받침, 살 끝 짙은 볼트 자리 */
+    const mgU = gs => { const Pp = [], N = [], U = []; for (const g of gs) { const h = g.index ? g.toNonIndexed() : g, pa = h.attributes.position.array, na = h.attributes.normal.array, ua = h.attributes.uv.array; for (let k = 0; k < pa.length; k++) { Pp.push(pa[k]); N.push(na[k]); } for (let k = 0; k < ua.length; k++) U.push(ua[k]); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return o; };
+    const slat = (w, h, d) => { const g = new THREE.CylinderGeometry(.5, .5, 1, 8, 1); g.rotateZ(Math.PI / 2).rotateX(Math.PI / 8).scale(w, h * 1.08, d * 1.08); return g; }, wd = [], fr = [];
+    for (let i = 0; i < 5; i++) wd.push(slat(1.74, .034, .072).translate(0, .45, .2 - i * .087));
+    for (let i = 0; i < 3; i++) wd.push(slat(1.74, .085, .03).rotateX(-.2).translate(0, .6 + i * .105, -.235 - i * .021));
+    for (const sx of [-.72, .72, 0]) { const fl = [new THREE.BoxGeometry(.05, .41, .05).translate(sx, .205, .17), new THREE.BoxGeometry(.05, .045, .46).translate(sx, .41, -.01), new THREE.BoxGeometry(.05, .84, .05).rotateX(-.2).translate(sx, .42, -.2)]; if (sx) fl.push(new THREE.BoxGeometry(.06, .035, .42).translate(sx * 1.01, .66, -.02), new THREE.BoxGeometry(.04, .22, .04).translate(sx * 1.01, .55, .16), new THREE.BoxGeometry(.05, .03, .4).translate(sx, .06, -.01)); fr.push(...fl); }
+    for (const sx of [-.8, .8]) for (let i = 0; i < 5; i++) fr.push(new THREE.CylinderGeometry(.009, .009, .006, 6).translate(sx, .469, .2 - i * .087));
+    im(mgU(wd), mWood, BEN); im(mgU(fr), mLamp, BEN);
+  } else {
   im(new THREE.BoxGeometry(1.7, .07, .46).translate(0, .45, .02), mWood, BEN); im(new THREE.BoxGeometry(1.7, .36, .05).rotateX(-.18).translate(0, .72, -.24), mWood, BEN);
-  im(new THREE.BoxGeometry(.06, .45, .44).translate(-.7, .225, 0), mLamp, BEN); im(new THREE.BoxGeometry(.06, .45, .44).translate(.7, .225, 0), mLamp, BEN);
+  im(new THREE.BoxGeometry(.06, .45, .44).translate(-.7, .225, 0), mLamp, BEN); im(new THREE.BoxGeometry(.06, .45, .44).translate(.7, .225, 0), mLamp, BEN); }
   /* 가로등(네 모서리 + 긴 변 가운데) */
   const LMP = [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0]].map(([a, c]) => { const u = a * (Q.hu + 4.1), v = c * (Q.hv + 4.1), p = P(u, v); return { x: p[0], y: H(u, v), z: p[1], yaw: toC(p) }; });
   im(new THREE.CylinderGeometry(.05, .07, 3.9, 10).translate(0, 1.95, 0), mLamp, LMP); im(new THREE.BoxGeometry(.18, .1, .62).translate(0, 3.9, .25), mLamp, LMP); im(new THREE.BoxGeometry(.14, .03, .5).translate(0, 3.84, .27), mGlow, LMP, false);
