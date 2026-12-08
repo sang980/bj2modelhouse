@@ -3607,9 +3607,36 @@ async function texFree() { /* 12-07 루프(메모리): 이미 GPU에 올라간 �
   if (DESK) for (const [im, ts] of bySrc) { if (bad.has(im)) continue; let up = false; for (const t of ts) { const p = renderer.properties.get(t); if (!p || !p.__webglTexture || p.__version !== t.version) { try { renderer.initTexture(t); up = true; } catch (e) {} } } if (up) await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); }
   let n = 0, b = 0; for (const [im, ts] of bySrc) { if (bad.has(im)) continue; let ok = true; for (const t of ts) { const p = renderer.properties.get(t); if (!p || !p.__webglTexture || p.__version !== t.version) { ok = false; break; } } if (!ok) continue; b += im.width * im.height * 4; n++; im.width = im.height = 1; }
   window.__texFree = (window.__texFree || []).concat([[n, Math.round(b / 1048576)]]); }
-function geoFree() { /* 12-07 루프(메모리): GPU에 이미 올라간 모양 데이터(꼭짓점 위치·면 방향·UV·색·면 번호 배열 ≈ 100MB)를 페이지 메모리에서 비움 — 클릭 판정에 쓰는 동·라벨(pickables·labels), 매 프레임 바뀌는 깃발(userData.live), 인스턴스 배열은 그대로. 비우기 전에 경계 상자·구는 미리 계산(화면 밖 판정용) */
+/* 12-08 사용자(걷기: "건물·벽 뚫고 들어가지 않게, 1층 높이에서만 · 나무나 풀은 빼고"): 화면에 그린 실제 모양에서 거의 수직인 면(건물 벽·옹벽 면·담·기둥·유리)을 2m 칸 평면 선분으로 모아 둠 — 걷기에서 발 높이 +0.6~2.0m 띠에 걸치는 선분만 막음(연석·차도 띠·계단 한 단은 올라섬, 높은 층·캐노피는 상관없음). 녹색 재질·잎 카드(alphaTest)·인스턴스(풀포기·나무·차)·움직이는 것(제자리 행렬 아닌 것)은 빼고, 모양 배열 비우기(geoFree) 전에 뽑음 */
+const WSG = new Map(), WDN = new WeakSet(); let WS = new Float32Array(6 * 32768), WN = 0;
+const wKey = (i, j) => (i + 4096) * 8209 + (j + 4096), wGreen = (r, g, b) => g > r * 1.12 && g > b * 1.05;
+function wallAdd(o) { const g = o.geometry; if (!g || WDN.has(g) || !g.attributes) return; const pa = g.attributes.position; if (!pa || pa.isInterleavedBufferAttribute || !pa.array || !pa.array.length) return; WDN.add(g);
+  if (!o.isMesh || o.isInstancedMesh || o.isSprite) return; const m = o.material; if (!m || Array.isArray(m) || m.isShaderMaterial || m.isMeshBasicMaterial || m.depthWrite === false || (m.transparent && m.opacity < .15) || m.alphaTest > 0 || m.alphaMap) return;
+  if (m.color && wGreen(m.color.r, m.color.g, m.color.b)) return;
+  o.updateMatrixWorld(); const e = o.matrixWorld.elements; for (let i = 0; i < 16; i++) if (Math.abs(e[i] - (i % 5 ? 0 : 1)) > 1e-6) return;
+  const P = pa.array, ix = g.index && g.index.array && g.index.array.length ? g.index.array : null, n = ix ? ix.length : pa.count, ca = g.attributes.color, C = ca && !ca.isInterleavedBufferAttribute && ca.array && ca.array.length ? ca.array : null, cs = ca ? ca.itemSize : 3;
+  for (let k = 0; k + 2 < n; k += 3) { const a = ix ? ix[k] : k, b = ix ? ix[k + 1] : k + 1, c = ix ? ix[k + 2] : k + 2;
+    const ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2], bx = P[b * 3], by = P[b * 3 + 1], bz = P[b * 3 + 2], cx = P[c * 3], cy = P[c * 3 + 1], cz = P[c * 3 + 2];
+    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az, nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz);
+    if (nl < 1e-9 || Math.abs(ny) > .35 * nl) continue; const y0 = Math.min(ay, by, cy), y1 = Math.max(ay, by, cy); if (y1 - y0 < .25) continue;
+    if (C && wGreen(C[a * cs], C[a * cs + 1], C[a * cs + 2])) continue;
+    const dAB = ux * ux + uz * uz, dAC = vx * vx + vz * vz, dBC = (cx - bx) * (cx - bx) + (cz - bz) * (cz - bz); let x1 = ax, z1 = az, x2 = bx, z2 = bz; if (dAC >= dAB && dAC >= dBC) { x2 = cx; z2 = cz; } else if (dBC >= dAB && dBC >= dAC) { x1 = bx; z1 = bz; x2 = cx; z2 = cz; }
+    const L = Math.hypot(x2 - x1, z2 - z1); if (L < .02 || L > 400) continue; { const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, sd = polyDist(SITE, mx, mz); if (sd > 160) continue; /* 단지 둘레 160m까지만(그 밖 건물은 외곽선 충돌이 따로 있음) */ const ga = groundAt(mx, mz), gb = sd < 3 ? levelAt(mx, mz) : ga; if (y0 > Math.max(ga, gb) + 3.2 || y1 < Math.min(ga, gb) + .45) continue; } /* 걷는 높이 띠에 걸칠 수 있는 면만 */
+    if (WN * 6 + 6 > WS.length) { const t = new Float32Array(WS.length * 2); t.set(WS); WS = t; } const o6 = WN * 6; WS[o6] = x1; WS[o6 + 1] = z1; WS[o6 + 2] = x2; WS[o6 + 3] = z2; WS[o6 + 4] = y0; WS[o6 + 5] = y1;
+    const ns = Math.ceil(L) + 1; let lk = NaN; for (let s = 0; s <= ns; s++) { const t = s / ns, kk = wKey(Math.floor((x1 + (x2 - x1) * t) / 2), Math.floor((z1 + (z2 - z1) * t) / 2)); if (kk === lk) continue; lk = kk; let A = WSG.get(kk); if (!A) WSG.set(kk, A = []); if (A[A.length - 1] !== WN) A.push(WN); }
+    WN++; } }
+function wallPush(p, feet, r, ox, oz) { const lo = feet + .6, hi = feet + 2, i0 = Math.floor(p.x / 2), j0 = Math.floor(p.z / 2); let hit = false;
+  for (let pass = 0; pass < 2; pass++) for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const A = WSG.get(wKey(i0 + di, j0 + dj)); if (!A) continue;
+    for (const s of A) { const o6 = s * 6; if (WS[o6 + 5] <= lo || WS[o6 + 4] >= hi) continue; const x1 = WS[o6], z1 = WS[o6 + 1], dx = WS[o6 + 2] - x1, dz = WS[o6 + 3] - z1, l2 = dx * dx + dz * dz;
+      const t = Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.z - z1) * dz) / l2)), qx = x1 + dx * t, qz = z1 + dz * t; let ex = p.x - qx, ez = p.z - qz; const d2 = ex * ex + ez * ez; if (d2 >= r * r) continue; hit = true;
+      let d = Math.sqrt(d2); if (d < 1e-4) { const l = Math.sqrt(l2); ex = -dz / l; ez = dx / l; if ((ox - qx) * ex + (oz - qz) * ez < 0) { ex = -ex; ez = -ez; } d = 1; } p.x = qx + ex / d * r; p.z = qz + ez / d * r; } }
+  return hit; }
+function wallScan(ms = 6) { const t0 = performance.now(); scene.traverse(o => { if (o.isMesh && performance.now() - t0 < ms) wallAdd(o); }); }
+window.__wallCol = { push: wallPush, scan: wallScan, get n() { return WN; }, get cells() { return WSG.size; } };
+async function geoFree() { /* 12-07 루프(메모리): GPU에 이미 올라간 모양 데이터(꼭짓점 위치·면 방향·UV·색·면 번호 배열 ≈ 100MB)를 페이지 메모리에서 비움 — 클릭 판정에 쓰는 동·라벨(pickables·labels), 매 프레임 바뀌는 깃발(userData.live), 인스턴스 배열은 그대로. 비우기 전에 경계 상자·구는 미리 계산(화면 밖 판정용) */
   const keep = new Set(); for (const o of [...pickables, ...labels]) o.traverse && o.traverse(q => { if (q.geometry) keep.add(q.geometry); });
-  const G = new Set(); scene.traverse(o => { if ((o.isMesh || o.isLine || o.isLineSegments) && !o.isSprite && o.geometry && !keep.has(o.geometry) && !o.geometry.userData.live && !o.geometry.morphAttributes.position) G.add(o.geometry); });
+  const G = new Set(), GM = []; scene.traverse(o => { if ((o.isMesh || o.isLine || o.isLineSegments) && !o.isSprite && o.geometry && !keep.has(o.geometry) && !o.geometry.userData.live && !o.geometry.morphAttributes.position) { GM.push(o); G.add(o.geometry); } });
+  { let t0 = performance.now(); for (const o of GM) { wallAdd(o); if (performance.now() - t0 > 7) { await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); } } } /* 벽 선분 뽑기는 7ms씩 나눠서(걷는 중 끊김 없게) */
   let b = 0, n = 0; for (const g of G) { const as = Object.values(g.attributes); if (g.index) as.push(g.index); if (!as.length || as.some(a => !a.array || !a.array.length || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute || !UPL.has(a.array))) continue; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); for (const a of as) { b += a.array.byteLength; a.array = new a.array.constructor(0); } n++; }
   window.__geoFree = (window.__geoFree || []).concat([[n, Math.round(b / 1048576)]]); }
 async function texDedup() { /* 12-07 루프(메모리, 로딩 1.5초 뒤 잘게 나눠 — 한 번에 1.4초 막지 않게): 따로 그렸지만 픽셀이 완전히 같은 캔버스 그림(거칠기·불빛·띠 그림 등 39장 ≈ 47MB)을 한 장으로 — 32px 축소 해시로 후보를 고르고 원본 크기 전체 픽셀이 같을 때만 같은 source를 쓰게(GPU 업로드 한 번) */

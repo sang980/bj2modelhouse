@@ -42,7 +42,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   const TG = new Map(); let tN = 0;
   function tGrid() { const L = D.TREEC || []; for (; tN < L.length; tN++) { const t = L[tN]; for (let i = Math.floor((t[0] - t[2]) / 10); i <= Math.floor((t[0] + t[2]) / 10); i++) for (let j = Math.floor((t[1] - t[2]) / 10); j <= Math.floor((t[1] + t[2]) / 10); j++) { const k = i * 4099 + j; if (!TG.has(k)) TG.set(k, []); TG.get(k).push(t); } } }
   const tHit = (x, z, ox, oz) => { const L = TG.get(Math.floor(x / 10) * 4099 + Math.floor(z / 10)); return !!L && L.some(t => { const d = Math.hypot(x - t[0], z - t[1]); return d < t[2] && d < Math.hypot(ox - t[0], oz - t[1]); }); };
-  function nearCols() { oGrid(); tGrid(); cols = ALL.filter(b => Math.hypot(b.cx - P.x, b.cz - P.z) < Math.max(b.hx, b.hz) + 40); colAt = performance.now(); }
+  function nearCols() { oGrid(); if (window.__wallCol) window.__wallCol.scan(); cols = ALL.filter(b => Math.hypot(b.cx - P.x, b.cz - P.z) < Math.max(b.hx, b.hz) + 40); colAt = performance.now(); }
   function collide(p, r = .3) {
     for (const b of cols) { const rx = p.x - b.cx, rz = p.z - b.cz; let lx = rx * b.ux + rz * b.uz, lz = -rx * b.uz + rz * b.ux;
       const qx = Math.max(-b.hx, Math.min(lx, b.hx)), qz = Math.max(-b.hz, Math.min(lz, b.hz)); let dx = lx - qx, dz = lz - qz; const d2 = dx * dx + dz * dz; if (d2 >= r * r) continue;
@@ -89,7 +89,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
     P.yaw += kr * dt * 1.7;
     const run = keys.ShiftLeft || keys.ShiftRight || jv.r > .5, sp = (keys.ShiftLeft || keys.ShiftRight ? 4.5 : 1.5 + 3 * jv.r) * dt, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
     if (kf || ks) { const p = { x: P.x + (fx * kf + rx * ks) * sp, z: P.z + (fz * kf + rz * ks) * sp }; if (performance.now() - colAt > 400) nearCols(); collide(p); if (oHit(p.x, p.z)) { if (!oHit(p.x, P.z)) p.z = P.z; else if (!oHit(P.x, p.z)) p.x = P.x; else { p.x = P.x; p.z = P.z; } }
-      if (tHit(p.x, p.z, P.x, P.z)) { if (!tHit(p.x, P.z, P.x, P.z)) p.z = P.z; else if (!tHit(P.x, p.z, P.x, P.z)) p.x = P.x; else { p.x = P.x; p.z = P.z; } }
+      if (window.__wallCol) { const f0 = gy(P.x, P.z); window.__wallCol.push(p, f0, .3, P.x, P.z); collide(p); } /* 12-08 사용자: 건물·벽은 1층 높이(발 +0.6~2m)에서만 막고, 나무·풀은 충돌에서 뺌(나무 자리 막기 없앰) */
       const g0 = gy(P.x, P.z), g1 = gy(p.x, p.z); if (g1 - g0 < 1.2) { P.x = p.x; P.z = p.z; } /* 1.2m 넘는 옹벽은 못 올라감(내려가기는 됨) */ }
     if (window.__treeLOD && performance.now() - lodAt > 200) { lodAt = performance.now(); window.__treeLOD(P.x, P.z); } /* 12-07 루프: 둘레 나무·관목만 촘촘한 모양 */
     const ty = gy(P.x, P.z) + EYE; P.y += (ty - P.y) * Math.min(1, dt * (ty < P.y ? 6 : 10));
