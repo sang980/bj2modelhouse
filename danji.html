@@ -4596,6 +4596,7 @@ async function buildSchools() { window.__roofImp5 = CAPQ ? [] : null; /* 12-05 �
     { /* 12-09 사용자(장미길 로드뷰 그대로) 5회차 — 로드뷰 t≈121(파노 (90,202)): 둘째 노란 줄 횡단보도 + 양쪽 보도 가장자리 노란 보행 신호 기둥(검은 신호 상자, 붉은 사람 불) — 난간은 횡단보도 앞에서 끊김 */
       const gX2 = new GB(), gS2 = new GB(), gK2 = new GB(), gL2 = new GB(), F5b = gb => ({ front: { gb }, back: { gb }, left: { gb }, right: { gb }, top: { gb }, bottom: { gb } }), TX2 = 125;
       for (let d = -HW + .4; d < HW - .6; d += .9) QU(gX2, H(at(TX2 - 2, d), ZL + .016), H(at(TX2 + 2, d), ZL + .016), H(at(TX2 + 2, d + .45), ZL + .016), H(at(TX2 - 2, d + .45), ZL + .016), [0, 1, 0]);
+      for (let t = 129; t < 161; t += 1) { const k = Math.round(t - 129) % 2, dA = -(HW - (k ? 1.0 : .4)), dB = -(HW - (k ? .4 : 1.0)); QU(gX2, H(at(t, dA), ZL + .016), H(at(t + 1, dB), ZL + .016), H(at(t + 1.16, dB), ZL + .016), H(at(t + .16, dA), ZL + .016), [0, 1, 0]); } /* 12-09 요청 9 장미길 12회차: 로드뷰 파노 (99,197) — 둘째 횡단보도 지난 학교 쪽 차로 가장자리에 노란 지그재그 선(어린이 보호구역 서행) */
       for (const [dp, sg] of [[-(HW + .5), 1], [HW + .55, -1]]) { const pp = at(TX2 - 2.6, dp), y0 = heightAt(...at(TX2 - 2.6, 0)) + ZL, bc = at(TX2 - 2.6, dp + sg * .2), lc = at(TX2 - 2.6, dp + sg * .32);
         obox(pp[0], pp[1], u[0], u[1], .14, .14, y0 - .2, y0 + 3.3, F5b(gS2)); obox(pp[0], pp[1], u[0], u[1], .26, .26, y0 - .2, y0 + .45, F5b(gS2));
         obox(bc[0], bc[1], u[0], u[1], .3, .22, y0 + 2.35, y0 + 3.05, F5b(gK2)); obox(lc[0], lc[1], u[0], u[1], .2, .03, y0 + 2.74, y0 + 2.98, F5b(gL2)); }
