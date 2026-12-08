@@ -4650,6 +4650,8 @@ async function buildSchools() { window.__roofImp5 = CAPQ ? [] : null; /* 12-05 �
       QU(gJ, H(ja, JO), H(jb, JO), H(jc, JO), H(jd, JO), [0, 1, 0]);
       QN(gJ, H(ja, -.5), H(jd, -.5), H(jd, JO), H(ja, JO), [-nv[0], 0, -nv[1]]);
       const m = new THREE.Mesh(gJ.build(), new THREE.MeshLambertMaterial({ color: '#53565b', side: THREE.DoubleSide })); m.receiveShadow = true; scene.add(m); }
+    if (DESK && !CAP_MODE) { /* 12-09 31회차: 로드뷰 파노 (168,156) — 길 끝 정면 비탈에 큰 나무 무리(걷기 화면만) */
+      for (const [tt, dd, sc, ty] of [[240, -3, 2.3, 0], [244.5, 4, 2.0, 1], [238, -9, 2.5, 0], [247, -2, 2.1, 1]]) { const p = at(tt, dd); extraTrees.push([p[0], heightAt(p[0], p[1]) - .3, p[1], sc, ty]); } }
     { /* 12-09 7회차: 남서 어귀 큰길 앞 노란 줄 횡단보도(t 3.5~7.5) + 양쪽 보도 가장자리 검은 난간(데스크톱) */
       const gX3 = new GB(); for (let d = -HW + .4; d < HW - .6; d += .9) QU(gX3, H(at(3.5, d), ZL + .016), H(at(7.5, d), ZL + .016), H(at(7.5, d + .45), ZL + .016), H(at(3.5, d + .45), ZL + .016), [0, 1, 0]);
       { const m = new THREE.Mesh(gX3.build(), new THREE.MeshLambertMaterial({ color: '#f0c020', ...off(-5, -10) })); m.renderOrder = 4; m.receiveShadow = true; scene.add(m); }
