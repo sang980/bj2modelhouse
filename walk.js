@@ -22,7 +22,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
 </style><div id="wkTop"><b></b><span></span></div><div id="wkBtns"><button type="button" id="wkHome">우리 집으로 돌아가기</button><button type="button" id="wkExit">조감도로 보기</button></div><div id="wkHelp"></div><div id="wkJoy"><i></i></div>`;
   document.body.appendChild(ui);
   const $ = s => ui.querySelector(s), joy = $('#wkJoy'), knob = joy.firstElementChild;
-  $('#wkHelp').textContent = isTouch ? '왼쪽 원으로 걷기 · 화면을 끌어 둘러보기' : 'W·A·S·D / 방향키로 걷기 · Shift 달리기 · 끌어서 둘러보기 · Esc 조감도';
+  $('#wkHelp').textContent = isTouch ? '왼쪽 원으로 걷기 · 원 밖까지 당기면 달리기 · 화면을 끌어 둘러보기' : 'W·A·S·D / 방향키로 걷기 · Shift 달리기 · 끌어서 둘러보기 · Esc 조감도';
   if (isTouch) joy.style.display = 'block';
 
   const inSite = (x, z) => D.polyDist(D.SITE, x, z) < 0;
@@ -75,19 +75,19 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   /* 입력 */
   addEventListener('keydown', e => { if (!on || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; keys[e.code] = true; if (e.code === 'Escape') exit(); if (/^Arrow|Space/.test(e.code)) e.preventDefault(); });
   addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-  let drag = null, joyId = null, jv = { x: 0, y: 0 };
+  let drag = null, joyId = null, jv = { x: 0, y: 0, r: 0 };
   canvas.addEventListener('pointerdown', e => { if (!on) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
   addEventListener('pointermove', e => { if (!on || !drag || drag.id !== e.pointerId) return; const k = isTouch ? .006 : .0042; P.yaw -= (e.clientX - drag.x) * k; P.pitch = Math.max(-1.3, Math.min(1.25, P.pitch - (e.clientY - drag.y) * k)); drag.x = e.clientX; drag.y = e.clientY; });
   addEventListener('pointerup', e => { if (drag && drag.id === e.pointerId) drag = null; }); addEventListener('pointercancel', () => { drag = null; });
-  const jm = e => { if (e.pointerId !== joyId) return; const r = joy.getBoundingClientRect(); let dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } jv = { x: dx, y: dy }; knob.style.transform = `translate(${dx * 34}px,${dy * 34}px)`; };
+  const jm = e => { if (e.pointerId !== joyId) return; const r = joy.getBoundingClientRect(); let dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(dx, dy), rn = Math.max(0, Math.min(1, (l - 1.05) / .45)); if (l > 1) { dx /= l; dy /= l; } jv = { x: dx, y: dy, r: rn }; knob.style.transform = `translate(${dx * (34 + 18 * rn)}px,${dy * (34 + 18 * rn)}px)`; knob.style.background = rn > .02 ? `rgba(255,${238 - rn * 90 | 0},${225 - rn * 165 | 0},.95)` : ''; }; /* 12-08 사용자: 모바일 조이스틱을 원 밖까지 멀리 당기면 달리기 — 원 테두리(1.05배)부터 1.5배까지 당긴 만큼 걷기 1.5 → 달리기 4.5m/s(Shift와 같음), 손잡이가 바깥으로 더 따라가며 주황빛 */
   joy.addEventListener('pointerdown', e => { joyId = e.pointerId; joy.setPointerCapture(e.pointerId); jm(e); e.stopPropagation(); });
-  joy.addEventListener('pointermove', jm); const je = e => { if (e.pointerId !== joyId) return; joyId = null; jv = { x: 0, y: 0 }; knob.style.transform = ''; }; joy.addEventListener('pointerup', je); joy.addEventListener('pointercancel', je);
+  joy.addEventListener('pointermove', jm); const je = e => { if (e.pointerId !== joyId) return; joyId = null; jv = { x: 0, y: 0, r: 0 }; knob.style.transform = ''; knob.style.background = ''; }; joy.addEventListener('pointerup', je); joy.addEventListener('pointercancel', je);
 
   /* 매 프레임(danji 루프에서 부름): 걷는 중이면 카메라를 맡고 true */
   window.__walkTick = dt => { if (!on) return false;
     const kf = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - jv.y, ks = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + jv.x, kr = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0) + (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0);
     P.yaw += kr * dt * 1.7;
-    const run = keys.ShiftLeft || keys.ShiftRight, sp = (run ? 4.5 : 1.5) * dt, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+    const run = keys.ShiftLeft || keys.ShiftRight || jv.r > .5, sp = (keys.ShiftLeft || keys.ShiftRight ? 4.5 : 1.5 + 3 * jv.r) * dt, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
     if (kf || ks) { const p = { x: P.x + (fx * kf + rx * ks) * sp, z: P.z + (fz * kf + rz * ks) * sp }; if (performance.now() - colAt > 400) nearCols(); collide(p); if (oHit(p.x, p.z)) { if (!oHit(p.x, P.z)) p.z = P.z; else if (!oHit(P.x, p.z)) p.x = P.x; else { p.x = P.x; p.z = P.z; } }
       if (tHit(p.x, p.z, P.x, P.z)) { if (!tHit(p.x, P.z, P.x, P.z)) p.z = P.z; else if (!tHit(P.x, p.z, P.x, P.z)) p.x = P.x; else { p.x = P.x; p.z = P.z; } }
       const g0 = gy(P.x, P.z), g1 = gy(p.x, p.z); if (g1 - g0 < 1.2) { P.x = p.x; P.z = p.z; } /* 1.2m 넘는 옹벽은 못 올라감(내려가기는 됨) */ }
