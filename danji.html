@@ -4730,7 +4730,11 @@ async function buildSchools() { window.__roofImp5 = CAPQ ? [] : null; /* 12-05 �
       for (let k = 0; k < NW; k++) for (const o of [-.3, 1.5]) { const p = PT(k, o, 0); obox(p[0], p[2], 1, 0, .09, .09, p[1] - .3, p[1] + 2.5, FD2); }
       { /* 12-09 56회차 [gap]: 통로 동쪽 끝이 0.8m 턱으로 뚝 끊겨 보이던 것 → 끝에 낮은 계단 */
         const a = WP[NW - 2], b = WP[NW - 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, c = PT(NW - 1, .625, 0), top = c[1], FS = { front: { gb: gFl }, back: { gb: gFl }, left: { gb: gFl }, right: { gb: gFl }, top: { gb: gFl } };
-        for (let i = 0; i < 14; i++) { const x = c[0] + dx * (i + .5) * .3, z = c[2] + dz * (i + .5) * .3, g = heightAt(x, z), y = top - (i + 1) * .16; obox(x, z, dx, dz, .3, 1.95, g - .5, Math.max(y, g + .03), FS); if (y < g + .03) break; } /* 땅에 닿을 때까지 한 단 16cm, 마지막 단은 바닥에 맞춤 */ }
+        let yp = top; for (let i = 0; i < 14; i++) { const x = c[0] + dx * (i + .5) * .3, z = c[2] + dz * (i + .5) * .3, g = heightAt(x, z), y = top - (i + 1) * .16; const ys = Math.max(y, g + .03); obox(x, z, dx, dz, .3, 1.95, g - .5, ys, FS); const end = y < g + .03;
+          for (const sd of [-.93, .93]) { const rx = x - dz * sd, rz = z + dx * sd, y0 = i ? yp : top, ax = rx - dx * .3, az = rz - dz * .3, w = [-dz * .03, dx * .03];
+            QN(gRf, [ax - w[0], y0 + .92, az - w[1]], [rx - w[0], ys + .92, rz - w[1]], [rx + w[0], ys + .92, rz + w[1]], [ax + w[0], y0 + .92, az + w[1]], [0, 1, 0]); for (const s2 of [-1, 1]) QN(gRf, [ax + w[0] * s2, y0 + .85, az + w[1] * s2], [rx + w[0] * s2, ys + .85, rz + w[1] * s2], [rx + w[0] * s2, ys + .92, rz + w[1] * s2], [ax + w[0] * s2, y0 + .92, az + w[1] * s2], [-dz * s2, 0, dx * s2]);
+            if (i % 3 === 0 || end) obox(rx, rz, dx, dz, .05, .05, ys - .02, ys + .88, FD2); } yp = ys; /* 57회차: 양옆 검은 손잡이(비탈 따라 이어지는 윗대 + 세 단마다 기둥) */
+          if (end) break; } /* 땅에 닿을 때까지 한 단 16cm, 마지막 단은 바닥에 맞춤 */ }
       for (const [gb, col] of [[gFl, '#c9c6bf'], [gRf, '#33373b'], [gPl, '#4a4f54']]) { const m = new THREE.Mesh(gb.build(), new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; scene.add(m); } }
     if (DESK && !CAP_MODE) { /* 12-09 51회차: 로드뷰 t 51 — 건물 쪽 골목 어귀를 가로지르는 노란 줄(골목 방향 줄무늬), 걷기 화면만 */
       const gH9 = new GB(); for (let t = 51; t < 55.8; t += .9) QU(gH9, H(at(t, HW + .2), ZL + .016), H(at(t + .45, HW + .2), ZL + .016), H(at(t + .45, HW + 2.6), ZL + .016), H(at(t, HW + 2.6), ZL + .016), [0, 1, 0]);
