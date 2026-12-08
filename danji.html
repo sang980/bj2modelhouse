@@ -4596,6 +4596,15 @@ async function buildSchools() { window.__roofImp5 = CAPQ ? [] : null; /* 12-05 �
       const atx = tex(ac); atx.wrapS = atx.wrapT = THREE.ClampToEdgeWrapping; const gAr = new GB();
       for (const [tc, sd] of [[22, -1], [22, 1], [39, -1], [39, 1]]) { const dc = sd * HW / 2, hl = 2.5, hw = .6; QU(gAr, H(at(tc - sd * hl, dc - sd * hw), ZL + .02), H(at(tc - sd * hl, dc + sd * hw), ZL + .02), H(at(tc + sd * hl, dc + sd * hw), ZL + .02), H(at(tc + sd * hl, dc - sd * hw), ZL + .02), [0, 1, 0], [0, 0, 1, 0, 1, 1, 0, 1]); }
       const m = new THREE.Mesh(gAr.build(), new THREE.MeshLambertMaterial({ map: atx, transparent: true, alphaTest: .5, ...off(-6, -12) })); m.renderOrder = 5; m.receiveShadow = true; scene.add(m); }
+    if (DESK && !CAP_MODE) { /* 12-09 요청 9 장미길 18회차: 로드뷰 파노 (124,182)(t≈161, 북동쪽을 봄) — 건물(주차장) 쪽 보도 뒤로 초록 철망 담(높이 1.8m, 초록 기둥 2.5m 간격)이 길 끝까지 이어짐 → 가로수 뒤(d 5.8) t 165~226, 걷기 화면만 */
+      const gPo = new GB(), gMe = new GB(), FP = { front: { gb: gPo }, back: { gb: gPo }, left: { gb: gPo }, right: { gb: gPo }, top: { gb: gPo } }, dG = 5.8, yg = t => heightAt(...at(t, dG)) + .1;
+      for (let t = 165; t < 226; t += 2.5) { const t1 = Math.min(t + 2.5, 226), a = at(t, dG), b = at(t1, dG), ya = yg(t), yb = yg(t1); obox(a[0], a[1], u[0], u[1], .06, .06, ya - .4, ya + 1.86, FP); if (t1 === 226) obox(b[0], b[1], u[0], u[1], .06, .06, yb - .4, yb + 1.86, FP);
+        gMe.quad([a[0], ya + .05, a[1]], [b[0], yb + .05, b[1]], [b[0], yb + 1.8, b[1]], [a[0], ya + 1.8, a[1]], [nv[0], 0, nv[1]], [0, 0, 5, 0, 5, 3.5, 0, 3.5]);
+        for (const hh of [.04, 1.78]) gPo.quad([a[0], ya + hh, a[1]], [b[0], yb + hh, b[1]], [b[0], yb + hh + .05, b[1]], [a[0], ya + hh + .05, a[1]], [nv[0], 0, nv[1]]); }
+      const mc = cnv(64, 64), mg = mc.getContext('2d'); mg.clearRect(0, 0, 64, 64); mg.fillStyle = '#3f9a58'; for (let k = 0; k < 64; k += 8) { mg.fillRect(k, 0, 2, 64); mg.fillRect(0, k, 64, 2); }
+      const mt2 = tex(mc); mt2.wrapS = mt2.wrapT = THREE.RepeatWrapping;
+      { const m = new THREE.Mesh(gMe.build(), new THREE.MeshLambertMaterial({ map: mt2, transparent: true, alphaTest: .12, side: THREE.DoubleSide })); scene.add(m); }
+      { const m = new THREE.Mesh(gPo.build(), new THREE.MeshLambertMaterial({ color: '#2f7d47', side: THREE.DoubleSide })); m.castShadow = true; scene.add(m); } }
     { /* 12-09 7회차: 남서 어귀 큰길 앞 노란 줄 횡단보도(t 3.5~7.5) + 양쪽 보도 가장자리 검은 난간(데스크톱) */
       const gX3 = new GB(); for (let d = -HW + .4; d < HW - .6; d += .9) QU(gX3, H(at(3.5, d), ZL + .016), H(at(7.5, d), ZL + .016), H(at(7.5, d + .45), ZL + .016), H(at(3.5, d + .45), ZL + .016), [0, 1, 0]);
       { const m = new THREE.Mesh(gX3.build(), new THREE.MeshLambertMaterial({ color: '#f0c020', ...off(-5, -10) })); m.renderOrder = 4; m.receiveShadow = true; scene.add(m); }
