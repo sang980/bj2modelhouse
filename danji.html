@@ -3511,7 +3511,11 @@ function buildPond(pm) { /* 12-07 사용자: 저류지(빗물을 잠시 모아 �
   } else { im(new THREE.CylinderGeometry(.1, .16, 2.8, 8).translate(0, 1.4, 0), mTrunk, TR); im(new THREE.IcosahedronGeometry(1.7, DET).scale(1, 1.15, 1).translate(0, 3.9, 0), mLeaf, TR); im(new THREE.IcosahedronGeometry(1.15, DET).translate(.7, 4.9, -.3), mLeaf, TR); }
   /* 둘레 작은 관목(연석 밖 화단) */
   const SH = []; rOff(1.05).forEach(([u, v], i) => { if (i % 2 || (Math.abs(u) < 1.6 && v < 0)) return; const p = P(u, v); SH.push({ x: p[0], y: H(u, v) + .05, z: p[1], yaw: hash2(i, 7601) * 6, s: .8 + hash2(i, 7602) * .5, col: new THREE.Color().setHSL(.27 + hash2(i, 7603) * .05, .45, .11 + hash2(i, 7604) * .04) }); });
-  im(new THREE.IcosahedronGeometry(.42, DET).scale(1, .7, 1).translate(0, .25, 0), mLeaf, SH);
+  if (DESK && !CAPQ && !CAP_MODE) { /* 12-08 루프 walkIn(걷기 눈높이, 데스크톱 화면만·촬영 제외): 저류지 공원 둘레 관목 36개가 매끈한 납작 타원 공 하나라 발밑에서 초록 플라스틱 달걀처럼 보이던 것 → 잎 뭉치 6개(가운데 큰 뭉치 + 둘레 4 + 위 1)를 뭉치마다 볼록볼록 요철로 붙이고 아래쪽 그늘(mergeShade) + 잎 결(leafDet), 둘레 나무와 같은 방식 */
+    const SP = [[0, .3, 0, .36], [.26, .2, .08, .25], [-.24, .19, -.1, .26], [.06, .2, .27, .24], [-.05, .21, -.28, .24], [.04, .47, .02, .22]];
+    const sg = mergeShade(SP.map(([cx, cy, cz, r], j) => { const g = new THREE.IcosahedronGeometry(r, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r, w = 1 + .11 * Math.sin(x * 6.1 + y * 4.3 + j) * Math.sin(z * 5.3 - y * 3.1 + j * 1.9) + .05 * Math.sin(x * 15.7 + z * 13.1 + j * 2.7); p.setXYZ(i, cx + x * r * w, Math.max(.02, cy + y * r * w * .82), cz + z * r * w); } g.computeVertexNormals(); return g; }), .55);
+    im(sg, leafDet(new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true })), SH); window.__pondShrub = SH.length;
+  } else im(new THREE.IcosahedronGeometry(.42, DET).scale(1, .7, 1).translate(0, .25, 0), mLeaf, SH);
   /* 안내판 */
   { const c = cnv(512, 320), g = c.getContext('2d'); g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 512, 320); g.fillStyle = '#2f5d46'; g.fillRect(0, 0, 512, 92); g.fillStyle = '#fff'; g.font = '700 48px sans-serif'; g.fillText('저류지', 28, 64); g.font = '500 22px sans-serif'; g.fillText('빗물 저류 시설', 200, 62);
     g.fillStyle = '#333'; g.font = '500 24px sans-serif'; ['비가 많이 올 때 빗물을 잠시 모아 두었다가', '천천히 흘려보내 하류 침수를 막는 시설입니다.', '비 오는 날에는 울타리 안으로 들어가지 마세요.'].forEach((s, i) => g.fillText(s, 28, 146 + i * 50));
