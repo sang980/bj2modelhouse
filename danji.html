@@ -5017,7 +5017,7 @@ async function buildTrees(planData, PW, PH, PK) { if (!LOW) acUnits1130(); /* 12
       const gr = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, .04, 1.2), [side, side, top, side, side, side], GT.length), fr = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, .1, 1.5), new THREE.MeshStandardMaterial({ color: '#8e8a83', roughness: .85, envMapIntensity: .5 }), GT.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), ps = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
       GT.forEach((t, i) => { let best = 1e9, ang = 0; for (const k in BLD) for (const p of BLD[k].pieces) { const d = Math.hypot(t[0] - p.cx, t[2] - p.cz); if (d < best) { best = d; ang = Math.atan2(-p.uz, p.ux); } } const y = levelAt(t[0], t[2]); q.setFromAxisAngle(Y, ang); ps.set(t[0], y + .005, t[2]); m4.compose(ps, q, one); gr.setMatrixAt(i, m4); ps.set(t[0], y - .03, t[2]); m4.compose(ps, q, one); fr.setMatrixAt(i, m4); });
       for (const m of [gr, fr]) { m.receiveShadow = true; m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); scene.add(m); } } }
-  const con = pts.filter(t => t[4] === 2); window.__conImp5 = CAPQ ? [] : null; /* 12-05 사용자: 임포스터 나무 사이 로우폴리 침엽수가 이질적 → 촬영 때 단지 250m 안 침엽수도 실사 소나무 임포스터 */ for (let i = pts.length - 1; i >= 0; i--) if (pts[i][4] === 2) pts.splice(i, 1);
+  const con = pts.filter(t => t[4] === 2); window.__conImp5 = CAPQ ? [] : null; /* 12-05 사용자: 임포스터 나무 사이 로우폴리 침엽수가 이질적 → 촬영 때 단지 250m 안 침엽수도 실사 소나무 임포스터 */ for (let i = pts.length - 1; i >= 0; i--) if (pts[i][4] === 2) pts.splice(i, 1); if (!CAPQ) { for (const t of con) TREEC.push([t[0], t[2], t[3] * .62 + .3]); for (const t of pts) TREEC.push([t[0], t[2], .45]); } /* 12-08 루프 walkOut(걷기): 숲·단지 나무 자리 — 걷기 충돌용. 소나무는 잎 원뿔 아랫단이 땅 위 1.5m라 눈높이(1.6m)가 원뿔 속으로 들어가 잎 안쪽(뒷면 안 그림)이 구멍 난 초록 판처럼 보이던 것 → 원뿔 밖(반지름+30cm)에서 멈춤, 활엽수는 줄기(45cm) */
   await YLD(); { const c1 = new THREE.ConeGeometry(1, .62, 8).translate(0, .31, 0), c2 = new THREE.ConeGeometry(.72, .55, 8).translate(0, .66, 0); /* 2단 원뿔: 소나무·잣나무 느낌 */
     const cgc = mergeShade([c1, c2], .55); const im = new THREE.InstancedMesh(cgc, leafDet(new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true })), con.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), col = new THREE.Color(), CN = [], Z0 = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -5252,7 +5252,7 @@ async function frontRowWest() { /* 12-06 루프(성능): 건물 목록 훑기·�
       if (!hitRoad && polyDist(SITE, c[0], c[1]) > 8) { const lv2 = 3 + (rr() * 3 | 0); out.push(0, lv2, Math.round((lv2 * 2.9 + .6) * 10), 0, 4); for (const v of P) out.push(Math.round(v[0] / .2), Math.round(v[1] / .2)); made++; }
       t += w + gap; } }
   GEO.bld = out; console.log('front row west', cut, 'removed,', made, 'placed'); }
-const OBLD = []; async function buildOSM() {
+const OBLD = [], TREEC = []; async function buildOSM() {
   await frontRowWest();
   await YLD();
   const B = GEO.bld, n = B.length, G = {}, M = {};
@@ -7314,7 +7314,7 @@ $('#cd-ho').addEventListener('submit', e => { e.preventDefault(); const d = +$('
   if (r.err) { $('#cd-err').textContent = r.err; return; } $('#cd-err').textContent = '';
   try { localStorage.setItem('mh:home', r.home); } catch (er) {} /* 메인 화면의 마지막 고른 동·호도 같이 */
   location.href = TYPE_PAGE[r.type] + '?home=' + r.home; });
-window.__danji = { OBLD, POND, WENT, sky, DEP, CORE_W, CORE_D, TYPE_PAGE, BLD, TZ, SITE, polyDist, groundAt, levelAt, unitView, enterUnit, exitUnit, scene, camera, controls, goTo, select, heightAt, renderer, look: enterUnit, YARD, WALKS, pathDist, inPoly };
+window.__danji = { OBLD, TREEC, POND, WENT, sky, DEP, CORE_W, CORE_D, TYPE_PAGE, BLD, TZ, SITE, polyDist, groundAt, levelAt, unitView, enterUnit, exitUnit, scene, camera, controls, goTo, select, heightAt, renderer, look: enterUnit, YARD, WALKS, pathDist, inPoly };
 
 /* ---------- 루프 ---------- */
 const clock = new THREE.Clock(), fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), mv = new THREE.Vector3(), vel = new THREE.Vector3(), want = new THREE.Vector3(), YAX = new THREE.Vector3(0, 1, 0);
