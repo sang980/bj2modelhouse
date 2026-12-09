@@ -2199,11 +2199,13 @@ function buildDong(D, G, MAT) {
             if (k < k0 + 6) { for (const s of [-1, 1]) { p = at(s * (hw - bw / 2), .0125); obox(p[0], p[1], tx, tz, bw, .025, yb, yt, WF); } p = at(0, .0125); obox(p[0], p[1], tx, tz, 2 * hw, .025, yt - 6 / 256 * FH, yt + .01, WF); } } } } if (!LOW && NOSOLAR.has(D.d)) CORT.push([ccx, ccz, ux, uz, CORE_W, CORE_D, ch + YOFF]);
       /* (모형: 옥탑 기계실이 태양광 캐노피 뒤에 낮게 숨어 보이지 않음) */
       /* 공동현관: 코어 뒤쪽 캐노피 + 유리문 */
-      const ex = ccx - fx * (CORE_D / 2 + 1.1), ez = ccz - fz * (CORE_D / 2 + 1.1);
+      /* 12-09 사용자(주민 확인: 114동 출입구는 서쪽·동쪽뿐) + 배치도(주황 출입구 표시): 판상 2세대 동 중 114·117동은 코어 뒤가 아니라 동 양쪽 끝(서·동 측벽)에 공동현관 — 문은 동 축 ±u 방향을 봄 (108동은 양끝 땅이 5m 낮아 문이 뜨므로 그대로) */
+      const SPECS = [114, 117].includes(D.d) ? [1, -1].map(sg => ({ g: 1, ex: cx + ux * sg * (L / 2 + 1.2), ez: cz + uz * sg * (L / 2 + 1.2), ux: fx * sg, uz: fz * sg, fx: -ux * sg, fz: -uz * sg })) : [{ ex: ccx - fx * (CORE_D / 2 + 1.1), ez: ccz - fz * (CORE_D / 2 + 1.1), ux, uz, fx, fz }];
+      for (const SP of SPECS) { const ex = SP.ex, ez = SP.ez, eux = SP.ux, euz = SP.uz, efx = SP.fx, efz = SP.fz;
       /* 공동현관(모형 VE22·VE24): 코어 뒤로 튀어나온 작은 밝은 회색 상자 + 짙은 문 */
-      const yEn = D.pit && Math.abs(levelAt(ex - fx * 3, ez - fz * 3) - yF1) < .6 ? 0 : yBackR; /* 12-09 [gap]: 필로티 동(116)은 공동현관이 1층 바닥(FL) 높이에 놓여 뒤 지면에서 5.7m 떠 있었음 → 지면 높이 */
-      obox(ex, ez, ux, uz, 4.4, 2.4, yEn - .1, yEn + 3.3, { front: { gb: G.white }, back: { gb: G.white }, left: { gb: G.white }, right: { gb: G.white }, top: { gb: G.white } });
-      obox(ex - fx * 1.22, ez - fz * 1.22, ux, uz, 2.2, .04, yEn, yEn + 2.5, { back: { gb: G.fin } }); if (DESK) ENTR.push([ex, ez, ux, uz, fx, fz, yEn + YOFF, D.d]); WENT.push({ x: ex, z: ez, ux, uz, fx, fz, y: yEn + YOFF, d: D.d, cx: ccx, cz: ccz }); } /* 11-29: obox처럼 동 바닥 높이(YOFF)를 더해야 단 높이가 다른 동에서도 문·캐노피가 상자에 맞음 */
+      const yEn = SP.g ? Math.min(0, Math.max(-4, levelAt(ex - efx * 3, ez - efz * 3) - yF1)) : D.pit && Math.abs(levelAt(ex - efx * 3, ez - efz * 3) - yF1) < .6 ? 0 : yBackR; /* 12-09 [gap]: 필로티 동(116)은 공동현관이 1층 바닥(FL) 높이에 놓여 뒤 지면에서 5.7m 떠 있었음 → 지면 높이 */
+      obox(ex, ez, eux, euz, 4.4, 2.4, yEn - .1, yEn + 3.3, { front: { gb: G.white }, back: { gb: G.white }, left: { gb: G.white }, right: { gb: G.white }, top: { gb: G.white } });
+      obox(ex - efx * 1.22, ez - efz * 1.22, eux, euz, 2.2, .04, yEn, yEn + 2.5, { back: { gb: G.fin } }); if (DESK) ENTR.push([ex, ez, eux, euz, efx, efz, yEn + YOFF, D.d]); WENT.push({ x: ex, z: ez, ux: eux, uz: euz, fx: efx, fz: efz, y: yEn + YOFF, d: D.d, cx: ccx, cz: ccz, bux: ux, buz: uz }); } } /* 11-29: obox처럼 동 바닥 높이(YOFF)를 더해야 단 높이가 다른 동에서도 문·캐노피가 상자에 맞음 */
     /* 테라스(56T): 테라스 층 앞 포디움(낮은 단 ~ 테라스 바닥) — 앞 옹벽까지, 위는 옥상정원 */
     if (t) { const TB = [111, 112, 113].includes(D.d) ? G.white : G.brick; /* 모형 VE27·VN17: 111~113동 테라스 난간·처마는 밝은 회색 */ const shallow = t === 1 && dW && dW - DEP / 2 < 1.5, dep0 = shallow ? Math.max(.9, dW - DEP / 2) : Math.max(3.8, (dW || DEP / 2 + 3.8) - DEP / 2), dep = t === 1 ? Math.min(dep0, 4.6) : dep0, /* 11-16 도면: 104·105동은 옹벽이 건물 면 바로 앞 → 테라스가 앞으로 나오지 않음 */ ox = DEP / 2 + dep / 2, F = (gb, uv) => ({ gb, uv }); /* 모형 VE04: 한 줄 56T 테라스는 폭 약 4.5m(그 앞은 낮은 화단 띠) */
       /* 도장 옹벽(아래 단 ~ 테라스 바닥) + 테라스 바닥 */
