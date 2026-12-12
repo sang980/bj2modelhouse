@@ -137,7 +137,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
     controls.enabled = false; camera.near = .25; camera.far = 9000; camera.fov = isTouch && innerWidth < innerHeight ? 76 : 68; camera.rotation.order = 'YXZ'; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(.3);
     $('#wkTop b').textContent = d + '동 공동현관 앞'; $('#wkTop span').textContent = '단지를 걸어 보세요. 동 사이 길·놀이터·상가까지 갈 수 있습니다.';
     $('#wkHome').hidden = !home; nearCols(); return true; }
-  function exit() { if (!on) return; on = false; window.__walkOn = false; if (stG) stG.visible = false; if (rlG) rlG.visible = false; if (window.__treeLOD) window.__treeLOD(null); document.body.classList.remove('walking'); ui.hidden = true;
+  function exit() { if (!on) return; on = false; window.__walkOn = false; if (stG) stG.visible = false; if (rlG) rlG.visible = false; if (window.__treeLOD) window.__treeLOD(null); if (window.__wkFac) window.__wkFac(null); document.body.classList.remove('walking'); ui.hidden = true;
     camera.near = saved.near; camera.far = saved.far; camera.fov = saved.fov; camera.rotation.order = saved.order; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(saved.sky);
     controls.enabled = true; const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); D.goTo([P.x - fx * 160, P.y + 110, P.z - fz * 160], [P.x, P.y, P.z], 1.8);
     try { history.replaceState(null, '', location.pathname); } catch (er) {} }
@@ -174,7 +174,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
       if (window.__wallCol) { const f0 = gy(P.x, P.z); window.__wallCol.push(p, f0, .3, P.x, P.z); collide(p); } /* 12-08 사용자: 건물·벽은 1층 높이(발 +0.6~2m)에서만 막고, 나무·풀은 충돌에서 뺌(나무 자리 막기 없앰) */
       const g0 = gy(P.x, P.z), ok = (x, z) => { const d = gy(x, z) - g0; return d < 1.2 && (d > -1.5 || !inSite(x, z)); }; if (ok(p.x, p.z)) { P.x = p.x; P.z = p.z; } else if (ok(p.x, P.z)) P.x = p.x; else if (ok(P.x, p.z)) P.z = p.z; /* 1.2m 넘는 옹벽은 못 올라가고, 12-12: 단지 안에서는 1.5m 넘는 옹벽 아래로도 안 떨어짐(층은 계단문·바깥 길로 오감 — 격자 계산으로 갇히는 자리 0 확인, 3m 기준이면 6.1m 턱에 갇힘). 막히면 옹벽을 따라 미끄러짐 */ }
     stairs(fx * kf + rx * ks, fz * kf + rz * ks, !!(kf || ks));
-    if (window.__treeLOD && performance.now() - lodAt > 200) { lodAt = performance.now(); window.__treeLOD(P.x, P.z); } /* 12-07 루프: 둘레 나무·관목만 촘촘한 모양 */
+    if (performance.now() - lodAt > 200) { lodAt = performance.now(); if (window.__treeLOD) window.__treeLOD(P.x, P.z); if (window.__wkFac) window.__wkFac(P.x, P.z); } /* 12-07 루프: 둘레 나무·관목만 촘촘한 모양 */
     const ty = gy(P.x, P.z) + EYE; P.y += (ty - P.y) * Math.min(1, dt * (ty < P.y ? 6 : 10));
     const bob = (kf || ks) ? Math.sin(performance.now() * (run ? .016 : .011)) * .025 : 0;
     camera.position.set(P.x, P.y + bob, P.z); camera.rotation.set(P.pitch, P.yaw, 0); camera.updateMatrixWorld();
