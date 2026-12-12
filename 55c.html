@@ -7,6 +7,7 @@
 <meta name="copyright" content="(c) 2026 sang980. All rights reserved.">
 <title>55C 웹 모델하우스</title>
 <script src="keep1.js"></script>
+<script src="texpack.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -321,6 +322,7 @@ const PROBE_SW = (() => { try { const c = document.createElement('canvas'), gl =
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !PROBE_SW, powerPreference: 'high-performance' });
 // 셰이더 오류 검사는 진단(?debug) 때만 — 켜 두면 셰이더마다 결과를 기다리는 동기 호출이 늘어 로딩이 끊김
 renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug');
+const PACK = !isTouch && !PROBE_SW && window.__TP && !/[?&](cap=|nopack)/.test(location.search); if (PACK) __TP.hook(renderer); /* 12-13 루프 perf(그래픽 메모리): 원본을 비운 큰 그림을 BC7로 눌러 4분의 1로(texpack.js) */
 // 진단용(?cold): 셰이더 소스에 임의 주석을 붙여 브라우저 셰이더 캐시를 무효화 → 처음 방문한 기기처럼 측정
 if (new URLSearchParams(location.search).has('cold')) { const gl = renderer.getContext(), ss = gl.shaderSource.bind(gl), salt = Math.random(); gl.shaderSource = (s, src) => ss(s, src + '\n// ' + salt); }
 // 휴대폰·CPU 렌더링은 텍스처를 작게(1024→512) 만들어 생성·업로드 시간을 1/4로
@@ -5375,7 +5377,7 @@ if (!/[?&]cap=/.test(location.search)) { /* 12-07 루프(메모리): GPU에 이�
   const TF_K = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'aoMap', 'clearcoatMap', 'clearcoatRoughnessMap', 'clearcoatNormalMap', 'specularIntensityMap', 'specularColorMap', 'lightMap', 'displacementMap', 'transmissionMap', 'thicknessMap', 'sheenColorMap', 'sheenRoughnessMap', 'iridescenceMap', 'anisotropyMap'];
   const texFree = () => { const bySrc = new Map(), bad = new Set(); scene.traverse(o => { if (!o.material) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { if (!m) continue; const pd = m.userData && m.userData.pad; for (const k in m) { const t = m[k]; if (!t || !t.isTexture) continue; const im = t.image; if (!(im instanceof HTMLCanvasElement) || !(im.width > 1)) continue; if (!TF_K.includes(k) || t.isRenderTargetTexture || t.version > 1 || (t.userData && t.userData.live) || im.width * im.height < 65536) { bad.add(im); continue; } let a = bySrc.get(im); if (!a) bySrc.set(im, a = new Set()); a.add(t); } if (pd) for (const v of pd) for (const t of v) if (t && t.image) bad.add(t.image); } });
     let n = 0, b = 0; for (const [im, ts] of bySrc) { if (bad.has(im)) continue; let ok = true; for (const t of ts) { const p = renderer.properties.get(t); if (!p || !p.__webglTexture || p.__version !== t.version) { ok = false; break; } } if (!ok) continue; b += im.width * im.height * 4; n++; im.width = im.height = 1; }
-    if (n) { const w = window.__texFree || (window.__texFree = [0, 0]); w[0] += n; w[1] += Math.round(b / 1048576); } };
+    if (n) { const w = window.__texFree || (window.__texFree = [0, 0]); w[0] += n; w[1] += Math.round(b / 1048576); } if (PACK) __TP.pack({ renderer, scene }); };
   setTimeout(texFree, 6000); setInterval(texFree, 20000); }
 
 /* 일조 시뮬레이션(sun.js): 날짜·시각별 해·달·하늘 + 창으로 드는 햇빛 */
