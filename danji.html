@@ -5496,6 +5496,25 @@ async function buildTrees(planData, PW, PH, PK) { if (!LOW) acUnits1130(); /* 12
       const fm = new THREE.MeshStandardMaterial({ color: '#3a3f45', roughness: .5, metalness: .4 }); const put = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fm); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; scene.add(o); };
       put(.08, 1.65, 2.3, bx, by + 1.55, bz); put(.16, .07, 2.46, bx, by + 2.42, bz); for (const k of [-1, 1]) put(.09, 2.7, .09, bx, by + 1.0, bz + k * 1.19);
       (window.__walkBoxes = window.__walkBoxes || []).push({ cx: bx, cz: bz, ux: 1, uz: 0, hx: .12, hz: 1.24 }); }
+    if (DESK && !CAPQ && !CAP_MODE) { /* 12-12 루프(걷기): 걷기 화면에 사람이 하나도 없던 것 → 서서 이야기하는 주민 2·놀이터 아이 2·길을 오가는 주민 3 (걷기 동안만 보임) */
+      const MT = new Map(), M = c => { let m = MT.get(c); if (!m) MT.set(c, m = new THREE.MeshStandardMaterial({ color: c, roughness: .85 })); return m; };
+      const gCap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10), gHead = new THREE.SphereGeometry(.115, 18, 14), gHair = new THREE.SphereGeometry(.126, 18, 12, 0, Math.PI * 2, 0, Math.PI * .56), gShoe = new THREE.BoxGeometry(.11, .07, .24);
+      const part = (par, g, c, x, y, z) => { const o = new THREE.Mesh(g, M(c)); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
+      const person = (top, pants, hair, k = 1) => { const G = new THREE.Group(), legs = [], arms = [];
+        for (const s of [-1, 1]) { const h = new THREE.Group(); h.position.set(s * .095, .86, 0); G.add(h); part(h, gCap(.075, .64), pants, 0, -.4, 0); part(h, gShoe, '#2b2a2c', 0, -.825, .05); legs.push(h);
+          const a = new THREE.Group(); a.position.set(s * .245, 1.37, 0); a.rotation.z = s * .07; G.add(a); part(a, gCap(.052, .48), top, 0, -.27, 0); part(a, new THREE.SphereGeometry(.048, 10, 8), '#d9ae90', 0, -.58, 0); arms.push(a); }
+        const body = part(G, gCap(.17, .34), top, 0, 1.14, 0); body.scale.z = .68; part(G, gCap(.155, .08), pants, 0, .88, 0).scale.z = .7; part(G, gCap(.05, .05), '#d9ae90', 0, 1.47, 0); part(G, gHead, '#e2b899', 0, 1.6, 0); part(G, gHair, hair, 0, 1.62, -.012).rotation.x = -.28;
+        G.scale.setScalar(k); G.visible = false; scene.add(G); return { G, legs, arms, k }; };
+      const floor = (x, z) => levelAt(x, z) + .04;
+      const stand = [[person('#c95b4a', '#3b4356', '#2a211c'), -68, 62.2, -68.2, 63.2], [person('#e6e1d6', '#6a5a4a', '#1c1a1a'), -68.2, 63.2, -68, 62.2], [person('#e8c23a', '#2f5d8a', '#2a211c', .66), 6, -66, 8, -67.2], [person('#4c9a6a', '#3b4356', '#1c1a1a', .7), 8, -67.2, 6, -66]];
+      const walk = [[person('#44618f', '#2c2e33', '#1c1a1a'), [-62, 44], [-62, 74], 1.15, 0], [person('#d98fa0', '#545b66', '#3a2a20'), [-39, -29], [10, -57], .95, 7] /* 산책로 위 */, [person('#7d8a5a', '#33302d', '#8d8a86'), [-46, 62], [0, 35], .8, 3]];
+      for (const [p, x, z, lx, lz] of stand) { p.G.position.set(x, floor(x, z), z); p.G.rotation.y = Math.atan2(lx - x, lz - z); }
+      const all = stand.map(s => s[0]).concat(walk.map(w => w[0])); let shown = false;
+      const tick = t => { requestAnimationFrame(tick); const on = !!window.__walkOn; if (on !== shown) { shown = on; for (const p of all) p.G.visible = on; } if (!on) return; const s = t / 1000;
+        for (const [p, a, b, v, ph] of walk) { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), u = ((s + ph) * v) % (2 * L), fwd = u < L, d = fwd ? u : 2 * L - u, x = a[0] + dx * d / L, z = a[1] + dz * d / L, sw = Math.sin((s + ph) * v * 4.4) * .5;
+          p.G.position.set(x, floor(x, z) + Math.abs(Math.cos((s + ph) * v * 4.4)) * .025, z); p.G.rotation.y = Math.atan2(fwd ? dx : -dx, fwd ? dz : -dz); p.legs[0].rotation.x = sw; p.legs[1].rotation.x = -sw; p.arms[0].rotation.x = -sw * .8; p.arms[1].rotation.x = sw * .8; }
+        for (let i = 0; i < stand.length; i++) stand[i][0].arms[1].rotation.x = i % 2 ? Math.sin(s * 1.7 + i) * .12 : -.25 - Math.max(0, Math.sin(s * .9 + i)) * .5; };
+      requestAnimationFrame(tick); window.__people = all; }
     const con = pts.filter(t => t[4] === 2); window.__conImp5 = CAPQ ? [] : null; /* 12-05 사용자: 임포스터 나무 사이 로우폴리 침엽수가 이질적 → 촬영 때 단지 250m 안 침엽수도 실사 소나무 임포스터 */ for (let i = pts.length - 1; i >= 0; i--) if (pts[i][4] === 2) pts.splice(i, 1); if (!CAPQ) { for (const t of con) TREEC.push([t[0], t[2], t[3] * .62 + .3]); for (const t of pts) TREEC.push([t[0], t[2], .45]); } /* 12-08 루프 walkOut(걷기): 숲·단지 나무 자리 — 걷기 충돌용. 소나무는 잎 원뿔 아랫단이 땅 위 1.5m라 눈높이(1.6m)가 원뿔 속으로 들어가 잎 안쪽(뒷면 안 그림)이 구멍 난 초록 판처럼 보이던 것 → 원뿔 밖(반지름+30cm)에서 멈춤, 활엽수는 줄기(45cm) */
   await YLD(); { const c1 = new THREE.ConeGeometry(1, .62, 8).translate(0, .31, 0), c2 = new THREE.ConeGeometry(.72, .55, 8).translate(0, .66, 0); /* 2단 원뿔: 소나무·잣나무 느낌 */
     const cgc = mergeShade([c1, c2], .55); const im = new THREE.InstancedMesh(cgc, leafDet(new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true })), con.length);
