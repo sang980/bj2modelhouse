@@ -46,7 +46,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   const tHit = (x, z, ox, oz) => { const L = TG.get(Math.floor(x / 10) * 4099 + Math.floor(z / 10)); return !!L && L.some(t => { const d = Math.hypot(x - t[0], z - t[1]); return d < t[2] && d < Math.hypot(ox - t[0], oz - t[1]); }); };
   function nearCols() { oGrid(); boxSync(); if (window.__wallCol) window.__wallCol.scan(); cols = ALL.filter(b => Math.hypot(b.cx - P.x, b.cz - P.z) < Math.max(b.hx, b.hz) + 40); colAt = performance.now(); }
   function collide(p, r = .3) {
-    for (const b of cols) { const rx = p.x - b.cx, rz = p.z - b.cz; let lx = rx * b.ux + rz * b.uz, lz = -rx * b.uz + rz * b.ux;
+    const dyn = window.__carDyn; for (const b of dyn && dyn.length ? cols.concat(dyn) : cols) { /* 12-12 루프: 달리다 멈춘 차에도 부딪힘 */ const rx = p.x - b.cx, rz = p.z - b.cz; let lx = rx * b.ux + rz * b.uz, lz = -rx * b.uz + rz * b.ux;
       const qx = Math.max(-b.hx, Math.min(lx, b.hx)), qz = Math.max(-b.hz, Math.min(lz, b.hz)); let dx = lx - qx, dz = lz - qz; const d2 = dx * dx + dz * dz; if (d2 >= r * r) continue;
       if (d2 > 1e-9) { const d = Math.sqrt(d2); lx = qx + dx / d * r; lz = qz + dz / d * r; } else { const ax = b.hx - Math.abs(lx), az = b.hz - Math.abs(lz); if (ax < az) lx = Math.sign(lx || 1) * (b.hx + r); else lz = Math.sign(lz || 1) * (b.hz + r); }
       p.x = b.cx + lx * b.ux - lz * b.uz; p.z = b.cz + lx * b.uz + lz * b.ux; } }
