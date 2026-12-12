@@ -74,6 +74,10 @@ body.unit #top,body.unit #bar,body.unit #help,body.unit #note,body.unit #card{di
 #note{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));padding:7px 11px;font-size:11.5px;color:var(--muted);max-width:250px;line-height:1.5}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:5;transition:opacity .5s ease}
 #loading.done{opacity:0;pointer-events:none}
+#loading.pic{background:var(--bg) url(danji/first.webp) center/cover no-repeat;place-items:end center} /* 12-13 루프(로딩): 빈 화면 대신 시작 시점 조감도 사진 */
+#loading.pic .box{display:flex;align-items:center;gap:12px;margin-bottom:11vh;padding:12px 20px;border-radius:999px;background:var(--bg);box-shadow:0 4px 18px rgba(0,0,0,.28)}
+#loading.pic .spin{width:20px;height:20px;margin:0;border-width:2px}
+#loading.pic p{color:var(--ink)}
 #loading .box{text-align:center}
 #loading .spin{width:38px;height:38px;margin:0 auto 14px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp 1s linear infinite}
 #loading p{margin:0;font-size:14px;color:var(--muted)}
@@ -123,7 +127,8 @@ body.unit #attr{display:none}
 <div id="help" class="panel">드래그 회전 · 휠 확대 · 우클릭 드래그 이동<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 드론 이동 · <kbd>Q</kbd><kbd>E</kbd> 높이 · <kbd>←</kbd><kbd>→</kbd> 회전 · <kbd>Shift</kbd> 빠르게 · 건물 클릭 정보</div>
 <div id="note" class="panel">단지는 배치도 기준 · 주변 건물·도로 © OpenStreetMap 기여자(ODbL) · 지형 고도 AWS Terrain Tiles(SRTM) · 외벽 재질은 참고 표현입니다.</div>
 <div id="attr">© OpenStreetMap 기여자 · 고도 AWS Terrain Tiles</div>
-<div id="loading"><div class="box"><div class="spin"></div><p>조감도를 불러오는 중… <span id="lp">0%</span></p></div></div>
+<div id="loading"><div class="box"><div class="spin"></div><p>조감도를 불러오는 중… <span id="lp">0%</span></p></div></div><script>/* 12-13 루프(로딩): 데스크톱 조감도 첫 화면만 사진을 깖 — 촬영·걷기·세대 보기 주소와 휴대폰은 예전 그대로 */
+if (!/[?&](cap|walk)=/.test(location.search) && !location.hash && matchMedia('(min-width:900px) and (hover:hover)').matches) document.getElementById('loading').className = 'pic';</script>
 
 <script type="module">
 import * as THREE from 'three';
