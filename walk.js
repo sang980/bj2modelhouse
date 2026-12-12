@@ -32,7 +32,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   /* 충돌: 동(판상 조각)·코어·공동현관 상자 — 회전된 상자(OBB) */
   const ALL = [];
   for (const k in D.BLD) for (const p of D.BLD[k].pieces) ALL.push({ cx: p.cx, cz: p.cz, ux: p.ux, uz: p.uz, hx: p.L / 2 + .1, hz: D.DEP / 2 + .1 });
-  for (const b of window.__walkBoxes || []) ALL.push(b); /* 화면 전용 물체(주차 차 등) */
+  let bN = 0; const boxSync = () => { const L = window.__walkBoxes || []; for (; bN < L.length; bN++) ALL.push(L[bN]); }; boxSync(); /* 화면 전용 물체(주차 차 등) — 걷기 시작 뒤에 늘어난 것도 */
   for (const e of D.WENT || []) { ALL.push({ cx: e.cx, cz: e.cz, ux: e.bux ?? e.ux, uz: e.buz ?? e.uz, hx: D.CORE_W / 2, hz: D.CORE_D / 2 }); ALL.push({ cx: e.x, cz: e.z, ux: e.ux, uz: e.uz, hx: 2.2, hz: 1.2 }); }
   if (D.POND) { const q = D.POND; ALL.push({ cx: q.cx, cz: q.cz, ux: q.ux, uz: q.uz, hx: q.hu + .45, hz: q.hv + .45 }); } /* 12-07 사용자: 저류지 울타리 안으로는 못 들어감 */
   /* 12-08 루프 walkOut: 단지 밖 건물(OSM 외곽선, 단지 로딩 중 계속 늘어남) — 20m 칸에 나눠 두고, 걷는 자리가 벽 0.35m 안이면 미끄러지듯 옆으로만 */
@@ -44,7 +44,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   const TG = new Map(); let tN = 0;
   function tGrid() { const L = D.TREEC || []; for (; tN < L.length; tN++) { const t = L[tN]; for (let i = Math.floor((t[0] - t[2]) / 10); i <= Math.floor((t[0] + t[2]) / 10); i++) for (let j = Math.floor((t[1] - t[2]) / 10); j <= Math.floor((t[1] + t[2]) / 10); j++) { const k = i * 4099 + j; if (!TG.has(k)) TG.set(k, []); TG.get(k).push(t); } } }
   const tHit = (x, z, ox, oz) => { const L = TG.get(Math.floor(x / 10) * 4099 + Math.floor(z / 10)); return !!L && L.some(t => { const d = Math.hypot(x - t[0], z - t[1]); return d < t[2] && d < Math.hypot(ox - t[0], oz - t[1]); }); };
-  function nearCols() { oGrid(); if (window.__wallCol) window.__wallCol.scan(); cols = ALL.filter(b => Math.hypot(b.cx - P.x, b.cz - P.z) < Math.max(b.hx, b.hz) + 40); colAt = performance.now(); }
+  function nearCols() { oGrid(); boxSync(); if (window.__wallCol) window.__wallCol.scan(); cols = ALL.filter(b => Math.hypot(b.cx - P.x, b.cz - P.z) < Math.max(b.hx, b.hz) + 40); colAt = performance.now(); }
   function collide(p, r = .3) {
     for (const b of cols) { const rx = p.x - b.cx, rz = p.z - b.cz; let lx = rx * b.ux + rz * b.uz, lz = -rx * b.uz + rz * b.ux;
       const qx = Math.max(-b.hx, Math.min(lx, b.hx)), qz = Math.max(-b.hz, Math.min(lz, b.hz)); let dx = lx - qx, dz = lz - qz; const d2 = dx * dx + dz * dz; if (d2 >= r * r) continue;
