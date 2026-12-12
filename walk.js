@@ -31,7 +31,8 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   const gy = (x, z) => inSite(x, z) ? D.levelAt(x, z) : Math.max(D.groundAt(x, z), window.__roadY ? window.__roadY(x, z) : -1e9); /* 12-08: 단지 밖은 차도·보도 띠 노면 위를 걸음(띠가 지형보다 0.4~0.55m 위) */
   /* 12-12 루프(걷기): 단지 남쪽(121)·북쪽(130)·광장(110)·아랫단(112)이 옹벽으로 끊겨 걸어 오갈 수 없었음 → 계단탑·옹벽 계단문으로 걸어 들어가면 반대편 층으로. door: 계단문을 여기서 그려 넣는 자리(벽면 점 c, n = 낮은 쪽) */
   const STAIRS = [{ name: '외부계단 2', c: [-60.57, 39.9], n: [-.867, .498], up: 3.2, lo: 3.0 }, { name: '외부계단 3', c: [72.09, 49.1], n: [-.87, .5], up: 4.7, lo: 3.0 },
-    { name: '103·112동 사이 계단', c: [61.42, -49.16], n: [.242, .97], up: 3.0, lo: .9, door: true, upSub: '윗단 112~122동', dnSub: '아랫단 101~111동', dnT: '아랫단(101~111동)으로 내려왔습니다', upT: '윗단(112~122동)으로 올라왔습니다' }];
+    { name: '121·122동 사이 계단', c: [-25, -5.18], n: [.502, .865], up: 3.0, lo: .9, door: true, upSub: '윗단 112~122동', dnSub: '아랫단 101~111동', dnT: '아랫단(101~111동)으로 내려왔습니다', upT: '윗단(112~122동)으로 올라왔습니다' },
+    { name: '112동 앞 계단', c: [61.42, -49.16], n: [.242, .97], up: 3.0, lo: .9, door: true, upSub: '윗단 112~122동', dnSub: '아랫단 101~111동', dnT: '아랫단(101~111동)으로 내려왔습니다', upT: '윗단(112~122동)으로 올라왔습니다' }];
   const stAt = (s, top) => { const d = top ? -s.up : s.lo; return [s.c[0] + s.n[0] * d, s.c[1] + s.n[1] * d]; };
   let stArmed = true, stBusy = false, stMsg = 0;
   const note = t => { const el = $('#wkNote'); if (el.textContent !== t) el.textContent = t; el.hidden = !t; };
