@@ -7640,11 +7640,13 @@ void plCar(vec3 ro, vec3 rd, vec3 paint, float rear, inout float bt, inout vec3 
       /* 12-08 루프 perf(조감도 로딩 o5954→o5956 681→426ms): 같은 결과를 색인 그대로 읽어(toNonIndexed 복사 없이) 숫자 칸 번호·미리 잡은 배열에 한 번에 채움 — 전엔 면마다 문자열 칸 이름·배열 push·subarray 복사 */
       const ix = g0.index ? g0.index.array : null, pa = g0.attributes.position.array, ks = Object.keys(g0.attributes), C = 600, cell = new Int32Array(nT), B2 = new Map(), cnt = [];
       for (let t = 0; t < nT; t++) { const i0 = ix ? ix[t * 3] : t * 3, i1 = ix ? ix[t * 3 + 1] : t * 3 + 1, i2 = ix ? ix[t * 3 + 2] : t * 3 + 2, cx = (pa[i0 * 3] + pa[i1 * 3] + pa[i2 * 3]) / 3, cz = (pa[i0 * 3 + 2] + pa[i1 * 3 + 2] + pa[i2 * 3 + 2]) / 3, k = (Math.floor(cx / C) + 50000) * 100000 + Math.floor(cz / C) + 50000; let c = B2.get(k); if (c === undefined) { c = cnt.length; B2.set(k, c); cnt.push(0); } cell[t] = c; cnt[c]++; }
+      { /* 12-13 루프 perf(걷기): 단지 서쪽 주택가 한 칸(600m)이 79만 면이라 등 뒤에 있어도 화면·그림자에 통째로 그려지던 것 → 15만 면 넘는 칸만 200m 칸으로 한 번 더 나눔(모양 그대로) */
+        const hv = cnt.map(n => n > 150000), F = 200, B3 = new Map(); if (hv.some(v => v)) for (let t = 0; t < nT; t++) { const c0 = cell[t]; if (!hv[c0]) continue; const i0 = ix ? ix[t * 3] : t * 3, i1 = ix ? ix[t * 3 + 1] : t * 3 + 1, i2 = ix ? ix[t * 3 + 2] : t * 3 + 2, k = (Math.floor((pa[i0 * 3] + pa[i1 * 3] + pa[i2 * 3]) / 3 / F) + 50000) * 100000 + Math.floor((pa[i0 * 3 + 2] + pa[i1 * 3 + 2] + pa[i2 * 3 + 2]) / 3 / F) + 50000; let c = B3.get(k); if (c === undefined) { c = cnt.length; B3.set(k, c); cnt.push(0); } cell[t] = c; cnt[c]++; cnt[c0]--; } window.__roofSplit = (window.__roofSplit || []).concat([[hv.filter(v => v).length, B3.size]]); }
       const outs = cnt.map(() => new THREE.BufferGeometry());
       for (const k of ks) { const at = g0.attributes[k], s = at.itemSize, src = at.array, dsts = cnt.map(n => new src.constructor(n * 3 * s)), ptr = new Int32Array(cnt.length);
         for (let t = 0; t < nT; t++) { const c = cell[t], d = dsts[c]; let o = ptr[c]; for (let v = 0; v < 3; v++) { const b = (ix ? ix[t * 3 + v] : t * 3 + v) * s; for (let j = 0; j < s; j++) d[o++] = src[b + j]; } ptr[c] = o; }
         dsts.forEach((d, c) => outs[c].setAttribute(k, new THREE.BufferAttribute(d, s, at.normalized))); }
-      for (const o of outs) { o.computeBoundingSphere(); const m = new THREE.Mesh(o, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); envMeshes.push(m); }
+      for (const o of outs) { if (!o.attributes.position.count) continue; o.computeBoundingSphere(); const m = new THREE.Mesh(o, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); envMeshes.push(m); }
       g0.dispose(); return; }
     const m = new THREE.Mesh(g0, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); envMeshes.push(m); };
   await YLD();
