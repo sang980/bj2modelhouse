@@ -28,7 +28,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   if (isTouch) joy.style.display = 'block';
 
   const inSite = (x, z) => D.polyDist(D.SITE, x, z) < 0;
-  const drv = (x, z) => window.__drvY ? window.__drvY(x, z) : -1e9, gy = (x, z) => drv(x, z) > -1e8 ? drv(x, z) : inSite(x, z) ? D.levelAt(x, z) : Math.max(D.groundAt(x, z), window.__libY ? window.__libY(x, z) : -1e9, window.__roadY ? window.__roadY(x, z) : -1e9); /* 12-08: 단지 밖은 차도·보도 띠 노면 위를 걸음(띠가 지형보다 0.4~0.55m 위) */
+  const drv = (x, z) => window.__drvY ? window.__drvY(x, z) : -1e9, gy = (x, z) => { if (drv(x, z) > -1e8) return drv(x, z); if (inSite(x, z)) return D.levelAt(x, z); const g = D.groundAt(x, z), t = D.terrTop ? D.terrTop(x, z) : -1e9, r = Math.max(window.__libY ? window.__libY(x, z) : -1e9, window.__roadY ? window.__roadY(x, z) : -1e9), b = Math.max(g, r); return t > b && t < b + 1.8 ? t : t > g - .6 && t <= b ? Math.max(t, r) : b; }; /* 12-13 루프 quality: 단지 밖 걷는 높이를 실제로 그려진 지형 삼각형(5m 격자)에 — 비탈에서 0.3~1.3m 묻히고 평지에선 25cm 떠서 걷던 것(터널 위 산처럼 1.8m 넘게 높은 곳은 그대로) */ /* 12-08: 단지 밖은 차도·보도 띠 노면 위를 걸음(띠가 지형보다 0.4~0.55m 위) */
   /* 12-12 루프(걷기): 단지 남쪽(121)·북쪽(130)·광장(110)·아랫단(112)이 옹벽으로 끊겨 걸어 오갈 수 없었음 → 계단탑·옹벽 계단문으로 걸어 들어가면 반대편 층으로. door: 계단문을 여기서 그려 넣는 자리(벽면 점 c, n = 낮은 쪽) */
   const STAIRS = [{ name: '외부계단 2', c: [-60.57, 39.9], n: [-.867, .498], up: 3.2, lo: 3.0 }, { name: '외부계단 3', c: [72.09, 49.1], n: [-.87, .5], up: 4.7, lo: 3.0 },
     { name: '121·122동 사이 계단', c: [-25, -5.18], n: [.502, .865], up: 3.0, lo: .9, door: true, upSub: '윗단 112~122동', dnSub: '아랫단 101~111동', dnT: '아랫단(101~111동)으로 내려왔습니다', upT: '윗단(112~122동)으로 올라왔습니다' },
