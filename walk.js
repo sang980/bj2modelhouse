@@ -97,7 +97,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
       for (let i = 0; i < k; i++) { const a = pp[i], b = pp[i + 1]; quad(GL, [a[0], a[1] + .07, a[2]], [b[0], b[1] + .07, b[2]], [b[0], b[1] + 1.08, b[2]], [a[0], a[1] + 1.08, a[2]], [r.sg * r.n[0], 0, r.sg * r.n[1]]); bar(ST, a, b, .055, 1.08, 1.13); bar(DK, a, b, .07, -.02, .07); } }
     for (const [o, mat] of [[GL, new T.MeshStandardMaterial({ color: '#cfdde2', roughness: .08, metalness: .1, transparent: true, opacity: .28, depthWrite: false, side: T.DoubleSide })], [ST, new T.MeshStandardMaterial({ color: '#c9ccce', roughness: .28, metalness: .75 })], [DK, new T.MeshStandardMaterial({ color: '#4a4d50', roughness: .6, metalness: .3 })]]) { if (!o.p.length) continue; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(o.n, 3)); const m = new T.Mesh(g, mat); m.userData.noWall = 1; rlG.add(m); }
     rlG.visible = on; D.scene.add(rlG); window.__walkRails = { runs: runs.filter(r => r.s1 - r.s0 >= 2).length, m: Math.round(len) }; }
-  const railLoop = () => { const W = window.__wallCol; if (rlG || !W || !D.LVP) { rlBusy = false; return; } if (W.scan(8)) { setTimeout(railLoop, 60); return; } rlBusy = false; try { rails(); } catch (e) { console.warn('rails', e); } };
+  const railLoop = () => { const W = window.__wallCol; if (rlG || !W || !D.LVP) { rlBusy = false; return; } if (W.scan(2)) { setTimeout(railLoop, 16); return; } /* 12-13 루프 perf: 60ms마다 8ms씩 훑어 걷기 첫 몇 초 동안 네 프레임마다 한 번 끊기던 것 → 같은 양을 프레임마다 2ms씩 */ rlBusy = false; try { rails(); } catch (e) { console.warn('rails', e); } };
 
   /* 충돌: 동(판상 조각)·코어·공동현관 상자 — 회전된 상자(OBB) */
   const ALL = [];
