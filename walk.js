@@ -29,6 +29,39 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
 
   const inSite = (x, z) => D.polyDist(D.SITE, x, z) < 0;
   const gy = (x, z) => inSite(x, z) ? D.levelAt(x, z) : Math.max(D.groundAt(x, z), window.__roadY ? window.__roadY(x, z) : -1e9); /* 12-08: 단지 밖은 차도·보도 띠 노면 위를 걸음(띠가 지형보다 0.4~0.55m 위) */
+  /* 12-12 루프(걷기): 단지 남쪽(121)·북쪽(130)·광장(110)·아랫단(112)이 옹벽으로 끊겨 걸어 오갈 수 없었음 → 계단탑·옹벽 계단문으로 걸어 들어가면 반대편 층으로. door: 계단문을 여기서 그려 넣는 자리(벽면 점 c, n = 낮은 쪽) */
+  const STAIRS = [{ name: '외부계단 2', c: [-60.57, 39.9], n: [-.867, .498], up: 3.2, lo: 3.0 }, { name: '외부계단 3', c: [72.09, 49.1], n: [-.87, .5], up: 4.7, lo: 3.0 },
+    { name: '103·112동 사이 계단', c: [61.42, -49.16], n: [.242, .97], up: 3.0, lo: .9, door: true, upSub: '윗단 112~122동', dnSub: '아랫단 101~111동', dnT: '아랫단(101~111동)으로 내려왔습니다', upT: '윗단(112~122동)으로 올라왔습니다' }];
+  const stAt = (s, top) => { const d = top ? -s.up : s.lo; return [s.c[0] + s.n[0] * d, s.c[1] + s.n[1] * d]; };
+  let stArmed = true, stBusy = false, stMsg = 0;
+  const note = t => { const el = $('#wkNote'); if (el.textContent !== t) el.textContent = t; el.hidden = !t; };
+  function stairs(mx, mz, moving) {
+    if (stBusy) return; let near = 1e9;
+    for (const s of STAIRS) for (const top of [true, false]) { const [x, z] = stAt(s, top), r = Math.hypot(P.x - x, P.z - z); if (Math.abs(P.y - EYE - gy(x, z)) > 1.5) continue; near = Math.min(near, r);
+      if (!stArmed || !moving || r > 1.3) continue; const tx = s.c[0] - P.x, tz = s.c[1] - P.z; if ((mx * tx + mz * tz) / ((Math.hypot(tx, tz) || 1) * (Math.hypot(mx, mz) || 1)) < .6) continue;
+      stArmed = false; stBusy = true; $('#wkFade').style.opacity = 1;
+      setTimeout(() => { const [qx, qz] = stAt(s, !top), ox = top ? s.n[0] : -s.n[0], oz = top ? s.n[1] : -s.n[1]; P.x = qx; P.z = qz; P.yaw = Math.atan2(-ox, -oz); P.pitch = -.05; P.y = gy(qx, qz) + EYE; nearCols();
+        note(s.name + ' · ' + (top ? s.dnT || '아랫단으로 내려왔습니다' : s.upT || '단지 위층으로 올라왔습니다')); stMsg = performance.now() + 2600; $('#wkFade').style.opacity = 0; stBusy = false; }, 320);
+      return; }
+    if (near > 1.8) stArmed = true;
+    if (performance.now() > stMsg) note(near < 7 && stArmed ? '계단 · 문으로 걸어가면 위·아래 층으로 이동합니다' : ''); }
+
+  let stG = null; /* 옹벽 계단문 그림: 걷는 화면에서만(조감도·촬영 그대로) */
+  function stairDoors() {
+    stG = new T.Group();
+    const M = (color, roughness, metalness, x) => new T.MeshStandardMaterial(Object.assign({ color, roughness, metalness }, x));
+    const door = M('#3a4048', .45, .5), steel = M('#c3c7cc', .35, .8), roof = M('#54585e', .6, .3), wall = M('#cdc9c1', .85, 0), pave = M('#a8a49c', .9, 0), glass = M('#9fc4d8', .1, .6), lamp = M('#fff6dc', .8, 0, { emissive: '#ffe9b8', emissiveIntensity: .9 });
+    const box = (g, m, w, h, d, x, y, z, cast = true) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; g.add(o); };
+    const sign = (g, text, sub, x, y, z, ry) => { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const c = cv.getContext('2d'); c.fillStyle = '#1f2a3a'; c.fillRect(0, 0, 1024, 256); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = 'bold 112px "Malgun Gothic", sans-serif'; c.fillText(text, 512, 92); c.fillStyle = '#cfe0ff'; c.font = '62px "Malgun Gothic", sans-serif'; c.fillText(sub, 512, 196);
+      const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; const o = new T.Mesh(new T.PlaneGeometry(2.4, .6), new T.MeshBasicMaterial({ map: tx, toneMapped: false })); o.position.set(x, y, z); o.rotation.y = ry; g.add(o); box(g, roof, 2.46, .66, .04, x, y, z - Math.cos(ry) * .025, false); };
+    const doorway = (g, z, f) => { box(g, door, 1.5, 2.3, .06, 0, 1.15, z + f * .03); box(g, glass, .28, 1, .02, -.36, 1.45, z + f * .07, false); box(g, steel, .05, .5, .05, .5, 1.1, z + f * .09, false);
+      for (const x of [-.81, .81]) box(g, steel, .12, 2.42, .1, x, 1.21, z + f * .05); box(g, steel, 1.74, .12, .1, 0, 2.36, z + f * .05); box(g, roof, 2.6, .12, 1, 0, 2.62, z + f * .5); box(g, lamp, 1.1, .03, .25, 0, 2.54, z + f * .55, false); };
+    for (const s of STAIRS) { if (!s.door) continue; const th = Math.atan2(s.n[0], s.n[1]), [lx, lz] = stAt(s, false), [hx, hz] = stAt(s, true);
+      const L = new T.Group(); L.position.set(s.c[0], gy(lx, lz), s.c[1]); L.rotation.y = th; stG.add(L); doorway(L, .03, 1); sign(L, '계단 ↑ 위층', s.upSub, 0, 2.99, 1.06, 0); box(L, pave, 2.4, .04, 1.6, 0, .02, .85, false);
+      const U = new T.Group(); U.position.set(s.c[0], gy(hx, hz), s.c[1]); U.rotation.y = th; stG.add(U); box(U, wall, 3, 2.7, 2.2, 0, 1.35, -1.1); box(U, roof, 3.3, .16, 2.5, 0, 2.78, -1.1); doorway(U, -2.2, -1); sign(U, '계단 ↓ 아래층', s.dnSub, 0, 2.99, -3.26, Math.PI); box(U, pave, 2.4, .04, 2.6, 0, .02, -3.5, false);
+      (window.__walkBoxes = window.__walkBoxes || []).push({ cx: s.c[0] - s.n[0] * 1.1, cz: s.c[1] - s.n[1] * 1.1, ux: s.n[1], uz: -s.n[0], hx: 1.5, hz: 1.1 }); }
+    D.scene.add(stG); }
+
 
   /* 충돌: 동(판상 조각)·코어·공동현관 상자 — 회전된 상자(OBB) */
   const ALL = [];
@@ -61,14 +94,14 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   function start(d, ho, ty) {
     const e = entranceFor(d, ho); if (!e) return false; dong = d;
     if (!on) saved = { near: camera.near, far: camera.far, fov: camera.fov, order: camera.rotation.order, sky: D.sky ? D.sky.scale.x : 1 };
-    on = true; window.__walkOn = true; document.body.classList.add('walking'); ui.hidden = false; if (D.select) D.select(null);
+    on = true; window.__walkOn = true; if (!stG) stairDoors(); stG.visible = true; document.body.classList.add('walking'); ui.hidden = false; if (D.select) D.select(null);
     const k = 1.22 + 2.2; P.x = e.x - e.fx * k; P.z = e.z - e.fz * k; P.yaw = Math.atan2(e.fx, e.fz); P.pitch = -.04; /* 문 밖 2.2m, 건물 반대쪽(바깥)을 봄 */
     P.y = Math.max(gy(P.x, P.z), e.y - .2) + EYE;
     { const inDong = (x, z) => Object.values(D.BLD).some(b => b.pieces.some(p => { const rx = x - p.cx, rz = z - p.cz; return Math.abs(rx * p.ux + rz * p.uz) < p.L / 2 && Math.abs(-rx * p.uz + rz * p.ux) < D.DEP / 2; })); /* 12-12 루프: 116·113동처럼 문 앞 바로 옆이 옹벽이면(117동처럼 다른 건물 벽이어도) 첫 화면이 벽 정면이라 답답 → 더 트인 옆 방향을 봄 */ const y0 = D.levelAt(P.x, P.z), free = a => { for (let t = 2; t < 30; t++) { const x = P.x - Math.sin(a) * t, z = P.z - Math.cos(a) * t; if (inDong(x, z) || D.levelAt(x, z) - y0 > 2.5 || (D.polyDist(D.SITE, x, z) > -2.5 && D.groundAt(x, z) - y0 > 2.5)) return t; } return 30; }, f = free(P.yaw); if (f < 14) { const best = [1.25, -1.25, 1.75, -1.75].map(o => [free(P.yaw + o) - Math.abs(o), P.yaw + o]).sort((a, b) => b[0] - a[0])[0]; if (best[0] > f) P.yaw = best[1]; } }
     controls.enabled = false; camera.near = .25; camera.far = 9000; camera.fov = isTouch && innerWidth < innerHeight ? 76 : 68; camera.rotation.order = 'YXZ'; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(.3);
     $('#wkTop b').textContent = d + '동 공동현관 앞'; $('#wkTop span').textContent = '단지를 걸어 보세요. 동 사이 길·놀이터·상가까지 갈 수 있습니다.';
     $('#wkHome').hidden = !home; nearCols(); return true; }
-  function exit() { if (!on) return; on = false; window.__walkOn = false; if (window.__treeLOD) window.__treeLOD(null); document.body.classList.remove('walking'); ui.hidden = true;
+  function exit() { if (!on) return; on = false; window.__walkOn = false; if (stG) stG.visible = false; if (window.__treeLOD) window.__treeLOD(null); document.body.classList.remove('walking'); ui.hidden = true;
     camera.near = saved.near; camera.far = saved.far; camera.fov = saved.fov; camera.rotation.order = saved.order; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(saved.sky);
     controls.enabled = true; const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); D.goTo([P.x - fx * 160, P.y + 110, P.z - fz * 160], [P.x, P.y, P.z], 1.8);
     try { history.replaceState(null, '', location.pathname); } catch (er) {} }
@@ -91,27 +124,11 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   /* 12-12 루프: 상단 제목이 처음 도착한 동 이름으로 남아 있던 것 → 걷는 곳에 따라 바뀜 */
   const whereAmI = () => { const near = (x, z) => Math.hypot(x - P.x, z - P.z);
     const e = (D.WENT || []).reduce((a, q) => !a || near(q.x, q.z) < near(a.x, a.z) ? q : a, null); if (e && near(e.x, e.z) < 9) return e.d + '동 공동현관 앞';
-    const c = window.__court; if (c && near(c.mid[0], c.mid[1]) < 16) return '농구장'; const sw = window.__swingAt; if (sw) { const v = new T.Vector3(); sw.getWorldPosition(v); if (near(v.x, v.z) < 14) return '놀이터'; }
+    for (const s of STAIRS) for (const top of [true, false]) { const [x, z] = stAt(s, top); if (near(x, z) < 4 && Math.abs(P.y - EYE - gy(x, z)) < 1.5) return s.name + ' 앞'; } const c = window.__court; if (c && near(c.mid[0], c.mid[1]) < 16) return '농구장'; const sw = window.__swingAt; if (sw) { const v = new T.Vector3(); sw.getWorldPosition(v); if (near(v.x, v.z) < 14) return '놀이터'; }
     if (near(157.5, 41.5) < 9) return '운동마당';
     let bd = 1e9, bk = null; for (const k in D.BLD) for (const p of D.BLD[k].pieces) { const rx = P.x - p.cx, rz = P.z - p.cz, d = Math.hypot(Math.max(0, Math.abs(rx * p.ux + rz * p.uz) - p.L / 2), Math.max(0, Math.abs(-rx * p.uz + rz * p.ux) - D.DEP / 2)); if (d < bd) { bd = d; bk = k; } }
     if (D.polyDist(D.SITE, P.x, P.z) > 2) return '단지 밖'; return bd < 22 ? bk + '동 근처' : '단지 안'; };
   setInterval(() => { if (!on) return; const t = whereAmI(), el = $('#wkTop b'); if (el.textContent !== t) el.textContent = t; }, 700);
-
-  /* 12-12 루프(걷기): 단지(121)와 광장(110)·아랫단(112) 사이는 옹벽이라 걸어 올라올 길이 없었음 → 외부계단탑 문으로 걸어 들어가면 반대편 층으로 */
-  const STAIRS = [{ name: '외부계단 2', c: [-60.57, 39.9], n: [-.867, .498], up: 3.2, lo: 3.0 }, { name: '외부계단 3', c: [72.09, 49.1], n: [-.87, .5], up: 4.7, lo: 3.0 }];
-  const stAt = (s, top) => { const d = top ? -s.up : s.lo; return [s.c[0] + s.n[0] * d, s.c[1] + s.n[1] * d]; };
-  let stArmed = true, stBusy = false, stMsg = 0;
-  const note = t => { const el = $('#wkNote'); if (el.textContent !== t) el.textContent = t; el.hidden = !t; };
-  function stairs(mx, mz, moving) {
-    if (stBusy) return; let near = 1e9;
-    for (const s of STAIRS) for (const top of [true, false]) { const [x, z] = stAt(s, top), r = Math.hypot(P.x - x, P.z - z); if (Math.abs(P.y - EYE - gy(x, z)) > 1.5) continue; near = Math.min(near, r);
-      if (!stArmed || !moving || r > 1.3) continue; const tx = s.c[0] - P.x, tz = s.c[1] - P.z; if ((mx * tx + mz * tz) / ((Math.hypot(tx, tz) || 1) * (Math.hypot(mx, mz) || 1)) < .6) continue;
-      stArmed = false; stBusy = true; $('#wkFade').style.opacity = 1;
-      setTimeout(() => { const [qx, qz] = stAt(s, !top), ox = top ? s.n[0] : -s.n[0], oz = top ? s.n[1] : -s.n[1]; P.x = qx; P.z = qz; P.yaw = Math.atan2(-ox, -oz); P.pitch = -.05; P.y = gy(qx, qz) + EYE; nearCols();
-        note(s.name + (top ? ' · 아랫단으로 내려왔습니다' : ' · 단지 위층으로 올라왔습니다')); stMsg = performance.now() + 2600; $('#wkFade').style.opacity = 0; stBusy = false; }, 320);
-      return; }
-    if (near > 1.8) stArmed = true;
-    if (performance.now() > stMsg) note(near < 7 && stArmed ? '외부계단 · 문으로 걸어가면 위·아래 층으로 이동합니다' : ''); }
 
   window.__walkTick = dt => { if (!on) return false;
     const kf = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - jv.y, ks = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + jv.x, kr = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0) + (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0);
