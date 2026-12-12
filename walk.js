@@ -11,7 +11,7 @@ export function initWalk(o) {
   const ui = document.createElement('div'); ui.id = 'wkUI'; ui.hidden = true;
   ui.innerHTML = `<style>
 #wkUI{position:fixed;inset:0;pointer-events:none;z-index:40;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
-#wkTop{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(20,22,26,.72);color:#fff;border-radius:14px;padding:9px 16px 10px;text-align:center;max-width:min(92vw,560px);backdrop-filter:blur(6px)}
+#wkTop{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(20,22,26,.8);color:#fff;border-radius:14px;padding:9px 16px 10px;text-align:center;max-width:min(92vw,560px);will-change:auto}
 #wkTop b{display:block;font-size:15px}#wkTop span{display:block;font-size:13px;opacity:.88;margin-top:3px}
 #wkBtns{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:max(12px,env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 #wkBtns button{border:0;border-radius:12px;background:#fff;color:#1d1f23;font:600 13px/1 inherit;padding:10px 13px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}

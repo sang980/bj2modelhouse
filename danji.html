@@ -8,13 +8,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--panel:rgba(255,255,255,.88);--ink:#1f2a33;--muted:#5d6871;--line:rgba(31,42,51,.12);--accent:#35577a;--soft:#e3ebf3;--on:#35577a;--onink:#fff;--bg:#cdd9e3;--display:"IBM Plex Sans KR","Noto Sans KR",sans-serif;--body:"Noto Sans KR",sans-serif}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--panel:rgba(24,28,32,.86);--ink:#e9ecef;--muted:#a3acb4;--line:rgba(255,255,255,.12);--accent:#8fb4d8;--soft:#22303d;--on:#8fb4d8;--onink:#10161c;--bg:#1b2229}}
-:root[data-theme="dark"]{--panel:rgba(24,28,32,.86);--ink:#e9ecef;--muted:#a3acb4;--line:rgba(255,255,255,.12);--accent:#8fb4d8;--soft:#22303d;--on:#8fb4d8;--onink:#10161c;--bg:#1b2229}
+:root{--panel:rgba(255,255,255,.93);--ink:#1f2a33;--muted:#5d6871;--line:rgba(31,42,51,.12);--accent:#35577a;--soft:#e3ebf3;--on:#35577a;--onink:#fff;--bg:#cdd9e3;--display:"IBM Plex Sans KR","Noto Sans KR",sans-serif;--body:"Noto Sans KR",sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--panel:rgba(24,28,32,.92);--ink:#e9ecef;--muted:#a3acb4;--line:rgba(255,255,255,.12);--accent:#8fb4d8;--soft:#22303d;--on:#8fb4d8;--onink:#10161c;--bg:#1b2229}}
+:root[data-theme="dark"]{--panel:rgba(24,28,32,.92);--ink:#e9ecef;--muted:#a3acb4;--line:rgba(255,255,255,.12);--accent:#8fb4d8;--soft:#22303d;--on:#8fb4d8;--onink:#10161c;--bg:#1b2229}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-tap-highlight-color:transparent}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
-.panel{background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
 #top{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:12px;display:flex;gap:10px;align-items:stretch;pointer-events:none}
 #top>*{pointer-events:auto}
 .back{display:flex;align-items:center;padding:0 14px;font:500 13px var(--body);color:var(--ink);text-decoration:none;white-space:nowrap}
