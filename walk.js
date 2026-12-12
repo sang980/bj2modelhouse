@@ -63,6 +63,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
     on = true; window.__walkOn = true; document.body.classList.add('walking'); ui.hidden = false; if (D.select) D.select(null);
     const k = 1.22 + 2.2; P.x = e.x - e.fx * k; P.z = e.z - e.fz * k; P.yaw = Math.atan2(e.fx, e.fz); P.pitch = -.04; /* 문 밖 2.2m, 건물 반대쪽(바깥)을 봄 */
     P.y = Math.max(gy(P.x, P.z), e.y - .2) + EYE;
+    { /* 12-12 루프: 116·113동처럼 문 앞 바로 옆이 옹벽이면 첫 화면이 벽 정면이라 답답 → 더 트인 옆 방향을 봄 */ const y0 = D.levelAt(P.x, P.z), free = a => { for (let t = 2; t < 30; t++) { const x = P.x - Math.sin(a) * t, z = P.z - Math.cos(a) * t; if (D.levelAt(x, z) - y0 > 2.5 || (D.polyDist(D.SITE, x, z) > -2.5 && D.groundAt(x, z) - y0 > 2.5)) return t; } return 30; }, f = free(P.yaw); if (f < 14) { const best = [1.25, -1.25, 1.75, -1.75].map(o => [free(P.yaw + o) - Math.abs(o), P.yaw + o]).sort((a, b) => b[0] - a[0])[0]; if (best[0] > f) P.yaw = best[1]; } }
     controls.enabled = false; camera.near = .25; camera.far = 9000; camera.fov = isTouch && innerWidth < innerHeight ? 76 : 68; camera.rotation.order = 'YXZ'; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(.3);
     $('#wkTop b').textContent = d + '동 공동현관 앞'; $('#wkTop span').textContent = '단지를 걸어 보세요. 동 사이 길·놀이터·상가까지 갈 수 있습니다.';
     $('#wkHome').hidden = !home; nearCols(); return true; }
