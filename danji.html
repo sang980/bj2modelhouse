@@ -3991,7 +3991,7 @@ function wallPush(p, feet, r, ox, oz) { const lo = feet + .6, hi = feet + 2, i0 
       const t = Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.z - z1) * dz) / l2)), qx = x1 + dx * t, qz = z1 + dz * t; let ex = p.x - qx, ez = p.z - qz; const d2 = ex * ex + ez * ez; if (d2 >= r * r) continue; hit = true;
       let d = Math.sqrt(d2); if (d < 1e-4) { const l = Math.sqrt(l2); ex = -dz / l; ez = dx / l; if ((ox - qx) * ex + (oz - qz) * ez < 0) { ex = -ex; ez = -ez; } d = 1; } p.x = qx + ex / d * r; p.z = qz + ez / d * r; } }
   return hit; }
-function wallScan(ms = 6) { const t0 = performance.now(); scene.traverse(o => { if (o.isMesh && performance.now() - t0 < ms) wallAdd(o); }); }
+function wallScan(ms = 6) { const t0 = performance.now(); let more = false; scene.traverse(o => { if (!o.isMesh) return; if (performance.now() - t0 < ms) wallAdd(o); else if (!more) { const g = o.geometry, pa = g && g.attributes && g.attributes.position; if (pa && !pa.isInterleavedBufferAttribute && pa.array && pa.array.length && !WDN.has(g)) more = true; } }); return more; /* 12-12: 아직 안 훑은 모양이 남았는지 알려 줌(걷기 난간이 벽 정보가 다 모인 뒤 서도록) */ }
 window.__wallCol = { push: wallPush, scan: wallScan, get n() { return WN; }, get cells() { return WSG.size; } };
 async function geoFree() { if (window.__noFree) return; /* 점검용: 겹친 면 스캔할 때 모양 배열을 남겨 둠 */ /* 12-07 루프(메모리): GPU에 이미 올라간 모양 데이터(꼭짓점 위치·면 방향·UV·색·면 번호 배열 ≈ 100MB)를 페이지 메모리에서 비움 — 클릭 판정에 쓰는 동·라벨(pickables·labels), 매 프레임 바뀌는 깃발(userData.live), 인스턴스 배열은 그대로. 비우기 전에 경계 상자·구는 미리 계산(화면 밖 판정용) */
   const keep = new Set(); for (const o of [...pickables, ...labels]) o.traverse && o.traverse(q => { if (q.geometry) keep.add(q.geometry); });
@@ -8592,7 +8592,7 @@ $('#cd-ho').addEventListener('submit', e => { e.preventDefault(); const d = +$('
   if (r.err) { $('#cd-err').textContent = r.err; return; } $('#cd-err').textContent = '';
   try { localStorage.setItem('mh:home', r.home); } catch (er) {} /* 메인 화면의 마지막 고른 동·호도 같이 */
   location.href = TYPE_PAGE[r.type] + '?home=' + r.home; });
-window.__danji = { OBLD, TREEC, POND, WENT, sky, DEP, CORE_W, CORE_D, TYPE_PAGE, BLD, TZ, SITE, polyDist, groundAt, levelAt, unitView, enterUnit, exitUnit, scene, camera, controls, goTo, select, heightAt, renderer, look: enterUnit, YARD, WALKS, pathDist, inPoly };
+window.__danji = { OBLD, TREEC, POND, WENT, sky, DEP, CORE_W, CORE_D, TYPE_PAGE, BLD, TZ, SITE, polyDist, groundAt, levelAt, unitView, enterUnit, exitUnit, scene, camera, controls, goTo, select, heightAt, renderer, look: enterUnit, YARD, WALKS, pathDist, inPoly, LVP: [[T_WN, 0], [T_PLAZA, 1], [T_S112, 1], [T_RING, 1], [BANK, 1]] /* 12-12: 단 경계선(걷기 난간 자리 계산용) */ };
 
 /* ---------- 루프 ---------- */
 const clock = new THREE.Clock(), fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), mv = new THREE.Vector3(), vel = new THREE.Vector3(), want = new THREE.Vector3(), YAX = new THREE.Vector3(0, 1, 0);

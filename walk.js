@@ -76,6 +76,29 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
     D.scene.add(stG); }
 
 
+  /* 12-12 루프(걷기): 단지 안 옹벽 위(광장·아랫단·외곽길 쪽 낭떠러지) 가장자리에 난간이 없어, 못 내려가게 막힌 자리가 보이지 않는 벽처럼 느껴지던 것 → 단지 둘레와 같은 유리 난간(유리판·스테인리스 손잡이·1.5m 기둥·아래 짙은 틀)을 세움. 자리는 단 경계선 가운데 높이가 1.5m 넘게 꺼지는 구간에서, 이미 벽·건물이 막고 있는 곳과 56T 테라스 위, 계단문 앞은 뺀 나머지. 벽 정보가 다 모인 뒤 한 번 계산, 걷는 화면에서만(조감도·촬영 그대로) */
+  let rlG = null, rlBusy = false;
+  function rails() {
+    rlG = new T.Group(); const W = window.__wallCol, lv = D.levelAt, inS = (x, z) => D.polyDist(D.SITE, x, z) < -.05, used = new Set(), runs = [], segs = [];
+    for (const [Q, closed] of [...D.LVP, ...D.TZ.map(q => [q.P, 1])]) for (let i = 0; i < Q.length - (closed ? 0 : 1); i++) segs.push([Q[i], Q[(i + 1) % Q.length]]);
+    for (const [A, B] of segs) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < .5) continue; const u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], n = [-u[1], u[0]], mine = []; let cur = null;
+      for (let i = 0, N = Math.floor(L / .5); i <= N; i++) { const s = Math.min(L, i * .5), px = A[0] + u[0] * s, pz = A[1] + u[1] * s, lx = px + n[0] * .35, lz = pz + n[1] * .35, rx = px - n[0] * .35, rz = pz - n[1] * .35; let ok = false, sg = 0;
+        if (inS(lx, lz) && inS(rx, rz)) { const hL = lv(lx, lz), hR = lv(rx, rz), hU = Math.max(hL, hR); if (Math.abs(hL - hR) >= 1.5) { sg = hL > hR ? 1 : -1; const ux = px + sg * n[0], uz = pz + sg * n[1], qx = px + sg * n[0] * .18, qz = pz + sg * n[1] * .18;
+            if (Math.abs(lv(ux, uz) - hU) <= .3 && !D.TZ.some(q => D.inPoly(q.P, ux, uz)) && !STAIRS.some(t => Math.hypot(t.c[0] - px, t.c[1] - pz) < 2.6) && !W.push({ x: qx, z: qz }, hU, .6, qx, qz)) { const t = { x: px - sg * n[0] * .5, z: pz - sg * n[1] * .5 }, tx = t.x, tz = t.z; W.push(t, hU, .3, px + sg * n[0] * .9, pz + sg * n[1] * .9); ok = Math.hypot(t.x - tx, t.z - tz) <= .05 && !used.has(Math.round(qx / .4) + ',' + Math.round(qz / .4)); } } }
+        if (ok && cur && cur.sg === sg) cur.s1 = s; else { if (cur) mine.push(cur); cur = ok ? { A, u, n, sg, s0: s, s1: s } : null; } }
+      if (cur) mine.push(cur);
+      for (const r of mine) { runs.push(r); for (let s = r.s0; s <= r.s1 + .01; s += .5) { const i = Math.round((r.A[0] + r.u[0] * s + r.sg * r.n[0] * .18) / .4), j = Math.round((r.A[1] + r.u[1] * s + r.sg * r.n[1] * .18) / .4); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) used.add((i + a) + ',' + (j + b)); } } } /* 같은 선이 두 경계에 겹쳐 있어도 난간은 한 줄 */
+    const mk = () => ({ p: [], n: [] }), GL = mk(), ST = mk(), DK = mk(), quad = (o, a, b, c, d, nn) => { for (const q of [a, b, c, a, c, d]) { o.p.push(q[0], q[1], q[2]); o.n.push(nn[0], nn[1], nn[2]); } };
+    const bar = (o, a, b, w, y0, y1) => { /* 두 점(바닥 높이 포함) 사이 띠: 폭 w, 바닥에서 y0~y1 — 비탈이면 비스듬히 */ const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, sx = -dz / l * w / 2, sz = dx / l * w / 2, N1 = [-dz / l, 0, dx / l], N2 = [dz / l, 0, -dx / l], E1 = [dx / l, 0, dz / l], E2 = [-dx / l, 0, -dz / l], V = (p, k, y) => [p[0] + sx * k, p[1] + y, p[2] + sz * k];
+      quad(o, V(a, 1, y0), V(b, 1, y0), V(b, 1, y1), V(a, 1, y1), N1); quad(o, V(b, -1, y0), V(a, -1, y0), V(a, -1, y1), V(b, -1, y1), N2); quad(o, V(a, 1, y1), V(b, 1, y1), V(b, -1, y1), V(a, -1, y1), [0, 1, 0]); quad(o, V(a, -1, y0), V(b, -1, y0), V(b, 1, y0), V(a, 1, y0), [0, -1, 0]); quad(o, V(b, 1, y0), V(b, -1, y0), V(b, -1, y1), V(b, 1, y1), E1); quad(o, V(a, -1, y0), V(a, 1, y0), V(a, 1, y1), V(a, -1, y1), E2); };
+    let len = 0; for (const r of runs) { const L = r.s1 - r.s0; if (L < 2) continue; len += L; const k = Math.max(1, Math.round(L / 1.5)), pp = [];
+      for (let i = 0; i <= k; i++) { const s = r.s0 + L * i / k, bx = r.A[0] + r.u[0] * s, bz = r.A[1] + r.u[1] * s; pp.push([bx + r.sg * r.n[0] * .18, lv(bx + r.sg * r.n[0] * .35, bz + r.sg * r.n[1] * .35), bz + r.sg * r.n[1] * .18]); }
+      for (const p of pp) bar(ST, [p[0] - r.u[0] * .0225, p[1], p[2] - r.u[1] * .0225], [p[0] + r.u[0] * .0225, p[1], p[2] + r.u[1] * .0225], .045, -.02, 1.13);
+      for (let i = 0; i < k; i++) { const a = pp[i], b = pp[i + 1]; quad(GL, [a[0], a[1] + .07, a[2]], [b[0], b[1] + .07, b[2]], [b[0], b[1] + 1.08, b[2]], [a[0], a[1] + 1.08, a[2]], [r.sg * r.n[0], 0, r.sg * r.n[1]]); bar(ST, a, b, .055, 1.08, 1.13); bar(DK, a, b, .07, -.02, .07); } }
+    for (const [o, mat] of [[GL, new T.MeshStandardMaterial({ color: '#cfdde2', roughness: .08, metalness: .1, transparent: true, opacity: .28, depthWrite: false, side: T.DoubleSide })], [ST, new T.MeshStandardMaterial({ color: '#c9ccce', roughness: .28, metalness: .75 })], [DK, new T.MeshStandardMaterial({ color: '#4a4d50', roughness: .6, metalness: .3 })]]) { if (!o.p.length) continue; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(o.n, 3)); const m = new T.Mesh(g, mat); m.userData.noWall = 1; rlG.add(m); }
+    rlG.visible = on; D.scene.add(rlG); window.__walkRails = { runs: runs.filter(r => r.s1 - r.s0 >= 2).length, m: Math.round(len) }; }
+  const railLoop = () => { const W = window.__wallCol; if (rlG || !W || !D.LVP) { rlBusy = false; return; } if (W.scan(8)) { setTimeout(railLoop, 60); return; } rlBusy = false; try { rails(); } catch (e) { console.warn('rails', e); } };
+
   /* 충돌: 동(판상 조각)·코어·공동현관 상자 — 회전된 상자(OBB) */
   const ALL = [];
   for (const k in D.BLD) for (const p of D.BLD[k].pieces) ALL.push({ cx: p.cx, cz: p.cz, ux: p.ux, uz: p.uz, hx: p.L / 2 + .1, hz: D.DEP / 2 + .1 });
@@ -107,14 +130,14 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   function start(d, ho, ty) {
     const e = entranceFor(d, ho); if (!e) return false; dong = d;
     if (!on) saved = { near: camera.near, far: camera.far, fov: camera.fov, order: camera.rotation.order, sky: D.sky ? D.sky.scale.x : 1 };
-    on = true; window.__walkOn = true; if (!stG) stairDoors(); stG.visible = true; document.body.classList.add('walking'); ui.hidden = false; if (D.select) D.select(null);
+    on = true; window.__walkOn = true; if (!stG) stairDoors(); stG.visible = true; if (rlG) rlG.visible = true; else if (!rlBusy) { rlBusy = true; setTimeout(railLoop, 700); } document.body.classList.add('walking'); ui.hidden = false; if (D.select) D.select(null);
     const k = 1.22 + 2.2; P.x = e.x - e.fx * k; P.z = e.z - e.fz * k; P.yaw = Math.atan2(e.fx, e.fz); P.pitch = -.04; /* 문 밖 2.2m, 건물 반대쪽(바깥)을 봄 */
     P.y = Math.max(gy(P.x, P.z), e.y - .2) + EYE;
     { const inDong = (x, z) => Object.values(D.BLD).some(b => b.pieces.some(p => { const rx = x - p.cx, rz = z - p.cz; return Math.abs(rx * p.ux + rz * p.uz) < p.L / 2 && Math.abs(-rx * p.uz + rz * p.ux) < D.DEP / 2; })); /* 12-12 루프: 116·113동처럼 문 앞 바로 옆이 옹벽이면(117동처럼 다른 건물 벽이어도) 첫 화면이 벽 정면이라 답답 → 더 트인 옆 방향을 봄 */ const y0 = D.levelAt(P.x, P.z), free = a => { for (let t = 2; t < 30; t++) { const x = P.x - Math.sin(a) * t, z = P.z - Math.cos(a) * t; if (inDong(x, z) || D.levelAt(x, z) - y0 > 2.5 || (D.polyDist(D.SITE, x, z) > -2.5 && D.groundAt(x, z) - y0 > 2.5)) return t; } return 30; }, f = free(P.yaw); if (f < 14) { const best = [1.25, -1.25, 1.75, -1.75].map(o => [free(P.yaw + o) - Math.abs(o), P.yaw + o]).sort((a, b) => b[0] - a[0])[0]; if (best[0] > f) P.yaw = best[1]; } }
     controls.enabled = false; camera.near = .25; camera.far = 9000; camera.fov = isTouch && innerWidth < innerHeight ? 76 : 68; camera.rotation.order = 'YXZ'; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(.3);
     $('#wkTop b').textContent = d + '동 공동현관 앞'; $('#wkTop span').textContent = '단지를 걸어 보세요. 동 사이 길·놀이터·상가까지 갈 수 있습니다.';
     $('#wkHome').hidden = !home; nearCols(); return true; }
-  function exit() { if (!on) return; on = false; window.__walkOn = false; if (stG) stG.visible = false; if (window.__treeLOD) window.__treeLOD(null); document.body.classList.remove('walking'); ui.hidden = true;
+  function exit() { if (!on) return; on = false; window.__walkOn = false; if (stG) stG.visible = false; if (rlG) rlG.visible = false; if (window.__treeLOD) window.__treeLOD(null); document.body.classList.remove('walking'); ui.hidden = true;
     camera.near = saved.near; camera.far = saved.far; camera.fov = saved.fov; camera.rotation.order = saved.order; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(saved.sky);
     controls.enabled = true; const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); D.goTo([P.x - fx * 160, P.y + 110, P.z - fz * 160], [P.x, P.y, P.z], 1.8);
     try { history.replaceState(null, '', location.pathname); } catch (er) {} }
