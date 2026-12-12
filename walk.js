@@ -192,6 +192,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
 
   const api = { start, exit, get on() { return on; }, P };
   window.__walk = api;
+  if (!isTouch && !/[?&]cap=/.test(location.search)) { /* 12-13 루프 perf: 걷기를 처음 누를 때 계단문 만들기·셰이더 준비가 몰려 멈칫하던 것 → 조감도가 다 뜬 뒤 한가할 때 미리(안 보이게) */ const prep = () => { if (stG || on) return; if (!window.__loaded) { setTimeout(prep, 1000); return; } const go = () => { if (stG || on) return; stairDoors(); stG.visible = false; try { D.renderer.compile(stG, camera, D.scene); } catch (e) { console.warn('walkPrep', e); } }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : go(); }; setTimeout(prep, 4000); }
   /* 주소 ?walk=109-1001&type=55A → 바로 그 동 공동현관 앞 */
   const q = new URLSearchParams(location.search), w = q.get('walk');
   if (w) { const m = /^(\d{3})(?:-(T?\d{3,4}))?$/i.exec(w); if (m) { home = m[2] ? m[1] + '-' + m[2].toUpperCase() : null; type = (q.get('type') || '').toUpperCase() || null; start(+m[1], m[2] || null); } }
