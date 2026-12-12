@@ -61,6 +61,11 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
       const L = new T.Group(); L.position.set(s.c[0], gy(lx, lz), s.c[1]); L.rotation.y = th; stG.add(L); doorway(L, .03, 1); sign(L, '계단 ↑ 위층', s.upSub, 0, 2.99, 1.06, 0); box(L, pave, 2.4, .04, 1.6, 0, .02, .85, false);
       const U = new T.Group(); U.position.set(s.c[0], gy(hx, hz), s.c[1]); U.rotation.y = th; stG.add(U); box(U, wall, 3, 2.7, 2.2, 0, 1.35, -1.1); box(U, roof, 3.3, .16, 2.5, 0, 2.78, -1.1); doorway(U, -2.2, -1); sign(U, '계단 ↓ 아래층', s.dnSub, 0, 2.99, -3.26, Math.PI); box(U, pave, 2.4, .04, 2.6, 0, .02, -3.5, false);
       (window.__walkBoxes = window.__walkBoxes || []).push({ cx: s.c[0] - s.n[0] * 1.1, cz: s.c[1] - s.n[1] * 1.1, ux: s.n[1], uz: -s.n[0], hx: 1.5, hz: 1.1 }); }
+    for (const g of stG.children) { const by = new Map(); /* 12-12 루프(최적화): 같은 재질 상자는 한 덩어리로(그리기 호출 약 60 → 24) */
+      for (const o of g.children) if (o.geometry.type === 'BoxGeometry') { const k = o.material.uuid + o.castShadow; if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
+      for (const L of by.values()) { if (L.length < 2) continue; const pos = [], nor = [], idx = []; let n = 0;
+        for (const o of L) { o.updateMatrix(); const q = o.geometry.applyMatrix4(o.matrix); pos.push(...q.attributes.position.array); nor.push(...q.attributes.normal.array); for (const i of q.index.array) idx.push(i + n); n += q.attributes.position.count; g.remove(o); q.dispose(); }
+        const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); geo.setIndex(idx); const m = new T.Mesh(geo, L[0].material); m.castShadow = L[0].castShadow; m.receiveShadow = true; g.add(m); } }
     D.scene.add(stG); }
 
 
