@@ -87,6 +87,15 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   joy.addEventListener('pointermove', jm); const je = e => { if (e.pointerId !== joyId) return; joyId = null; jv = { x: 0, y: 0, r: 0 }; knob.style.transform = ''; knob.style.background = ''; }; joy.addEventListener('pointerup', je); joy.addEventListener('pointercancel', je);
 
   /* 매 프레임(danji 루프에서 부름): 걷는 중이면 카메라를 맡고 true */
+  /* 12-12 루프: 상단 제목이 처음 도착한 동 이름으로 남아 있던 것 → 걷는 곳에 따라 바뀜 */
+  const whereAmI = () => { const near = (x, z) => Math.hypot(x - P.x, z - P.z);
+    const e = (D.WENT || []).reduce((a, q) => !a || near(q.x, q.z) < near(a.x, a.z) ? q : a, null); if (e && near(e.x, e.z) < 9) return e.d + '동 공동현관 앞';
+    const c = window.__court; if (c && near(c.mid[0], c.mid[1]) < 16) return '농구장'; const sw = window.__swingAt; if (sw) { const v = new T.Vector3(); sw.getWorldPosition(v); if (near(v.x, v.z) < 14) return '놀이터'; }
+    if (near(157.5, 41.5) < 9) return '운동마당';
+    let bd = 1e9, bk = null; for (const k in D.BLD) for (const p of D.BLD[k].pieces) { const d = near(p.cx, p.cz); if (d < bd) { bd = d; bk = k; } }
+    if (D.polyDist(D.SITE, P.x, P.z) > 2) return '단지 밖'; return bd < 28 ? bk + '동 근처' : '단지 안'; };
+  setInterval(() => { if (!on) return; const t = whereAmI(), el = $('#wkTop b'); if (el.textContent !== t) el.textContent = t; }, 700);
+
   window.__walkTick = dt => { if (!on) return false;
     const kf = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - jv.y, ks = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + jv.x, kr = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0) + (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0);
     P.yaw += kr * dt * 1.7;
