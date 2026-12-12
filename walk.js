@@ -142,7 +142,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
     const run = keys.ShiftLeft || keys.ShiftRight || jv.r > .5, sp = (keys.ShiftLeft || keys.ShiftRight ? 4.5 : 1.5 + 3 * jv.r) * dt, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
     if ((kf || ks) && !stBusy) { const p = { x: P.x + (fx * kf + rx * ks) * sp, z: P.z + (fz * kf + rz * ks) * sp }; if (performance.now() - colAt > 400) nearCols(); collide(p); if (oHit(p.x, p.z)) { if (!oHit(p.x, P.z)) p.z = P.z; else if (!oHit(P.x, p.z)) p.x = P.x; else { p.x = P.x; p.z = P.z; } }
       if (window.__wallCol) { const f0 = gy(P.x, P.z); window.__wallCol.push(p, f0, .3, P.x, P.z); collide(p); } /* 12-08 사용자: 건물·벽은 1층 높이(발 +0.6~2m)에서만 막고, 나무·풀은 충돌에서 뺌(나무 자리 막기 없앰) */
-      const g0 = gy(P.x, P.z), g1 = gy(p.x, p.z); if (g1 - g0 < 1.2) { P.x = p.x; P.z = p.z; } /* 1.2m 넘는 옹벽은 못 올라감(내려가기는 됨) */ }
+      const g0 = gy(P.x, P.z), ok = (x, z) => { const d = gy(x, z) - g0; return d < 1.2 && (d > -1.5 || !inSite(x, z)); }; if (ok(p.x, p.z)) { P.x = p.x; P.z = p.z; } else if (ok(p.x, P.z)) P.x = p.x; else if (ok(P.x, p.z)) P.z = p.z; /* 1.2m 넘는 옹벽은 못 올라가고, 12-12: 단지 안에서는 1.5m 넘는 옹벽 아래로도 안 떨어짐(층은 계단문·바깥 길로 오감 — 격자 계산으로 갇히는 자리 0 확인, 3m 기준이면 6.1m 턱에 갇힘). 막히면 옹벽을 따라 미끄러짐 */ }
     stairs(fx * kf + rx * ks, fz * kf + rz * ks, !!(kf || ks));
     if (window.__treeLOD && performance.now() - lodAt > 200) { lodAt = performance.now(); window.__treeLOD(P.x, P.z); } /* 12-07 루프: 둘레 나무·관목만 촘촘한 모양 */
     const ty = gy(P.x, P.z) + EYE; P.y += (ty - P.y) * Math.min(1, dt * (ty < P.y ? 6 : 10));
