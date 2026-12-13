@@ -4310,7 +4310,7 @@ async function captureCube(pos) {
   const prev = renderer.getRenderTarget(), xr = renderer.xr.enabled; renderer.xr.enabled = false;
   for (let i = 0; i < 6; i++) {
     renderer.setRenderTarget(cubeRT, i); renderer.render(scene, cubeCam.children[i]);
-    renderer.setRenderTarget(prev); if (tier > 0 || i === 5 || !window.__mhLoaded) await yieldUI(); // 로딩 중엔 면마다 양보(로딩 화면이 멈추지 않게), 실행 중 고화질은 6면을 한 번에 // 고화질(빠른 GPU)은 6면을 한 번에 → 화면이 멈춰 보이는 시간 1/6
+    renderer.setRenderTarget(prev); if (!window.__mhLoaded) await yieldIf(); /* 12-13 루프 perf(로딩): 면마다 한 프레임씩 기다리지 않고 50ms 넘게 일했을 때만 짧게 양보 */ else if (tier > 0 || i === 5) await yieldUI(); // 로딩 중엔 면마다 양보(로딩 화면이 멈추지 않게), 실행 중 고화질은 6면을 한 번에 // 고화질(빠른 GPU)은 6면을 한 번에 → 화면이 멈춰 보이는 시간 1/6
   }
   renderer.xr.enabled = xr; if (opbrOn) skyHDR(1);
   return pmrem.fromCubemap(cubeRT.texture).texture;
@@ -5109,7 +5109,7 @@ async function runShaderJobs(jobs, budget, onSlice) {
   const jobs = shaderJobs(rts, tier === 0);
   /* 12-06 성능: 그래픽 드라이버는 셰이더를 한 줄로 하나씩(약 0.2초) 만들고, 첫 방문엔 고화질 셰이더 60여 개에 13초가 걸렸음.
      → 먼저 전부 '만들어 달라'고 맡겨 두고(기다리지 않음), 드라이버가 만드는 동안 마감재 이미지를 올린 뒤 끝나기를 기다림 */
-  if (PARALLEL_SC) { let t0 = performance.now(); for (const job of jobs) { scCompile(job); if (performance.now() - t0 > 8) { await phase('셰이더를 준비하는 중', 88); t0 = performance.now(); } } }
+  if (PARALLEL_SC) { let t0 = performance.now(); for (const job of jobs) { scCompile(job); if (performance.now() - t0 > 100) { await phase('셰이더를 준비하는 중', 88); t0 = performance.now(); } else await yieldIf(); } } /* 12-13 루프 perf(로딩): 8ms마다 한 프레임씩 쉬던 것 → 0.1초마다 */
   // 텍스처도 첫 화면에서 한꺼번에 GPU로 올라가며 멈춤 → 몇 장씩 미리 올리고 양보
   {
     const texs = new Set();
@@ -5118,8 +5118,11 @@ async function runShaderJobs(jobs, budget, onSlice) {
       for (const m of [o.material, o.userData.fullMat]) if (m) for (const k of ['map', 'bumpMap', 'emissiveMap', 'normalMap', 'roughnessMap']) if (m[k] && m[k].isTexture) texs.add(m[k]);
     });
     // 8ms씩 올리고 양보(장 수 기준이 아니라 시간 기준 → 빠른 기기는 대기 없이 빨리, 느린 기기도 화면이 멈추지 않게)
+    /* 12-13 루프 perf(로딩): 그래픽 쪽 2D 캔버스를 sRGB 텍스처로 바로 올리면 2048 한 장에 약 80ms(302장에 2~3초, 로딩에서 가장 긴 구간) → 같은 픽셀을 ImageBitmap으로 만들어 올리면 약 1/4. 크롬 계열에서만, 뒤집기가 되는지 먼저 확인하고, 안 되면 예전 방식. ?nobmp로 비교 */
+    let BM = false; if (!/[?&]nobmp/.test(location.search) && navigator.userAgentData && window.createImageBitmap) try { const c = document.createElement('canvas'); c.width = 1; c.height = 2; const g = c.getContext('2d'); g.fillStyle = '#f00'; g.fillRect(0, 0, 1, 1); g.fillStyle = '#00f'; g.fillRect(0, 1, 1, 1); const b = await createImageBitmap(c, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c2 = document.createElement('canvas'); c2.width = 1; c2.height = 2; const g2 = c2.getContext('2d', { willReadFrequently: true }); g2.drawImage(b, 0, 0); const d = g2.getImageData(0, 0, 1, 2).data; BM = d[2] > 200 && d[4] > 200; b.close(); } catch (e) {}
+    const TL = [...texs], bmp = new Map(); let nx = 0; const ahead = () => { for (; nx < TL.length && bmp.size < 6; nx++) { const t = TL[nx], im = t.image; if (im instanceof HTMLCanvasElement && im.width * im.height >= 65536 && !t.premultiplyAlpha) bmp.set(t, createImageBitmap(im, { imageOrientation: t.flipY ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => null)); } };
     let i = 0, t0 = performance.now();
-    for (const t of texs) { try { renderer.initTexture(t); } catch (e) {} i++; if (performance.now() - t0 > 8) { await phase('마감재 이미지를 올리는 중', 88 + Math.round(2 * i / texs.size)); t0 = performance.now(); } }
+    for (const t of TL) { if (BM) ahead(); const pb = bmp.get(t), b = pb ? await pb : null; bmp.delete(t); const im = t.image; try { if (b) t.image = b; renderer.initTexture(t); } catch (e) {} if (b) { t.image = im; b.close(); } i++; if (performance.now() - t0 <= 100) await yieldIf(); else { await phase('마감재 이미지를 올리는 중', 88 + Math.round(2 * i / texs.size)); t0 = performance.now(); } }
   }
   await runShaderJobs(jobs, 8, (j, n) => phase('셰이더를 준비하는 중', 90 + Math.round(7 * j / n)));
 }
