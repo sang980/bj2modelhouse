@@ -39,17 +39,19 @@ export async function initMeet(o) {
   const { T, D, P, EYE, isTouch, camera } = o, WS = location.hostname === 'localhost' && window.__meetWS || WebSocket, SERVER = CONF || (WS !== WebSocket ? 'http://test' : '');
   if (!SERVER) return { start() { }, stop() { }, tick() { } };
   const SHOW = isTouch ? 8 : 24; let uid = get('mtU'); if (!/^[\w-]{20,60}$/.test(uid)) { uid = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, '0')).join(''); put('mtU', uid); }
+  /* 12-14 사용자: 밖에 나오면 묻지 않고 늘 주민들과 함께 걷기 — 별명이 없으면 '주민'+숫자로 들어가고 채팅 창에서 바꿈 */
+  let nm = get('mtN'), fresh = false, lastNo = ''; if (!nm) { nm = '주민' + (100 + Math.floor(Math.random() * 900)); put('mtN', nm); fresh = true; }
   let ws = null, my = null, on = false, want = false, tries = 0, again = 0, ping = 0, sentAt = 0, last = null, lastC = 0, kitP = null, now = 0, unread = 0, open = !isTouch, noteT = 0;
   const all = new Map(); let h0 = []; try { h0 = JSON.parse(get('mtHide') || '[]'); } catch (e) { } const hid = new Map(h0), saveHid = () => put('mtHide', hid.size ? JSON.stringify([...hid].slice(-200)) : '');
 
   document.head.append(el('style', '', CSS)); const tags = el('div'); tags.id = 'mtTags'; o.ui.prepend(tags);
-  const box = el('div'); box.id = 'mtBox'; box.innerHTML = '<div id="mtNote" role="status" hidden></div><button type="button" id="mtGo"></button><div id="mtP" hidden><div id="mtH"><b></b><button type="button" id="mtWho" aria-expanded="false">주민 보기</button><button type="button" id="mtHide">접기</button><button type="button" id="mtOut">나가기</button></div><div id="mtW" hidden></div><div id="mtL" role="log" aria-label="채팅"></div><form id="mtF"><input maxlength="100" aria-label="채팅 쓰기" autocomplete="off" enterkeyhint="send"><button>보내기</button></form></div>'; o.ui.append(box);
+  const box = el('div'); box.id = 'mtBox'; box.innerHTML = '<div id="mtNote" role="status" hidden></div><button type="button" id="mtGo"></button><div id="mtP" hidden><div id="mtH"><b></b><button type="button" id="mtWho" aria-expanded="false">주민 보기</button><button type="button" id="mtHide">접기</button><button type="button" id="mtNm">별명</button></div><div id="mtW" hidden></div><div id="mtL" role="log" aria-label="채팅"></div><form id="mtF"><input maxlength="100" aria-label="채팅 쓰기" autocomplete="off" enterkeyhint="send"><button>보내기</button></form></div>'; o.ui.append(box);
   const $ = s => box.querySelector(s), go = $('#mtGo'), pn = $('#mtP'), logE = $('#mtL'), inp = $('#mtF input'), whoE = $('#mtW'), nt = $('#mtNote'); inp.placeholder = isTouch ? '주민들에게 말하기' : 'Enter를 누르고 말하기';
   const note = t => { if (!t) return; nt.textContent = t; nt.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { nt.hidden = true; }, 4500); };
   const free = (x, y, z, dx, dy, dz, m) => { try { return o.free(x, y, z, dx, dy, dz, m); } catch (e) { return m; } };
   const end = q => q.q[q.q.length - 1];
 
-  function draw() { const inn = !!my, n = all.size + 1; pn.hidden = !inn || !open; go.hidden = inn && open; box.classList.toggle('o', inn && open); go.textContent = !inn ? (want ? '연결하는 중' : '주민들과 함께 걷기') : '채팅 · ' + n + '명' + (unread ? ' · 새 말 ' + unread : ''); $('#mtH b').textContent = n + '명이 걷는 중'; if (!whoE.hidden) people(); }
+  function draw() { const inn = !!my, n = all.size + 1; pn.hidden = !inn || !open; go.hidden = inn && open; box.classList.toggle('o', inn && open); go.textContent = !inn ? (want ? '연결하는 중' : '주민들과 다시 연결하기') : '채팅 · ' + n + '명' + (unread ? ' · 새 말 ' + unread : ''); $('#mtH b').textContent = n + '명이 걷는 중'; if (!whoE.hidden) people(); }
   function line(q, text) { const low = logE.scrollHeight - logE.scrollTop - logE.clientHeight < 40, d = el('div', q ? '' : 's'); if (q) { const me = q.id === my.id, b = el(me ? 'b' : 'button', '', q.n); if (!me) b.onclick = () => menu(q.id, q.n); d.dataset.id = q.id; d.append(b, document.createTextNode(text)); } else d.textContent = text; logE.append(d); while (logE.childElementCount > 80) logE.firstChild.remove(); if (low || !open) logE.scrollTop = 1e6; if (q && !open) { unread++; draw(); } }
   const spot = (x, z) => { if (D.polyDist(D.SITE, x, z) > 2) return '단지 밖'; let b = null, bd = 1e9; for (const e of D.WENT || []) { const d = Math.hypot(e.x - x, e.z - z); if (d < bd) { bd = d; b = e; } } return b ? b.d + '동 근처' : '단지 안'; };
   function people() { if (whoE.contains(document.activeElement)) return; whoE.replaceChildren(); const L = [...all.values()].filter(q => !hid.has(q.id)).sort((a, b) => a.d - b.d); if (!L.length) whoE.append(el('div', 'mtR', '아직 다른 주민이 없습니다.'));
@@ -65,28 +67,28 @@ export async function initMeet(o) {
 
   async function ask(err) {
     let info = null; try { info = WS === WebSocket ? await (await fetch(SERVER + '/info')).json() : await window.__meetInfo(); } catch (e) { return note('만남 서버에 연결하지 못했습니다. 잠시 뒤에 다시 해 주세요.'); }
-    if (!on) return; dialog((f, close) => { f.append(el('h2', '', '주민들과 함께 걷기'), el('p', '', (info.n ? '지금 ' + info.n + '명이 걷고 있습니다. ' : '') + '별명을 정하면 서로의 캐릭터가 보이고 채팅할 수 있습니다.'));
-      const field = (t, k, max, ph) => { const l = el('label', '', t), i = el('input'); i.maxLength = max; i.value = get(k); i.autocomplete = 'off'; i.placeholder = ph; l.append(i); f.append(l); return i; }, i1 = field('별명', 'mtN', 8, '한글·영문·숫자 2~8자'), i2 = info.code ? field('입장 코드', 'mtK', 20, '안내받은 코드') : null;
+    if (!on) return; dialog((f, close) => { f.append(el('h2', '', info.code ? '들어가기' : '별명 바꾸기'), el('p', '', '이름표와 채팅에 이 별명이 보입니다.'));
+      const field = (t, k, max, ph) => { const l = el('label', '', t), i = el('input'); i.maxLength = max; i.value = k === 'mtN' ? nm : get(k); i.autocomplete = 'off'; i.placeholder = ph; l.append(i); f.append(l); return i; }, i1 = field('별명', 'mtN', 8, '한글·영문·숫자 2~8자'), i2 = info.code ? field('입장 코드', 'mtK', 20, '안내받은 코드') : null;
       const u = el('ul'); ['동·호수, 전화번호, 실명은 적지 마세요.', '욕설이나 광고를 하면 신고될 수 있습니다.', '채팅은 신고 확인을 위해 하루 동안 보관하고, 신고된 내용은 30일 동안 보관합니다.', '이용 제한에 쓰려고 접속 주소를 알아볼 수 없는 값으로 바꿔 보관합니다.'].forEach(t => u.append(el('li', '', t))); const e = el('div', 'e', err || ''); e.setAttribute('role', 'alert'); f.append(u, e);
-      const B = el('div', 'mtB'), no = el('button', '', '혼자 걷기'), ok = el('button', 'p', '들어가기'); ok.type = 'submit'; no.onclick = close; B.append(no, ok); f.append(B);
-      f.onsubmit = ev => { ev.preventDefault(); const n = i1.value.replace(/\s/g, ''); if (!/^[가-힣a-zA-Z0-9]{2,8}$/.test(n)) { e.textContent = '별명은 한글·영문·숫자 2~8자로 정해 주세요.'; i1.focus(); return; } put('mtN', n); if (i2) put('mtK', i2.value.trim()); put('mtOn', '1'); close(); join(); }; }); }
+      const B = el('div', 'mtB'), no = el('button', '', '닫기'), ok = el('button', 'p', info.code ? '들어가기' : '바꾸기'); ok.type = 'submit'; no.onclick = close; B.append(no, ok); f.append(B);
+      f.onsubmit = ev => { ev.preventDefault(); const n = i1.value.replace(/\s/g, ''); if (!/^[가-힣a-zA-Z0-9]{2,8}$/.test(n)) { e.textContent = '별명은 한글·영문·숫자 2~8자로 정해 주세요.'; i1.focus(); return; } const same = n === nm; nm = n; put('mtN', n); if (i2) put('mtK', i2.value.trim()); close(); if (same && my) return; leave(); join(); }; }); }
 
   const send = d => { if (ws && ws.readyState === 1) ws.send(typeof d === 'string' ? d : JSON.stringify(d)); };
   function wipe() { if (my && my.tag) my.tag.w.remove(); my = null; for (const q of all.values()) drop(q); all.clear(); dots(); }
   function join() { want = true; clearTimeout(again); draw(); if (ws || !on) return; const w = o.who(); if (!w) { again = setTimeout(join, 300); return; }
     const s = ws = new WS(SERVER.replace(/^http/, 'ws') + '/ws'); let no = '';
-    s.onopen = () => { const q = o.who() || w; lastC = q.c; send({ t: 'hi', u: uid, n: get('mtN'), k: get('mtK'), c: q.c, p: here(0) }); };
+    s.onopen = () => { const q = o.who() || w; lastC = q.c; send({ t: 'hi', u: uid, n: nm, k: get('mtK'), c: q.c, p: here(0) }); };
     s.onmessage = e => { if (ws !== s || e.data === 'pong') return; let d; try { d = JSON.parse(e.data); } catch (er) { return; } if (d.t === 'no') no = d.why; else got(d); };
     s.onclose = () => { if (ws !== s) return; ws = null; clearInterval(ping); const was = !!my; wipe();
-      if (no) { want = false; draw(); if (no === 'code' || no === 'name') ask(NO[no]); else { put('mtOn', ''); note(NO[no] || '연결이 끊겼습니다.'); } return; }
-      if (want && on) { if (was) note('연결이 끊겨 다시 들어가는 중입니다.'); if (++tries > 8) { want = false; tries = 0; note('만남 서버에 연결하지 못했습니다. 잠시 뒤에 다시 해 주세요.'); } else again = setTimeout(join, Math.min(30e3, 1000 * 2 ** tries) * (.7 + Math.random() * .6)); } draw(); };
+      lastNo = no; if (no) { want = no === 'full' || no === 'fast'; draw(); if (no === 'code' || no === 'name') ask(NO[no]); else note(NO[no] || '연결이 끊겼습니다.'); if (want && on) again = setTimeout(join, 60e3); return; }
+      if (want && on) { if (was) note('연결이 끊겨 다시 들어가는 중입니다.'); if (++tries === 5) note('주민들과 연결하지 못했습니다. 계속 다시 시도합니다.'); again = setTimeout(join, Math.min(60e3, 1000 * 2 ** Math.min(tries, 7)) * (.7 + Math.random() * .6)); } draw(); };
     clearInterval(ping); ping = setInterval(() => send('ping'), 40e3); }
   function leave() { want = false; tries = 0; clearTimeout(again); clearInterval(ping); const s = ws; ws = null; wipe(); if (s) try { s.close(1000); } catch (e) { } draw(); }
   const here = s => { const w = o.who(); return [r2(P.x), r2(P.y - EYE), r2(P.z), r2(w ? w.yaw : P.yaw + Math.PI), r2(s)]; };
   const snap = p => ({ t: performance.now(), x: p[0], y: p[1], z: p[2], a: p[3], s: p[4] });
   function add(d) { let q = all.get(d.id); if (q && q.c !== d.c) { drop(q); q = null; } if (!q) all.set(d.id, q = { id: d.id, c: d.c, d: 1e9, v: 0, tr: 0 }); q.n = d.n; q.q = [snap(d.p)]; if (q.tag) q.tag.b.textContent = d.n; }
   function got(d) {
-    if (d.t === 'ok') { my = { id: d.id, n: d.n }; tries = 0; last = null; d.list.forEach(add); logE.replaceChildren(); line(null, d.n + ' 님으로 들어왔습니다. 지금 ' + (all.size + 1) + '명이 함께 걷고 있습니다.'); draw(); return; } if (!my) return;
+    if (d.t === 'ok') { my = { id: d.id, n: d.n }; tries = 0; last = null; d.list.forEach(add); logE.replaceChildren(); line(null, d.n + ' 님으로 들어왔습니다. 지금 ' + (all.size + 1) + '명이 함께 걷고 있습니다.'); line(null, '동·호수, 전화번호, 실명은 적지 마세요. 채팅은 신고 확인을 위해 하루 동안 보관합니다.'); if (fresh) { fresh = false; note(d.n + ' 이름으로 주민들과 함께 걷습니다. 별명은 채팅 창에서 바꿀 수 있습니다.'); } draw(); return; } if (!my) return;
     if (d.t === 'in') { const was = all.has(d.id); add(d); if (!was && !hid.has(d.id)) line(null, d.n + ' 님이 들어왔습니다.'); draw(); }
     else if (d.t === 'out') { const q = all.get(d.id); if (q) { drop(q); all.delete(d.id); if (!hid.has(d.id)) line(null, q.n + ' 님이 나갔습니다.'); draw(); } }
     else if (d.t === 'p') { const q = all.get(d.id); if (q) { const e = snap(d.p); if (!end(q).s && e.t - end(q).t > 400) q.q.push({ ...end(q), t: e.t - 200 }); q.q.push(e); if (q.q.length > 12) q.q.shift(); } }
@@ -126,9 +128,11 @@ export async function initMeet(o) {
     if (o.third()) { const w = o.who(); place(my, P.x, P.y - EYE + (w ? w.h : 1.7) + .12, P.z, 99); } else if (my.tag) my.tag.w.hidden = true;
     if (now - dotAt > 300) { dotAt = now; dots(); if (!whoE.hidden && ++dotN % 5 === 0) people(); } }
 
-  go.onclick = () => { if (my) { open = true; unread = 0; draw(); logE.scrollTop = 1e6; } else if (!want) ask(); };
+  go.onclick = () => { if (my) { open = true; unread = 0; draw(); logE.scrollTop = 1e6; } else if (!want) lastNo === 'code' || lastNo === 'name' ? ask() : join(); };
   $('#mtHide').onclick = () => { open = false; draw(); go.focus(); go.blur(); };
-  $('#mtOut').onclick = () => { put('mtOn', ''); leave(); note('함께 걷기에서 나왔습니다.'); };
+  $('#mtNm').onclick = e => { e.currentTarget.blur(); ask(); };
+  /* 다른 창에 자리를 넘겨준 창은 다시 앞으로 나오면 이어서 함께 걷기 */
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && on && !want && lastNo === 'twin') join(); });
   $('#mtWho').onclick = e => { whoE.hidden = !whoE.hidden; logE.hidden = !whoE.hidden; if (!logE.hidden) logE.scrollTop = 1e6; e.currentTarget.setAttribute('aria-expanded', !whoE.hidden); e.currentTarget.textContent = whoE.hidden ? '주민 보기' : '채팅 보기'; draw(); };
   $('#mtF').onsubmit = e => { e.preventDefault(); const m = inp.value.trim(); if (m) { send({ t: 'c', m }); inp.value = ''; } else inp.blur(); };
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') inp.blur(); if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault(); });
@@ -138,5 +142,5 @@ export async function initMeet(o) {
   const vv = window.visualViewport, lift = () => { if (!vv || !isTouch) return; const k = innerHeight - vv.height - vv.offsetTop; box.style.bottom = document.activeElement === inp && k > 120 ? k + 8 + 'px' : ''; }; if (vv) { vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift); } inp.addEventListener('focus', () => { o.idle(); lift(); }); inp.addEventListener('blur', () => setTimeout(lift, 60));
   addEventListener('pagehide', () => { if (ws) try { ws.close(1000); } catch (e) { } });
   draw();
-  return { start() { on = true; if (get('mtOn') === '1' && get('mtN') && !want) join(); draw(); }, stop() { on = false; const d = document.getElementById('mtDlg'); if (d) d.remove(); leave(); }, tick, all, get my() { return my; } };
+  return { start() { on = true; if (!want) join(); draw(); }, stop() { on = false; const d = document.getElementById('mtDlg'); if (d) d.remove(); leave(); }, tick, all, get my() { return my; } };
 }
