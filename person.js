@@ -35,17 +35,19 @@ export async function makePerson(T, url, o = {}) {
   const sk = new T.Skeleton(bones), mesh = new T.SkinnedMesh(geo, mat); mesh.bind(sk, new T.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.userData.noWall = true; mesh.userData.live = true; group.add(mesh);
 
   const [root, hips, spine, chest, neck, head, aL, fL, hL, aR, fR, hR, tL, sL, oL, tR, sR, oR] = bones, hy0 = hips.position.y, K = hy0 / .93; /* K = 몸 크기(어린이 등) */
-  const X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1), q1 = new T.Quaternion(), q2 = new T.Quaternion(), v = new T.Vector3();
+  const X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), q4 = new T.Quaternion(), v = new T.Vector3();
   const arm = (b, swing, low, side) => { b.quaternion.copy(q1.setFromAxisAngle(X, -swing * D2R)).multiply(q2.setFromAxisAngle(Z, -side * low * D2R)); };
   const SOLE = [[0, -.095, -.076], [0, -.095, .115], [0, -.085, .19]].map(a => a.map(c => c * K));
-  let ph = 0, mv = 0, rn = 0, t = 0, look = 0, lookT = 0, lookAt = 3;
+  let ph = 0, mv = 0, rn = 0, t = 0, look = 0, lookT = 0, lookAt = 3, ar = 0;
 
   /* speed = 실제로 움직인 빠르기(m/s), turn = 몸이 도는 빠르기 */
-  function update(dt, speed, turn = 0) {
-    t += dt; const k = Math.min(1, dt * 9); mv += (Math.min(1, speed / 1.1) - mv) * k; rn += (Math.max(0, Math.min(1, (speed - 2) / 1.6)) - rn) * Math.min(1, dt * 6);
+  /* air = 공중에 떠 있음(1), land = 막 내려앉아 무릎을 굽힌 정도(0~1) */
+  function update(dt, speed, turn = 0, air = 0, land = 0) {
+    t += dt; ar += (air - ar) * Math.min(1, dt * (air ? 11 : 16)); const k = Math.min(1, dt * 9); mv += (Math.min(1, speed / 1.1) - mv) * k; rn += (Math.max(0, Math.min(1, (speed - 2) / 1.6)) - rn) * Math.min(1, dt * 6);
     const stride = mix(1.42, 2.75, rn) * mix(K, 1, .25); ph += dt * Math.max(speed, mv * .3) / stride; ph -= Math.floor(ph);
     const A = (n, p) => mix(cyc(WALK[n], p), cyc(RUN[n], p), rn) * mv, idle = 1 - mv, br = Math.sin(t * 1.7), sway = Math.sin(t * .55) * idle;
     for (const [h, s, f, p, sd] of [[tL, sL, oL, ph, 1], [tR, sR, oR, ph + .5, -1]]) { const hp = A('hip', p), kn = A('knee', p) + idle * 3, an = A('foot', p); h.rotation.set(-(hp + idle * 1.5) * D2R, sd * .09 * idle, sd * (.035 * idle + .012 * sway) - .02 * sway); s.rotation.set(kn * D2R, 0, 0); f.rotation.set(-an * D2R - (idle * 1.5) * D2R, 0, -sd * .035 * idle); }
+    if (ar > .003 || land > .003) for (const [h, s, f, hp, kn, an] of [[tL, sL, oL, 46, 72, -12], [tR, sR, oR, 12, 58, -24]]) { const q = land * (1 - ar); h.rotation.x = mix(h.rotation.x, -hp * D2R, ar) - 34 * D2R * q; s.rotation.x = mix(s.rotation.x, kn * D2R, ar) + 62 * D2R * q; f.rotation.x = mix(f.rotation.x, -an * D2R, ar) - 28 * D2R * q; }
     const c = Math.cos(ph * Math.PI * 2), c2 = Math.sin(ph * Math.PI * 4);
     hips.rotation.set(mix(.02, .10, rn) * mv, -c * mix(.09, .14, rn) * mv, Math.sin(ph * Math.PI * 2) * .035 * mv + sway * .02);
     spine.rotation.set(mix(.01, .07, rn) * mv + br * .006 * idle, c * .08 * mv, -sway * .02); chest.rotation.set(br * .010 * idle - .01, c * mix(.10, .20, rn) * mv, -Math.sin(ph * Math.PI * 2) * .025 * mv);
@@ -54,9 +56,10 @@ export async function makePerson(T, url, o = {}) {
     const sL2 = -c * mix(24, 40, rn) * mv, sR2 = c * mix(24, 40, rn) * mv, low = mix(13, 11, rn), el = mix(mix(9, 18, mv), 88, rn * mv);
     arm(aL, sL2 + 3 + br * .5 * idle - 8 * rn, low, 1); arm(aR, sR2 + 3 + br * .5 * idle - 8 * rn, low, -1);
     fL.rotation.set(-(el + Math.max(0, sL2) * .45) * D2R, 0, -.10 * rn); fR.rotation.set(-(el + Math.max(0, sR2) * .45) * D2R, 0, .10 * rn); hL.rotation.set(-.08, 0, -.07); hR.rotation.set(-.08, 0, .07);
+    if (ar > .003) { const k = ar; for (const [b, f, sw, sd] of [[aL, fL, 10, 1], [aR, fR, 38, -1]]) { q3.copy(b.quaternion); arm(b, sw, 40, sd); b.quaternion.slerpQuaternions(q3, q4.copy(b.quaternion), k); f.rotation.x = mix(f.rotation.x, -38 * D2R, k); } } if (land > .003) { hips.rotation.x += .22 * land; spine.rotation.x += .12 * land; }
     hips.position.y = hy0; hips.position.x = (sway * .012 + Math.sin(ph * Math.PI * 2) * .014 * mv) * K; group.updateMatrixWorld(true);
     let lo = 9; const gy = group.matrixWorld.elements[13]; for (const f of [oL, oR]) for (const p of SOLE) lo = Math.min(lo, v.fromArray(p).applyMatrix4(f.matrixWorld).y - gy);
-    hips.position.y = hy0 - lo + .004 + Math.max(0, Math.cos((ph * 2 - .9) * Math.PI * 2)) * .055 * rn * mv; group.updateMatrixWorld(true); }
+    hips.position.y = hy0 - lo + .004 + Math.max(0, Math.cos((ph * 2 - .9) * Math.PI * 2)) * .055 * rn * mv * (1 - ar); if (ar > .003) hips.position.y = mix(hips.position.y, hy0, ar); group.updateMatrixWorld(true); }
 
   /* 바닥 그림자: 해 쪽에서 본 윤곽을 작은 그림에 찍어 발밑 땅 모양에 맞춘 판에 비춤. 건물 그늘 안에서는 나오지 않음 */
   let sh = null;
@@ -64,15 +67,15 @@ export async function makePerson(T, url, o = {}) {
     const N = 11, S = 3.6, RT = new T.WebGLRenderTarget(o.small ? 128 : 256, o.small ? 128 : 256, { depthBuffer: false, generateMipmaps: false }), sc = new T.Scene(), cam = new T.OrthographicCamera(-1.25, 1.25, 1.25, -1.25, .1, 20), M = new T.Matrix4(), B = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
     const m2 = new T.SkinnedMesh(geo, new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, depthTest: false, side: T.DoubleSide })); m2.bind(sk, new T.Matrix4()); m2.frustumCulled = false; sc.add(m2); sc.background = new T.Color(0, 0, 0);
     const g = new T.PlaneGeometry(S, S, N - 1, N - 1).rotateX(-Math.PI / 2), gp = g.attributes.position, base = gp.array.slice(); g.userData.live = true;
-    const u = { pT: { value: RT.texture }, pM: { value: M }, pC: { value: new T.Vector3() }, pK: { value: 1 } }, sm = new T.ShadowMaterial({ color: '#0b1424', opacity: 1, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12 });
+    const u = { pT: { value: RT.texture }, pM: { value: M }, pC: { value: new T.Vector3() }, pK: { value: 1 }, pA: { value: 1 } }, sm = new T.ShadowMaterial({ color: '#0b1424', opacity: 1, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12 });
     sm.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vPW;\nvoid main() {').replace(/}\s*$/, ' vPW = (modelMatrix * vec4(position, 1.)).xyz; }');
-      s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vPW; uniform sampler2D pT; uniform mat4 pM; uniform vec3 pC; uniform float pK;\nvoid main() {').replace(/gl_FragColor = [^;]+;/, `vec2 q = (pM * vec4(vPW, 1.)).xy; float d = length(vPW.xz - pC.xz), r = .0035 + .006 * clamp(d, 0., 2.), a = 0.;
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vPW; uniform sampler2D pT; uniform mat4 pM; uniform vec3 pC; uniform float pK, pA;\nvoid main() {').replace(/gl_FragColor = [^;]+;/, `vec2 q = (pM * vec4(vPW, 1.)).xy; float d = length(vPW.xz - pC.xz), r = .0035 + .006 * clamp(d, 0., 2.), a = 0.;
  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) a += texture2D(pT, q + vec2(float(i), float(j)) * r).r; a /= 9.; if (q.x < .01 || q.y < .01 || q.x > .99 || q.y > .99) a = 0.;
- float ct = .42 * (1. - smoothstep(.06, .42, d)); gl_FragColor = vec4(color, max(a * .58 * pK * getShadowMask(), ct));`); }; sm.customProgramCacheKey = () => 'personShadow1';
-    const pl = new T.Mesh(g, sm); pl.receiveShadow = true; pl.castShadow = false; pl.frustumCulled = false; pl.renderOrder = 7; pl.userData.noWall = true; pl.userData.live = true; const dir = new T.Vector3(), old = new T.Color(); let px = 1e9, pz = 1e9;
-    sh = { mesh: pl, draw(eve) { const p = group.position; dir.subVectors(o.sun.position, o.sun.target.position).normalize(); const len = Math.min(1.5, 1.7 * Math.hypot(dir.x, dir.z) / Math.max(.2, dir.y)), hl = Math.hypot(dir.x, dir.z) || 1, cx = p.x - dir.x / hl * len * .5, cz = p.z - dir.z / hl * len * .5;
-      if (Math.hypot(cx - px, cz - pz) > .015) { px = cx; pz = cz; for (let i = 0; i < gp.count; i++) { const x = cx + base[i * 3], z = cz + base[i * 3 + 2]; let y = o.ground(x, z); if (Math.abs(y - p.y) > .9) y = p.y; gp.setXYZ(i, x, y + .025, z); } gp.needsUpdate = true; }
-      cam.position.set(p.x, p.y + .85, p.z).addScaledVector(dir, 8); cam.lookAt(p.x, p.y + .85, p.z); cam.updateMatrixWorld(); M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).premultiply(B); u.pC.value.copy(p); u.pK.value = eve ? .25 : 1;
+ float ct = .42 * pA * (1. - smoothstep(.06, .42, d)); gl_FragColor = vec4(color, max(a * .58 * pK * getShadowMask(), ct));`); }; sm.customProgramCacheKey = () => 'personShadow2';
+    const pl = new T.Mesh(g, sm); pl.receiveShadow = true; pl.castShadow = false; pl.frustumCulled = false; pl.renderOrder = 7; pl.userData.noWall = true; pl.userData.live = true; const dir = new T.Vector3(), old = new T.Color(); let px = 1e9, pz = 1e9, py = 1e9;
+    sh = { mesh: pl, draw(eve, gnd) { const p = group.position, y0 = gnd === undefined ? p.y : gnd, up = Math.max(0, p.y - y0); dir.subVectors(o.sun.position, o.sun.target.position).normalize(); const len = Math.min(1.5, 1.7 * Math.hypot(dir.x, dir.z) / Math.max(.2, dir.y)), hl = Math.hypot(dir.x, dir.z) || 1, off = Math.min(4, up * hl / Math.max(.2, dir.y)), cx = p.x - dir.x / hl * (len * .5 + off), cz = p.z - dir.z / hl * (len * .5 + off);
+      if (Math.hypot(cx - px, cz - pz) > .015 || Math.abs(y0 - py) > .05) { px = cx; pz = cz; py = y0; for (let i = 0; i < gp.count; i++) { const x = cx + base[i * 3], z = cz + base[i * 3 + 2]; let y = o.ground(x, z); if (Math.abs(y - y0) > .9) y = y0; gp.setXYZ(i, x, y + .025, z); } gp.needsUpdate = true; }
+      cam.position.set(p.x, p.y + .85, p.z).addScaledVector(dir, 8); cam.lookAt(p.x, p.y + .85, p.z); cam.updateMatrixWorld(); M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).premultiply(B); u.pC.value.set(p.x, y0, p.z); u.pA.value = Math.max(0, 1 - up * 1.1); u.pK.value = eve ? .25 : 1;
       const R = o.renderer, rt = R.getRenderTarget(); R.setRenderTarget(RT); R.render(sc, cam); R.setRenderTarget(rt); }, dispose() { RT.dispose(); g.dispose(); sm.dispose(); m2.material.dispose(); } }; }
   return { group, mesh, shadow: sh, update, height: 1.71 * K, dispose() { mat.dispose(); sk.dispose(); if (sh) sh.dispose(); }, get moving() { return mv; } };
 }
