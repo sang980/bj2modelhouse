@@ -3705,12 +3705,14 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), floorPlane = new T
 let selected = null, dragging = null, selHelper = null;
 const tool = document.getElementById('tool'), toolMsg = document.getElementById('toolMsg'), rotBtn = document.getElementById('rotBtn');
 function setNdc(e) { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); }
+/* 12-14 사용자(102동 집 거실에 안방 벽판이 벽처럼 서 있던 것): 전체 보기에서 돌려 보다 손가락에 끌려 옮겨진 채 저장됐음 → 벽에 붙은 판·커튼·블라인드는 고르고 지울 수만 있고 옮기거나 돌리지 못함(이미 옮겨진 집은 interior.js가 열 때 제자리로) */
+const pinned = g => !!g && !!g.userData.decor && /벽판|커튼|블라인드|로만셰이드/.test(g.userData.name || '');
 function select(g) {
   selected = g;
   if (selHelper) { scene.remove(selHelper); selHelper = null; }
-  if (g) { selHelper = new THREE.BoxHelper(g, 0x35577a); scene.add(selHelper); toolMsg.innerHTML = `<b>${g.userData.name}</b> 선택됨 · 끌어서 이동`; }
+  if (g) { selHelper = new THREE.BoxHelper(g, 0x35577a); scene.add(selHelper); toolMsg.innerHTML = `<b>${g.userData.name}</b> 선택됨 · ${pinned(g) ? '벽에 붙은 장식이라 옮길 수 없습니다' : '끌어서 이동'}`; }
   else toolMsg.textContent = '가구를 끌어서 옮기세요';
-  rotBtn.disabled = !g;
+  rotBtn.disabled = !g || pinned(g);
 }
 document.getElementById('stage').addEventListener('pointerdown', e => {
   if (mode !== 'doll' || e.target !== canvas || !furn.visible || window.__measureOn) return; /* 줄자 중엔 가구 끌기 대신 재기 */
@@ -3718,7 +3720,7 @@ document.getElementById('stage').addEventListener('pointerdown', e => {
   const hits = ray.intersectObjects(movables, true);
   if (!hits.length) return;
   let o = hits[0].object; while (o && !o.userData.movable) o = o.parent;
-  if (!o) return;
+  if (!o) return; if (pinned(o)) { select(o); return; }
   e.stopPropagation(); e.preventDefault();
   select(o);
   ray.ray.intersectPlane(floorPlane, hitP);
@@ -3735,7 +3737,7 @@ canvas.addEventListener('pointermove', e => {
 const dragEnd = e => { if (dragging && e.pointerId === dragging.id) { dragging = null; rebuildFurnColliders(); queueBake(); } };
 canvas.addEventListener('pointerup', dragEnd); canvas.addEventListener('pointercancel', dragEnd);
 canvas.addEventListener('dblclick', () => { if (mode === 'doll') select(null); });
-function rotateSelected() { if (!selected) return; selected.rotation.y += Math.PI / 2; selHelper && selHelper.update(); rebuildFurnColliders(); }
+function rotateSelected() { if (!selected || pinned(selected)) return; selected.rotation.y += Math.PI / 2; selHelper && selHelper.update(); rebuildFurnColliders(); }
 rotBtn.addEventListener('click', rotateSelected);
 document.getElementById('resetBtn').addEventListener('click', () => {
   for (const g of movables) { g.position.x = g.userData.home.x; g.position.z = g.userData.home.z; g.rotation.y = g.userData.home.r; }
@@ -5210,7 +5212,7 @@ import('./sun.js' + MODV).then(m => m.initSun({ THREE, scene, renderer, sun, hem
   simTime: eve => { if ((state.time === 'eve') === eve) return; state.time = eve ? 'eve' : 'day'; setTime(eve); paintSky(false); skySync(); applyLighting(); renderer.toneMappingExposure = BASE_EXPOSURE * (eve ? 1.1 : 1) * (mode === 'doll' ? .72 : 1); document.querySelectorAll('#timeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.time === state.time))); }, /* 밤엔 집 안 조명만 저녁 모드로(하늘은 낮 그림에 색을 곱함) */
   restore: t => { setTimeMode(t); applyTier(tier); } })).catch(e => console.warn('sun', e));
 /* 인테리어 메뉴(interior.js): 전체 보기 왼쪽 목록에서 실제 제품 가구 추가 · 기존·추가 가구 선택해 옮기기·회전·삭제 */
-import('./interior.js' + MODV).then(m => m.initInterior({ THREE, RoundedBoxGeometry, scene, renderer, canvas, furn, fixed, movables, rooms, WX, WZ, doorMeshes, doors, type: '55b', home: HOME, sel, applyOptions, applyPreset, getMode: () => mode, getSelected: () => selected, select, rebuildFurnColliders, queueBake })).catch(e => console.warn('interior', e));
+import('./interior.js' + MODV).then(m => m.initInterior({ THREE, RoundedBoxGeometry, scene, renderer, canvas, furn, fixed, movables, rooms, WX, WZ, doorMeshes, doors, type: '55b', home: HOME, sel, applyOptions, applyPreset, getMode: () => mode, getSelected: () => selected, select, pinned, rebuildFurnColliders, queueBake })).catch(e => console.warn('interior', e));
 /* 줄자(measure.js): 두 점·벽↔벽·높이, 모서리 자석, 우리 집은 치수 저장 */
 /* 공용부(lobby.js): 현관문을 열고 나가면 엘리베이터 홀 → 엘리베이터 → 1층 로비 → 공동현관 자동문 → 단지 걷기 */
 import('./lobby.js' + MODV).then(m => m.initLobby({ THREE, home: HOME, type: '55b', isTouch })).catch(e => console.warn('lobby', e));

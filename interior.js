@@ -490,7 +490,7 @@ export function initInterior(o) {
   let loaded = null; restoring = true;
   try { const d = KEY ? JSON.parse(localStorage.getItem(KEY) || 'null') : null; if (d && d.v === 2) { loaded = d;
     if (d.opts && o.sel && o.applyOptions) { for (const k in o.sel) o.sel[k] = k in d.opts ? d.opts[k] : null; o.applyOptions(); }
-    for (const [i, p] of Object.entries(d.mv || {})) { const g = base[+i]; if (g) { g.position.x = p[0]; g.position.z = p[1]; g.rotation.y = p[2]; } }
+    for (const [i, p] of Object.entries(d.mv || {})) { const g = base[+i]; if (g && !(o.pinned && o.pinned(g))) { g.position.x = p[0]; g.position.z = p[1]; g.rotation.y = p[2]; } }
     for (const i of d.del || []) { const g = base[i]; if (g) { g.visible = false; gone.push(g); const j = movables.indexOf(g); if (j >= 0) movables.splice(j, 1); } }
     for (const a of d.add || []) if (BY[a.k]) add(a.k, a.st, a.p, true);
     o.rebuildFurnColliders(); renderer.shadowMap.needsUpdate = true; o.queueBake(); } } catch (e) { console.warn('home load', e); }
