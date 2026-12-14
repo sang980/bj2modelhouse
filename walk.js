@@ -6,8 +6,8 @@ export function initWalk(o) {
   const { THREE: T, D, canvas, camera, controls } = o;
   const isTouch = matchMedia('(pointer: coarse)').matches;
   const EYE = 1.6, keys = {}, P = { x: 0, z: 0, y: 0, yaw: 0, pitch: 0 };
-  /* 12-14 사용자: 밖으로 나가면 내 캐릭터가 나와서 돌아다니는 3인칭 화면(1인칭으로 바꿀 수 있음). 나갈 때마다 캐릭터 20명 가운데 한 명이 무작위로 */
-  const NP = 20, C3 = { on: true, d: 3.4, cur: 1.2, yaw: 0, side: .34 }; let me = null, meNo = 0, meBusy = 0, spd = 0, trn = 0, intro = null; try { C3.on = localStorage.getItem('wkView') !== '1'; } catch (e) {}
+  /* 12-14 사용자: 밖으로 나가면 내 캐릭터가 나와서 돌아다니는 3인칭 화면(1인칭으로 바꿀 수 있음). 나갈 때마다 캐릭터 21명 가운데 한 명이 무작위로 */
+  const NP = 21, C3 = { on: true, d: 3.4, cur: 1.2, yaw: 0, side: .34 }; let me = null, meNo = 0, meBusy = 0, spd = 0, trn = 0, intro = null; try { C3.on = localStorage.getItem('wkView') !== '1'; } catch (e) {}
   /* 12-14 사용자: 스페이스바(휴대폰은 점프 버튼)로 점프해 담을 넘음. air = 공중에 있을 때 발 높이 y·위로 가는 빠르기 v, 올라가는 높이 1.5m라 허리·가슴 높이 담은 넘고 건물·높은 벽은 그대로 막힘 */
   const JV = 6, JG = 12; let air = null, jumpAt = -1e9, joyAt = -1e9, joyDir = null, land = 0; const jump = () => { if (!on) return; jumpAt = performance.now(); if (intro) intro.skip = 1; };
   let lodAt = 0, lodYaw = 0, on = false, home = null, type = null, dong = null, cols = [], colAt = 0, saved = null;

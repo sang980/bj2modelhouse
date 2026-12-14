@@ -49,7 +49,7 @@ export class Room {
     if (!a.id) return;
     a.seen = Date.now(); this.sweep();
     if (d.t === 'p') return this.pos(ws, a, d.p);
-    if (d.t === 'k' && Number.isInteger(d.c) && d.c >= 1 && d.c <= 20 && d.c !== a.c && this.take(ws, 'k', .2, 3)) { a.c = d.c; ws.serializeAttachment(this.keep(a)); return this.all({ t: 'in', id: a.id, n: a.n, c: a.c, p: a.p }, ws); } /* 다른 캐릭터로 바꿈 */
+    if (d.t === 'k' && Number.isInteger(d.c) && d.c >= 1 && d.c <= 21 && d.c !== a.c && this.take(ws, 'k', .2, 3)) { a.c = d.c; ws.serializeAttachment(this.keep(a)); return this.all({ t: 'in', id: a.id, n: a.n, c: a.c, p: a.p }, ws); } /* 다른 캐릭터로 바꿈 */
     if (d.t === 'c') return this.chat(ws, a, d.m);
     if (d.t === 'r') return this.report(ws, a, d);
   }
@@ -66,7 +66,7 @@ export class Room {
       for (const [o, q] of [...this.m]) if (o !== ws && q.id === id) this.no(o, 'twin'); /* 같은 사람이 다른 창에서 들어옴 */
       const P = this.people; if (P.length >= MAX) return this.no(ws, 'full');
       const used = new Set(P.map(([, q]) => q.n)); if (used.has(n)) { let k = 2; while (used.has(n + k)) k++; n += k; }
-      a.id = id; a.n = n; a.c = Number.isInteger(d.c) && d.c >= 1 && d.c <= 20 ? d.c : 1; a.p = this.okPos(d.p) || [0, 0, 0, 0, 0]; a.seen = now; ws.serializeAttachment(this.keep(a));
+      a.id = id; a.n = n; a.c = Number.isInteger(d.c) && d.c >= 1 && d.c <= 21 ? d.c : 1; a.p = this.okPos(d.p) || [0, 0, 0, 0, 0]; a.seen = now; ws.serializeAttachment(this.keep(a));
       this.send(ws, { t: 'ok', id, n, max: MAX, list: P.map(([, q]) => ({ id: q.id, n: q.n, c: q.c, p: q.p })) });
       this.all({ t: 'in', id, n, c: a.c, p: a.p }, ws);
     } finally { a.busy = false; }
