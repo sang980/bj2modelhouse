@@ -287,7 +287,7 @@ export function initLobby(o) {
     const stepF = (f, d) => { let i = FLOORS.indexOf(f) + d; i = Math.max(0, Math.min(FLOORS.length - 1, i)); return FLOORS[i]; };
     let goingOut = false, goingHome = false;
     function goHome() { if (goingHome) return; goingHome = true; fade.style.opacity = 1; setTimeout(() => close(), 480); }
-    function goOutside() { if (goingOut) return; goingOut = true; fade.style.background = '#fff'; fade.style.opacity = 1; const h = o.home || HOME; setTimeout(() => { location.href = 'danji.html?walk=' + encodeURIComponent(h) + '&type=' + TYPE; }, 520); }
+    async function goOutside() { if (goingOut) return; goingOut = true; for (const k in keys) keys[k] = false; let no = 0; /* 12-14 사용자: 나갈 때 캐릭터 20명 가운데 한 명을 고름(그만두면 로비 안으로 한 걸음 물러남) */ try { const m = await import('./pick.js' + new URL(import.meta.url).search); no = await m.pickPerson(); if (!no) { for (const k in keys) keys[k] = false; player.z = -LOBBY_D + .9; goingOut = false; return; } } catch (e) { console.warn('pick', e); } fade.style.background = '#fff'; fade.style.opacity = 1; const h = o.home || HOME; setTimeout(() => { location.href = 'danji.html?walk=' + encodeURIComponent(h) + '&type=' + TYPE + (no ? '&me=' + no : ''); }, 520); }
     $('#lbHome').addEventListener('click', goHome);
 
     /* 우리 집 문: 열린 채로 시작해서 도어클로저처럼 천천히 닫힘 */
@@ -307,7 +307,7 @@ export function initLobby(o) {
 
     /* ───── 입력 ───── */
     const keys = {};
-    const onKey = e => { if (!R) return; if (e.type === 'keydown') { keys[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); if (e.code === 'KeyE' && !e.repeat) pressAt(0, 0, 2.6); if (e.code === 'Escape') goHome(); } else keys[e.code] = false; e.stopPropagation(); };
+    const onKey = e => { if (!R || window.__pickOn) return; if (e.type === 'keydown') { keys[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); if (e.code === 'KeyE' && !e.repeat) pressAt(0, 0, 2.6); if (e.code === 'Escape') goHome(); } else keys[e.code] = false; e.stopPropagation(); };
     addEventListener('keydown', onKey, true); addEventListener('keyup', onKey, true);
     const ray = new T.Raycaster(), ndc = new T.Vector2();
     function hitAt(nx, ny, far) { ndc.set(nx, ny); ray.setFromCamera(ndc, camera); ray.far = far; const hs = ray.intersectObjects(scene.children, true); for (const h of hs) { let v = true; for (let p = h.object; p; p = p.parent) if (!p.visible) { v = false; break; } if (!v) continue; if (h.object.material === M.glass && !h.object.userData.act) continue; return h.object.userData.act ? h.object : null; } return null; }
@@ -348,7 +348,7 @@ export function initLobby(o) {
       if (dead) return; raf = requestAnimationFrame(frame);
       const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; if (sayT > 0) sayT -= dt;
       /* 이동 */
-      if (!goingHome) {
+      if (!goingHome && !window.__pickOn) {
         const kf = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joyV.y, ks = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joyV.x, kr = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0) + (keys.KeyQ ? 1 : 0) - (keys.KeyE && false ? 1 : 0);
         player.yaw += kr * dt * 1.8;
         const sp = (keys.ShiftLeft || keys.ShiftRight ? 2.6 : 1.45) * dt, fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);

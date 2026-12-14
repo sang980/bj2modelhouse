@@ -6,6 +6,8 @@ export function initWalk(o) {
   const { THREE: T, D, canvas, camera, controls } = o;
   const isTouch = matchMedia('(pointer: coarse)').matches;
   const EYE = 1.6, keys = {}, P = { x: 0, z: 0, y: 0, yaw: 0, pitch: 0 };
+  /* 12-14 사용자: 밖으로 나가면 내 캐릭터가 나와서 돌아다니는 3인칭 화면(1인칭으로 바꿀 수 있음). 나갈 때마다 캐릭터 20명 가운데 한 명이 무작위로 */
+  const NP = 20, C3 = { on: true, d: 3.4, cur: 1.2, yaw: 0, side: .34 }; let me = null, meNo = 0, meBusy = 0, spd = 0, trn = 0, intro = null; try { C3.on = localStorage.getItem('wkView') !== '1'; } catch (e) {}
   let lodAt = 0, lodYaw = 0, on = false, home = null, type = null, dong = null, cols = [], colAt = 0, saved = null;
 
   const ui = document.createElement('div'); ui.id = 'wkUI'; ui.hidden = true;
@@ -19,15 +21,25 @@ export function initWalk(o) {
 #wkJoy{position:absolute;left:max(24px,calc(env(safe-area-inset-left,0px) + 16px));bottom:calc(46px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:rgba(250,250,250,.22);border:1.5px solid rgba(255,255,255,.5);pointer-events:auto;touch-action:none;display:none}
 #wkJoy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.9)}
 @media (max-width:560px){#wkBtns{flex-direction:row;gap:6px}#wkBtns button{padding:9px 11px;font-size:12px}#wkTop{top:calc(max(12px,env(safe-area-inset-top,0px)) + 42px);width:max-content;max-width:92vw;padding:7px 12px 8px}#wkTop b{font-size:14px}#wkTop span{font-size:12px;word-break:keep-all}#wkHelp{max-width:94vw;white-space:normal;width:max-content;text-align:center;word-break:keep-all}#wkJoy{bottom:calc(84px + env(safe-area-inset-bottom,0px))}} /* 12-12 루프: 휴대폰에서 오른쪽 위 두 버튼이 안내 문구를 가리던 것 → 버튼은 한 줄, 안내는 그 아래 */
+@media (min-width:561px){body.walking #wkSound{top:160px!important}body.walking #wkEve{top:207px!important}body.walking #wkShot{top:254px!important}} /* 단추가 셋이 되어 아래 단추를 한 칸씩 내림 */
 body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.walking #unitv{display:none!important}
 #wkFade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .25s}#wkNote{position:absolute;left:50%;bottom:calc(52px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,22,26,.78);color:#fff;font-size:14px;padding:9px 14px;border-radius:12px;max-width:92vw;width:max-content;text-align:center;word-break:keep-all}@media (max-width:560px){#wkNote{bottom:calc(214px + env(safe-area-inset-bottom,0px));font-size:13px}}
-</style><div id="wkFade"></div><div id="wkNote" hidden></div><div id="wkTop"><b></b><span></span></div><div id="wkBtns"><button type="button" id="wkHome">우리 집으로 돌아가기</button><button type="button" id="wkExit">조감도로 보기</button></div><div id="wkHelp"></div><div id="wkJoy"><i></i></div>`;
+</style><div id="wkFade"></div><div id="wkNote" hidden></div><div id="wkTop"><b></b><span></span></div><div id="wkBtns"><button type="button" id="wkView"></button><button type="button" id="wkHome">우리 집으로 돌아가기</button><button type="button" id="wkExit">조감도로 보기</button></div><div id="wkHelp"></div><div id="wkJoy"><i></i></div>`;
   document.body.appendChild(ui);
   const $ = s => ui.querySelector(s), joy = $('#wkJoy'), knob = joy.firstElementChild;
-  $('#wkHelp').textContent = isTouch ? '왼쪽 원으로 걷기 · 원 밖까지 당기면 달리기 · 화면을 끌어 둘러보기' : 'W·A·S·D / 방향키로 걷기 · Shift 달리기 · 끌어서 둘러보기 · Esc 조감도';
+  $('#wkHelp').textContent = isTouch ? '왼쪽 원으로 걷기 · 원 밖까지 당기면 달리기 · 화면을 끌어 둘러보기' : 'W·A·S·D / 방향키로 걷기 · Shift 달리기 · 끌어서 둘러보기 · 휠 가까이/멀리 · V 시점 · Esc 조감도';
   if (isTouch) joy.style.display = 'block';
 
+  /* 내 캐릭터: 직전과 다른 번호를 무작위로 골라 그 한 명만 내려받음 */
+  async function newMe(pick) {
+    const job = ++meBusy; if (me) { D.scene.remove(me.group, me.shadow.mesh); me.dispose(); me = null; } let last = 0; try { last = +localStorage.getItem('wkMe') || 0; } catch (e) {}
+    const no = pick >= 1 && pick <= NP ? pick : (() => { let n; do n = 1 + Math.floor(Math.random() * NP); while (n === last); return n; })(); try { localStorage.setItem('wkMe', no); } catch (e) {}
+    const V = new URL(import.meta.url).search; const m = await import('./person.js' + V), p = await m.makePerson(T, 'danji/people/' + String(no).padStart(2, '0') + '.bin?v=1', { renderer: D.renderer, sun: D.scene.children.find(q => q.isDirectionalLight && q.castShadow), ground: floorY, small: isTouch });
+    if (job !== meBusy) { p.dispose(); return; } me = p; meNo = no; D.scene.add(p.group); if (p.shadow) D.scene.add(p.shadow.mesh); p.group.visible = p.shadow.mesh.visible = false; C3.yaw = Math.atan2(-Math.sin(P.yaw), -Math.cos(P.yaw)); }
+  const viewBtn = () => { $('#wkView').textContent = C3.on ? '1인칭으로 보기' : '내 캐릭터 보기'; }, setView = v => { C3.on = v; intro = null; C3.cur = v ? .9 : C3.cur; viewBtn(); try { localStorage.setItem('wkView', v ? '3' : '1'); } catch (e) {} }; viewBtn(); $('#wkView').addEventListener('click', () => setView(!C3.on));
+
   const inSite = (x, z) => D.polyDist(D.SITE, x, z) < 0;
+  const floorY = (x, z) => { const g = gy(x, z); return window.__floorY ? window.__floorY(x, z, g) : g; }; let footY = null; /* 실제로 그려진 바닥(보도블록 등) */
   const drv = (x, z) => window.__drvY ? window.__drvY(x, z) : -1e9, gy = (x, z) => { if (drv(x, z) > -1e8) return drv(x, z); if (inSite(x, z)) return D.levelAt(x, z); const g = D.groundAt(x, z), t = D.terrTop ? D.terrTop(x, z) : -1e9, r = Math.max(window.__libY ? window.__libY(x, z) : -1e9, window.__roadY ? window.__roadY(x, z) : -1e9), b = Math.max(g, r); return t > b && t < b + 1.8 ? t : t > g - .6 && t <= b ? Math.max(t, r) : b; }; /* 12-13 루프 quality: 단지 밖 걷는 높이를 실제로 그려진 지형 삼각형(5m 격자)에 — 비탈에서 0.3~1.3m 묻히고 평지에선 25cm 떠서 걷던 것(터널 위 산처럼 1.8m 넘게 높은 곳은 그대로) */ /* 12-08: 단지 밖은 차도·보도 띠 노면 위를 걸음(띠가 지형보다 0.4~0.55m 위) */
   /* 12-12 루프(걷기): 단지 남쪽(121)·북쪽(130)·광장(110)·아랫단(112)이 옹벽으로 끊겨 걸어 오갈 수 없었음 → 계단탑·옹벽 계단문으로 걸어 들어가면 반대편 층으로. door: 계단문을 여기서 그려 넣는 자리(벽면 점 c, n = 낮은 쪽) */
   const STAIRS = [{ name: '외부계단 2', c: [-60.57, 39.9], n: [-.867, .498], up: 3.2, lo: 3.0 }, { name: '외부계단 3', c: [72.09, 49.1], n: [-.87, .5], up: 4.7, lo: 3.0 },
@@ -127,23 +139,32 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
       if (d2 > 1e-9) { const d = Math.sqrt(d2); lx = qx + dx / d * r; lz = qz + dz / d * r; } else { const ax = b.hx - Math.abs(lx), az = b.hz - Math.abs(lz); if (ax < az) lx = Math.sign(lx || 1) * (b.hx + r); else lz = Math.sign(lz || 1) * (b.hz + r); }
       p.x = b.cx + lx * b.ux - lz * b.uz; p.z = b.cz + lx * b.uz + lz * b.ux; } }
 
+  /* 3인칭 카메라가 벽·건물·땅에 들어가지 않는 거리: 캐릭터 어깨에서 뒤로 15cm씩 더듬어 봄 */
+  const BIG = []; for (const k in D.BLD) for (const p of D.BLD[k].pieces) BIG.push([p.cx, p.cz, p.ux, p.uz, p.L / 2 + .2, D.DEP / 2 + .2, 1e9]); for (const e of D.WENT || []) { BIG.push([e.cx, e.cz, e.bux ?? e.ux, e.buz ?? e.uz, D.CORE_W / 2 + .2, D.CORE_D / 2 + .2, 1e9]); BIG.push([e.x, e.z, e.ux, e.uz, 2.4, 1.4, e.y + 3.6]); }
+  const cq = { x: 0, z: 0 }; let bigN = [], bigAt = 0;
+  function clearDist(ax, ay, az, dx, dy, dz, max) { if (performance.now() - bigAt > 400) { bigAt = performance.now(); bigN = BIG.filter(b => Math.hypot(b[0] - P.x, b[1] - P.z) < Math.max(b[4], b[5]) + 14); }
+    for (let t = .3; t <= max; t += .15) { const x = ax + dx * t, y = ay + dy * t, z = az + dz * t; if (y < gy(x, z) + .28) return t - .15;
+      for (const b of bigN) { const rx = x - b[0], rz = z - b[1]; if (y < b[6] && Math.abs(rx * b[2] + rz * b[3]) < b[4] && Math.abs(-rx * b[3] + rz * b[2]) < b[5]) return t - .15; }
+      if (oHit(x, z)) return t - .15; if (window.__wallCol) { cq.x = x; cq.z = z; if (window.__wallCol.push(cq, y - 1.3, .16, x, z)) return t - .15; } } return max; }
+
   function entranceFor(d, ho) {
     const E = (D.WENT || []).filter(e => e.d === d); if (!E.length) return null;
     let tx = E[0].x, tz = E[0].z;
     if (ho) { const m = /^(T?)(\d{3,4})$/i.exec(ho); if (m) { const n = +m[2], v = D.unitView(d, m[1] ? -(100 + n % 100) : n); if (v && !v.err) { tx = v.x; tz = v.z; } } }
     return E.reduce((a, e) => Math.hypot(e.x - tx, e.z - tz) < Math.hypot(a.x - tx, a.z - tz) ? e : a, E[0]); }
 
-  function start(d, ho, ty) {
-    const e = entranceFor(d, ho); if (!e) return false; dong = d;
+  function start(d, ho, pick) {
+    const e = entranceFor(d, ho); if (!e) return false; dong = d; newMe(pick).catch(er => console.warn('person', er));
     if (!on) saved = { near: camera.near, far: camera.far, fov: camera.fov, order: camera.rotation.order, sky: D.sky ? D.sky.scale.x : 1 };
     on = true; window.__walkOn = true; if (!stG) stairDoors(); stG.visible = true; if (rlG) rlG.visible = true; else if (!rlBusy) { rlBusy = true; setTimeout(railLoop, 700); } document.body.classList.add('walking'); ui.hidden = false; if (D.select) D.select(null);
     const k = 1.22 + 2.2; P.x = e.x - e.fx * k; P.z = e.z - e.fz * k; P.yaw = Math.atan2(e.fx, e.fz); P.pitch = -.04; /* 문 밖 2.2m, 건물 반대쪽(바깥)을 봄 */
     P.y = Math.max(gy(P.x, P.z), e.y - .2) + EYE;
     { const inDong = (x, z) => Object.values(D.BLD).some(b => b.pieces.some(p => { const rx = x - p.cx, rz = z - p.cz; return Math.abs(rx * p.ux + rz * p.uz) < p.L / 2 && Math.abs(-rx * p.uz + rz * p.ux) < D.DEP / 2; })); /* 12-12 루프: 116·113동처럼 문 앞 바로 옆이 옹벽이면(117동처럼 다른 건물 벽이어도) 첫 화면이 벽 정면이라 답답 → 더 트인 옆 방향을 봄 */ const y0 = D.levelAt(P.x, P.z), free = a => { for (let t = 2; t < 30; t++) { const x = P.x - Math.sin(a) * t, z = P.z - Math.cos(a) * t; if (inDong(x, z) || D.levelAt(x, z) - y0 > 2.5 || (D.polyDist(D.SITE, x, z) > -2.5 && D.groundAt(x, z) - y0 > 2.5)) return t; } return 30; }, f = free(P.yaw); if (f < 14) { const best = [1.25, -1.25, 1.75, -1.75].map(o => [free(P.yaw + o) - Math.abs(o), P.yaw + o]).sort((a, b) => b[0] - a[0])[0]; if (best[0] > f) P.yaw = best[1]; } }
+    { /* 나오는 장면: 문 앞에서 걸어 나오는 모습을 앞에서 보다가 뒤로 돌아가 따라감. 아무 키나 화면을 건드리면 바로 조종 */ C3.cur = 1.2; spd = 0; const out = { x: e.x - e.fx * 1.9, z: e.z - e.fz * 1.9 }; collide(out); intro = C3.on && Math.abs(gy(out.x, out.z) - (P.y - EYE)) < .4 ? { t0: performance.now() + 60000, w: 0, dx: -e.fx, dz: -e.fz, off: Math.atan2(e.fx, e.fz) - P.yaw + Math.PI } : null; if (C3.on) P.pitch = -.12; if (intro) { P.x = out.x; P.z = out.z; } }
     controls.enabled = false; camera.near = .25; camera.far = 9000; camera.fov = isTouch && innerWidth < innerHeight ? 76 : 68; camera.rotation.order = 'YXZ'; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(.3);
     $('#wkTop b').textContent = d + '동 공동현관 앞'; $('#wkTop span').textContent = '단지를 걸어 보세요. 동 사이 길·놀이터·상가까지 갈 수 있습니다.';
     $('#wkHome').hidden = !home; nearCols(); return true; }
-  function exit() { if (!on) return; on = false; window.__walkOn = false; if (stG) stG.visible = false; if (rlG) rlG.visible = false; if (window.__treeLOD) window.__treeLOD(null); if (window.__wkFac) window.__wkFac(null); document.body.classList.remove('walking'); ui.hidden = true;
+  function exit() { if (!on) return; on = false; window.__walkOn = false; if (stG) stG.visible = false; if (rlG) rlG.visible = false; if (me) me.group.visible = me.shadow.mesh.visible = false; intro = null; if (window.__treeLOD) window.__treeLOD(null); if (window.__wkFac) window.__wkFac(null); document.body.classList.remove('walking'); ui.hidden = true;
     camera.near = saved.near; camera.far = saved.far; camera.fov = saved.fov; camera.rotation.order = saved.order; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(saved.sky);
     controls.enabled = true; const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); D.goTo([P.x - fx * 160, P.y + 110, P.z - fz * 160], [P.x, P.y, P.z], 1.8);
     try { history.replaceState(null, '', location.pathname); } catch (er) {} }
@@ -152,10 +173,14 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
   document.querySelectorAll('#bar [data-v]').forEach(b => b.addEventListener('click', exit, true));
 
   /* 입력 */
-  addEventListener('keydown', e => { if (!on || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; keys[e.code] = true; if (e.code === 'Escape') exit(); if (/^Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keydown', e => { if (!on || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; keys[e.code] = true; if (intro && /^(Key[WASDQE]|Arrow)/.test(e.code)) intro.skip = 1; if (e.code === 'KeyV' && !e.repeat) setView(!C3.on); if (e.code === 'Escape') exit(); if (/^Arrow|Space/.test(e.code)) e.preventDefault(); });
   addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
   let drag = null, joyId = null, jv = { x: 0, y: 0, r: 0 };
-  canvas.addEventListener('pointerdown', e => { if (!on) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  /* 가까이/멀리: 휠, 휴대폰은 두 손가락 */
+  canvas.addEventListener('wheel', e => { if (!on || !C3.on) return; e.preventDefault(); C3.d = Math.max(1.6, Math.min(8, C3.d * Math.exp(Math.max(-100, Math.min(100, e.deltaY)) * .0012))); }, { passive: false });
+  const tp = new Map(); let pinch = 0; canvas.addEventListener('pointerdown', e => { if (on && e.pointerType === 'touch') { tp.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; } }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { tp.delete(e.pointerId); pinch = 0; });
+  addEventListener('pointermove', e => { if (!tp.has(e.pointerId)) return; tp.set(e.pointerId, [e.clientX, e.clientY]); if (tp.size !== 2) return; drag = null; const [a, b] = [...tp.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch && C3.on) C3.d = Math.max(1.6, Math.min(8, C3.d * pinch / Math.max(20, l))); pinch = l; });
+  canvas.addEventListener('pointerdown', e => { if (!on) return; if (intro) intro.skip = 1; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
   addEventListener('pointermove', e => { if (!on || !drag || drag.id !== e.pointerId) return; const k = isTouch ? .006 : .0042; P.yaw -= (e.clientX - drag.x) * k; P.pitch = Math.max(-1.3, Math.min(1.25, P.pitch - (e.clientY - drag.y) * k)); drag.x = e.clientX; drag.y = e.clientY; });
   addEventListener('pointerup', e => { if (drag && drag.id === e.pointerId) drag = null; }); addEventListener('pointercancel', () => { drag = null; });
   const jm = e => { if (e.pointerId !== joyId) return; const r = joy.getBoundingClientRect(); let dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(dx, dy), rn = Math.max(0, Math.min(1, (l - 1.05) / .45)); if (l > 1) { dx /= l; dy /= l; } jv = { x: dx, y: dy, r: rn }; knob.style.transform = `translate(${dx * (34 + 18 * rn)}px,${dy * (34 + 18 * rn)}px)`; knob.style.background = rn > .02 ? `rgba(255,${238 - rn * 90 | 0},${225 - rn * 165 | 0},.95)` : ''; }; /* 12-08 사용자: 모바일 조이스틱을 원 밖까지 멀리 당기면 달리기 — 원 테두리(1.05배)부터 1.5배까지 당긴 만큼 걷기 1.5 → 달리기 4.5m/s(Shift와 같음), 손잡이가 바깥으로 더 따라가며 주황빛 */
@@ -174,27 +199,35 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
 
   window.__walkTick = dt => { if (!on) return false;
     const kf = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - jv.y, ks = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + jv.x, kr = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0) + (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0);
-    P.yaw += kr * dt * 1.7;
+    P.yaw += kr * dt * 1.7; const x0 = P.x, z0 = P.z; if (intro && !intro.go && me && (window.__loaded || !document.getElementById('loading') || document.getElementById('loading').classList.contains('done'))) { intro.go = 1; intro.t0 = performance.now() + 350; } /* 로딩 화면이 걷힌 뒤에 나오기 시작 */ if (intro && (jv.x || jv.y)) intro.skip = 1;
     const run = keys.ShiftLeft || keys.ShiftRight || jv.r > .5, sp = (keys.ShiftLeft || keys.ShiftRight ? 4.5 : 1.5 + 3 * jv.r) * dt, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
-    if ((kf || ks) && !stBusy) { const p = { x: P.x + (fx * kf + rx * ks) * sp, z: P.z + (fz * kf + rz * ks) * sp }; if (performance.now() - colAt > 400) nearCols(); collide(p); if (oHit(p.x, p.z)) { if (!oHit(p.x, P.z)) p.z = P.z; else if (!oHit(P.x, p.z)) p.x = P.x; else { p.x = P.x; p.z = P.z; } }
+    const it = intro ? (performance.now() - intro.t0) / 1000 : 9, aw = it > .35 && it < 2.3 && !intro.skip; /* 나오는 장면의 자동 걸음 */
+    if ((kf || ks || aw) && !stBusy) { const nl = Math.max(1, Math.hypot(kf, ks)), p = aw ? { x: P.x + intro.dx * 1.35 * dt, z: P.z + intro.dz * 1.35 * dt } : { x: P.x + (fx * kf + rx * ks) / nl * sp, z: P.z + (fz * kf + rz * ks) / nl * sp }; if (performance.now() - colAt > 400) nearCols(); collide(p); if (oHit(p.x, p.z)) { if (!oHit(p.x, P.z)) p.z = P.z; else if (!oHit(P.x, p.z)) p.x = P.x; else { p.x = P.x; p.z = P.z; } }
       if (window.__wallCol) { const f0 = gy(P.x, P.z); window.__wallCol.push(p, f0, .3, P.x, P.z); collide(p); } /* 12-08 사용자: 건물·벽은 1층 높이(발 +0.6~2m)에서만 막고, 나무·풀은 충돌에서 뺌(나무 자리 막기 없앰) */
       const g0 = gy(P.x, P.z), dr0 = drv(P.x, P.z) > -1e8, ok = (x, z) => { const d = gy(x, z) - g0; if (dr0 !== drv(x, z) > -1e8 && inSite(x, z) && inSite(P.x, P.z)) return false; /* 12-13: 지하주차장 진입 차로와 그 위 데크 사이는 옹벽 — 입구로만 드나듦 */ if (window.__libY && Math.abs(d) > .6 && window.__libY(P.x, P.z) > -1e8 !== window.__libY(x, z) > -1e8) return false; /* 12-13: 도서관 앞마당 가장자리 유리 난간·기단 옹벽 */ return d < 1.2 && (d > -1.5 || !inSite(x, z)); }; if (ok(p.x, p.z)) { P.x = p.x; P.z = p.z; } else if (ok(p.x, P.z)) P.x = p.x; else if (ok(P.x, p.z)) P.z = p.z; /* 1.2m 넘는 옹벽은 못 올라가고, 12-12: 단지 안에서는 1.5m 넘는 옹벽 아래로도 안 떨어짐(층은 계단문·바깥 길로 오감 — 격자 계산으로 갇히는 자리 0 확인, 3m 기준이면 6.1m 턱에 갇힘). 막히면 옹벽을 따라 미끄러짐 */ }
     stairs(fx * kf + rx * ks, fz * kf + rz * ks, !!(kf || ks));
     if (performance.now() - lodAt > 200 || (Math.abs(P.yaw - lodYaw) > .5 && performance.now() - lodAt > 50)) { /* 12-13 루프 perf: 빨리 돌아서면 0.2초를 안 기다리고 바로 다시 고름 */ lodYaw = P.yaw; lodAt = performance.now(); if (window.__treeLOD) window.__treeLOD(P.x, P.z); if (window.__wkFac) window.__wkFac(P.x, P.z); } /* 12-07 루프: 둘레 나무·관목만 촘촘한 모양 */
     const ty = gy(P.x, P.z) + EYE; P.y += (ty - P.y) * Math.min(1, dt * (ty < P.y ? 6 : 10));
+    const mvx = P.x - x0, mvz = P.z - z0, ml = Math.hypot(mvx, mvz), vNow = ml < 1 ? ml / Math.max(dt, .004) : 0; spd += (vNow - spd) * Math.min(1, dt * 12);
+    if (me) { const g = me.group, show = C3.on; if (aw) C3.yaw = Math.atan2(intro.dx, intro.dz); else if (ml > 1e-4 && vNow > .25 && ml < 1) C3.yaw = Math.atan2(mvx, mvz); let dy = C3.yaw - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); if (!g.visible) { g.rotation.y = C3.yaw; dy = 0; } const st = dy * Math.min(1, dt * 9); g.rotation.y += st; trn += (st / Math.max(dt, .004) - trn) * Math.min(1, dt * 6);
+      { const fy = floorY(P.x, P.z); footY = footY === null || Math.abs(fy - footY) > 1.3 ? fy : footY + (fy - footY) * Math.min(1, dt * 11); } g.position.set(P.x, footY, P.z); g.visible = me.shadow.mesh.visible = show; if (show) { me.update(dt, spd, trn); me.shadow.draw(!!window.__eve); } }
+    if (C3.on) { let off = 0; if (intro) { if (it > 3.9) intro = null; else { const t = Math.max(0, Math.min(1, (it - 2.1) / 1.7)); off = intro.off; off = Math.atan2(Math.sin(off), Math.cos(off)); if (Math.abs(off) < .01) off = 0; off *= 1 - t * t * (3 - 2 * t); } if (intro && intro.skip) { intro.s = (intro.s ?? 1) * Math.exp(-dt * 7); off *= intro.s; if (intro.s < .02) { intro = null; off = 0; } } }
+      const H = me ? me.height : 1.7, yw = P.yaw + off, cp = Math.cos(P.pitch), bx = Math.sin(yw) * cp, by = -Math.sin(P.pitch), bz = Math.cos(yw) * cp, sd = (innerWidth < innerHeight ? .12 : C3.side) * Math.min(1, C3.cur / 2), ay = P.y - EYE + H * .90; let ax = P.x + Math.cos(yw) * sd, az = P.z - Math.sin(yw) * sd; if (window.__wallCol) { cq.x = ax; cq.z = az; if (window.__wallCol.push(cq, ay - 1.3, .2, P.x, P.z)) { ax = P.x; az = P.z; } }
+      const far = clearDist(ax, ay, az, bx, by, bz, C3.d); C3.cur = far < C3.cur ? far : C3.cur + (far - C3.cur) * Math.min(1, dt * 3.5); const d = Math.max(.1, C3.cur);
+      if (me && d < .55) me.group.visible = false; camera.position.set(ax + bx * d, Math.max(ay + by * d, gy(ax + bx * d, az + bz * d) + .25), az + bz * d); camera.rotation.set(P.pitch, yw, 0); camera.updateMatrixWorld(); controls.target.set(P.x, P.y, P.z); return true; }
     const bob = (kf || ks) ? Math.sin(performance.now() * (run ? .016 : .011)) * .025 : 0;
     camera.position.set(P.x, P.y + bob, P.z); camera.rotation.set(P.pitch, P.yaw, 0); camera.updateMatrixWorld();
     controls.target.set(P.x + fx * 10, P.y, P.z + fz * 10);
     return true; };
 
   /* 동 카드: 공동현관 앞에서 걸어 보기 */
-  const cl = document.getElementById('cd-l'); if (cl) cl.addEventListener('click', e => { const a = e.target.closest('[data-walk]'); if (!a) return; e.preventDefault(); home = null; type = null; start(+a.dataset.walk); });
+  const cl = document.getElementById('cd-l'); if (cl) cl.addEventListener('click', e => { const a = e.target.closest('[data-walk]'); if (!a) return; e.preventDefault(); home = null; type = null; const d = +a.dataset.walk; import('./pick.js' + new URL(import.meta.url).search).then(m => m.pickPerson()).then(n => { if (n) start(d, null, n); }).catch(er => { console.warn('pick', er); start(d); }); }); /* 12-14 사용자: 나가기 전에 캐릭터 고르기 */
 
-  const api = { start, exit, get on() { return on; }, P };
+  const api = { start, exit, get on() { return on; }, P, cam: C3, get me() { return me; }, get meNo() { return meNo; }, newMe };
   window.__walk = api;
   if (!isTouch && !/[?&]cap=/.test(location.search)) { /* 12-13 루프 perf: 걷기를 처음 누를 때 계단문 만들기·셰이더 준비가 몰려 멈칫하던 것 → 조감도가 다 뜬 뒤 한가할 때 미리(안 보이게) */ const prep = () => { if (stG || on) return; if (!window.__loaded) { setTimeout(prep, 1000); return; } const go = () => { if (stG || on) return; stairDoors(); stG.visible = false; try { D.renderer.compile(stG, camera, D.scene); } catch (e) { console.warn('walkPrep', e); } }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : go(); }; setTimeout(prep, 4000); }
   /* 주소 ?walk=109-1001&type=55A → 바로 그 동 공동현관 앞 */
   const q = new URLSearchParams(location.search), w = q.get('walk');
-  if (w) { const m = /^(\d{3})(?:-(T?\d{3,4}))?$/i.exec(w); if (m) { home = m[2] ? m[1] + '-' + m[2].toUpperCase() : null; type = (q.get('type') || '').toUpperCase() || null; start(+m[1], m[2] || null); } }
+  if (w) { const m = /^(\d{3})(?:-(T?\d{3,4}))?$/i.exec(w); if (m) { home = m[2] ? m[1] + '-' + m[2].toUpperCase() : null; type = (q.get('type') || '').toUpperCase() || null; start(+m[1], m[2] || null, +q.get('me') || 0); } }
   return api;
 }
