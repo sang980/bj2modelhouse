@@ -1,0 +1,132 @@
+/* 주민 만남 방 하나 — 접속·위치·채팅·신고·차단. Cloudflare 전용 부분은 worker.js에만 있음.
+   아무도 움직이지 않을 때는 잠들어(hibernation) 무료 한도를 쓰지 않도록 타이머를 두지 않음. */
+import { cleanChat, cleanName } from './filter.js';
+
+export const MAX = 60;              /* 동시에 걷는 사람 */
+const NEAR = 120;                   /* 이보다 멀면 위치를 다섯 번에 한 번만 보냄 */
+const DAY = 864e5, KEEP_CHAT = DAY, KEEP_REPORT = 30 * DAY, STALE = 150e3;
+const WHY = ['욕설·비방', '도배·광고', '개인정보', '성적인 말', '기타'];
+const enc = new TextEncoder();
+const hex = async (s, n) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))].slice(0, n).map(b => b.toString(16).padStart(2, '0')).join('');
+const stamp = t => String(t).padStart(14, '0');
+
+export class Room {
+  constructor(ctx, env = {}) {
+    this.ctx = ctx; this.env = env; this.st = ctx.storage; this.m = new Map(); this.rate = new Map(); this.wrong = new Map(); this.swept = 0;
+    for (const ws of ctx.getWebSockets()) { const a = ws.deserializeAttachment(); if (a) this.m.set(ws, a); } /* 잠들었다 깨어남 */
+  }
+  async cfg() { if (!this.c) { this.c = await this.st.get('cfg') || null; if (!this.c) { this.c = { salt: crypto.randomUUID(), code: '' }; await this.st.put('cfg', this.c); } } return this.c; }
+  get people() { return [...this.m].filter(([, a]) => a.id); }
+  send(ws, o) { try { ws.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch (e) { } }
+  all(o, but) { const s = JSON.stringify(o); for (const [ws] of this.people) if (ws !== but) this.send(ws, s); }
+  no(ws, why, bye = true) { this.send(ws, { t: 'no', why }); if (bye) { this.m.delete(ws); try { ws.close(4000, why); } catch (e) { } } }
+
+  async info() { const c = await this.cfg(); this.sweep(true); return { n: this.people.length, max: MAX, code: !!c.code }; }
+
+  /* 새 연결(아직 별명을 안 보낸 상태) */
+  async connect(ws, ip) {
+    const c = await this.cfg(), iph = await hex(c.salt + '|ip|' + ip, 8), now = Date.now(); this.sweep(true);
+    this.ctx.acceptWebSocket(ws); const a = { iph, at: now }; this.m.set(ws, a); ws.serializeAttachment(a);
+    const b = await this.st.get('ban:ip:' + iph); if (b && b.until > now) return this.no(ws, 'ban');
+    if ([...this.m.values()].filter(q => q.iph === iph).length > 12) return this.no(ws, 'full'); /* 같은 공유기에서 지나치게 많은 연결 */
+  }
+  /* 끊긴 줄 모르고 남은 연결 정리 */
+  sweep(force) {
+    const now = Date.now(); if (!force && now - this.swept < 30e3) return; this.swept = now;
+    for (const [ws, a] of [...this.m]) { const p = this.ctx.getWebSocketAutoResponseTimestamp ? this.ctx.getWebSocketAutoResponseTimestamp(ws) : null, seen = Math.max(a.at || 0, a.seen || 0, p ? +p : 0);
+      if (now - seen > (a.id ? STALE : 20e3)) { this.gone(ws); try { ws.close(4001, 'idle'); } catch (e) { } } } }
+  gone(ws) { const a = this.m.get(ws); this.m.delete(ws); this.rate.delete(ws); if (a && a.id && ![...this.m.values()].some(q => q.id === a.id)) this.all({ t: 'out', id: a.id }); }
+
+  /* 종류별 속도 제한: 초당 r개, 한꺼번에 n개까지 */
+  take(ws, k, r, n) { let L = this.rate.get(ws); if (!L) this.rate.set(ws, L = {}); const now = Date.now(), q = L[k] || (L[k] = { v: n, t: now }); q.v = Math.min(n, q.v + (now - q.t) / 1000 * r); q.t = now; if (q.v < 1) return false; q.v--; return true; }
+
+  async message(ws, raw) {
+    const a = this.m.get(ws); if (!a) return;
+    if (typeof raw !== 'string' || raw.length > 900) return;
+    if (!this.take(ws, 'any', 14, 40)) { a.over = (a.over || 0) + 1; if (a.over > 300) { this.gone(ws); this.no(ws, 'fast'); } return; }
+    let d; try { d = JSON.parse(raw); } catch (e) { return; } if (!d || typeof d !== 'object') return;
+    if (d.t === 'hi') return this.hi(ws, a, d);
+    if (!a.id) return;
+    a.seen = Date.now(); this.sweep();
+    if (d.t === 'p') return this.pos(ws, a, d.p);
+    if (d.t === 'k' && Number.isInteger(d.c) && d.c >= 1 && d.c <= 20 && d.c !== a.c && this.take(ws, 'k', .2, 3)) { a.c = d.c; ws.serializeAttachment(this.keep(a)); return this.all({ t: 'in', id: a.id, n: a.n, c: a.c, p: a.p }, ws); } /* 다른 캐릭터로 바꿈 */
+    if (d.t === 'c') return this.chat(ws, a, d.m);
+    if (d.t === 'r') return this.report(ws, a, d);
+  }
+
+  async hi(ws, a, d) {
+    if (a.id || a.busy) return; a.busy = true;
+    try {
+      const c = await this.cfg(), now = Date.now();
+      if (c.code) { const w = this.wrong.get(a.iph) || { n: 0, t: now }; if (now - w.t > 600e3) { w.n = 0; w.t = now; } if (w.n >= 10) return this.no(ws, 'wait'); if (String(d.k || '').trim() !== c.code) { w.n++; this.wrong.set(a.iph, w); return this.no(ws, 'code'); } }
+      const uid = String(d.u || ''); if (!/^[\w-]{20,60}$/.test(uid)) return this.no(ws, 'bad');
+      let n = cleanName(d.n); if (!n) return this.no(ws, 'name');
+      const id = await hex(c.salt + '|id|' + uid, 6), ban = await this.st.get('ban:' + id); if (ban && ban.until > now) return this.no(ws, 'ban');
+      if (!this.m.has(ws)) return;
+      for (const [o, q] of [...this.m]) if (o !== ws && q.id === id) this.no(o, 'twin'); /* 같은 사람이 다른 창에서 들어옴 */
+      const P = this.people; if (P.length >= MAX) return this.no(ws, 'full');
+      const used = new Set(P.map(([, q]) => q.n)); if (used.has(n)) { let k = 2; while (used.has(n + k)) k++; n += k; }
+      a.id = id; a.n = n; a.c = Number.isInteger(d.c) && d.c >= 1 && d.c <= 20 ? d.c : 1; a.p = this.okPos(d.p) || [0, 0, 0, 0, 0]; a.seen = now; ws.serializeAttachment(this.keep(a));
+      this.send(ws, { t: 'ok', id, n, max: MAX, list: P.map(([, q]) => ({ id: q.id, n: q.n, c: q.c, p: q.p })) });
+      this.all({ t: 'in', id, n, c: a.c, p: a.p }, ws);
+    } finally { a.busy = false; }
+  }
+  keep(a) { return { iph: a.iph, at: a.at, seen: a.seen, id: a.id, n: a.n, c: a.c, p: a.p }; }
+  okPos(p) { if (!Array.isArray(p) || p.length !== 5 || !p.every(Number.isFinite)) return null; const [x, y, z, w, s] = p; if (Math.abs(x) > 3000 || Math.abs(z) > 3000 || Math.abs(y) > 400) return null; const r = v => Math.round(v * 100) / 100; return [r(x), r(y), r(z), r(Math.atan2(Math.sin(w), Math.cos(w))), r(Math.max(0, Math.min(6, s)))]; }
+  pos(ws, a, raw) {
+    if (!this.take(ws, 'p', 7, 14)) return; const p = this.okPos(raw); if (!p) return; a.p = p; a.k = (a.k || 0) + 1;
+    const s = JSON.stringify({ t: 'p', id: a.id, p }), every = p[4] === 0 || a.k % 5 === 0;
+    for (const [o, q] of this.people) if (o !== ws && (every || Math.hypot(q.p[0] - p[0], q.p[2] - p[2]) < NEAR)) this.send(o, s);
+    const now = Date.now(); if (p[4] === 0 || now - (a.sv || 0) > 3000) { a.sv = now; ws.serializeAttachment(this.keep(a)); }
+  }
+
+  async chat(ws, a, raw) {
+    if (typeof raw !== 'string') return; const now = Date.now();
+    if (!this.take(ws, 'c', .6, 4)) return this.send(ws, { t: 'tip', why: 'slow' });
+    const { text, masked } = cleanChat(raw); if (!text) return;
+    if (a.last === text && now - a.lastAt < 15e3) return this.send(ws, { t: 'tip', why: 'same' }); a.last = text; a.lastAt = now;
+    const mute = await this.st.get('mute:' + a.id); if (mute && mute.until > now) return this.send(ws, { t: 'tip', why: 'mute' });
+    this.all({ t: 'c', id: a.id, n: a.n, m: text }); if (masked) this.send(ws, { t: 'tip', why: 'mask' });
+    await this.st.put('chat:' + stamp(now) + ':' + a.id, { id: a.id, n: a.n, m: text, at: now }); await this.wake();
+  }
+  async wake() { if (!this.alarmOn && !(await this.st.getAlarm())) await this.st.setAlarm(Date.now() + 36e5); this.alarmOn = true; }
+
+  async report(ws, a, d) {
+    if (!this.take(ws, 'r', 1 / 60, 4)) return this.send(ws, { t: 'tip', why: 'slow' });
+    const id = String(d.id || ''); if (!/^[0-9a-f]{12}$/.test(id) || id === a.id) return; const now = Date.now();
+    const log = [...(await this.st.list({ prefix: 'chat:', reverse: true, limit: 400 })).values()].filter(q => q.id === id), who = this.people.find(([, q]) => q.id === id);
+    if (!who && !log.length) return;
+    const old = [...(await this.st.list({ prefix: 'rep:' + id + ':' })).values()]; if (old.some(q => q.by === a.id && now - q.at < DAY)) return this.send(ws, { t: 'tip', why: 'reported' });
+    const rep = { id, n: who ? who[1].n : log[0].n, iph: who ? who[1].iph : '', by: a.id, byIp: a.iph, why: WHY[d.y] || WHY[4], at: now, log: log.slice(0, 10).reverse().map(q => q.m) };
+    await this.st.put('rep:' + id + ':' + stamp(now), rep); await this.wake(); this.send(ws, { t: 'tip', why: 'reported' });
+    /* 서로 다른 곳의 세 사람이 하루 안에 신고하면 하루 동안 채팅 정지 */
+    const L = [...old, rep].filter(q => now - q.at < DAY); if (new Set(L.map(q => q.by)).size >= 3 && new Set(L.map(q => q.byIp)).size >= 3) { await this.st.put('mute:' + id, { n: rep.n, until: now + DAY }); if (who) this.send(who[0], { t: 'tip', why: 'mute' }); }
+  }
+
+  /* 한 시간마다: 하루 지난 채팅, 한 달 지난 신고, 끝난 정지를 지움 */
+  async alarm() {
+    const now = Date.now(), del = []; let left = 0;
+    for (const [k, v] of await this.st.list({ prefix: 'chat:' })) now - v.at > KEEP_CHAT ? del.push(k) : left++;
+    for (const [k, v] of await this.st.list({ prefix: 'rep:' })) now - v.at > KEEP_REPORT ? del.push(k) : left++;
+    for (const pre of ['mute:', 'ban:']) for (const [k, v] of await this.st.list({ prefix: pre })) v.until < now ? del.push(k) : left++;
+    for (let i = 0; i < del.length; i += 100) await this.st.delete(del.slice(i, i + 100));
+    this.alarmOn = left > 0; if (left) await this.st.setAlarm(now + 36e5);
+  }
+
+  /* 관리 화면(비밀번호 확인은 여기서) */
+  async admin(key, d, ip) {
+    const c = await this.cfg(), want = this.env.ADMIN_KEY || ''; if (want.length < 10) return { err: 'off' };
+    const iph = await hex(c.salt + '|ip|' + ip, 8), now = Date.now(), w = this.wrong.get('a' + iph) || { n: 0, t: now }; if (now - w.t > 600e3) { w.n = 0; w.t = now; } if (w.n >= 10) return { err: 'wait' };
+    if (await hex(c.salt + key, 32) !== await hex(c.salt + want, 32)) { w.n++; this.wrong.set('a' + iph, w); return { err: 'key' }; }
+    const id = /^[0-9a-f]{12}$/.test(d.id || '') ? d.id : null;
+    if (d.op === 'code') { c.code = plainCode(d.code); await this.st.put('cfg', c); }
+    if (d.op === 'ban' && id) { const days = Math.max(1, Math.min(365, +d.days || 7)), v = { n: String(d.n || '').slice(0, 12), until: now + days * DAY }; await this.st.put('ban:' + id, v); let iph = ''; for (const [ws, a] of this.people) if (a.id === id) { iph = a.iph; this.gone(ws); this.no(ws, 'ban'); } if (d.ip) { if (!iph) for (const q of (await this.st.list({ prefix: 'rep:' + id + ':' })).values()) iph = q.iph || iph; if (iph) await this.st.put('ban:ip:' + iph, v); } await this.wake(); }
+    if (d.op === 'free' && typeof d.k === 'string' && /^(ban|mute):/.test(d.k)) await this.st.delete(d.k);
+    if (d.op === 'done' && id) await this.st.delete([...(await this.st.list({ prefix: 'rep:' + id + ':' })).keys()].slice(0, 128));
+    const off = []; for (const pre of ['mute:', 'ban:']) for (const [k, v] of await this.st.list({ prefix: pre })) if (v.until > now) off.push({ k, ...v });
+    return { n: this.people.length, max: MAX, code: c.code, now: this.people.map(([, a]) => ({ id: a.id, n: a.n })), off,
+      rep: [...(await this.st.list({ prefix: 'rep:', limit: 500 })).values()].map(({ id, n, why, at, log }) => ({ id, n, why, at, log })).sort((a, b) => b.at - a.at),
+      chat: [...(await this.st.list({ prefix: 'chat:', reverse: true, limit: 100 })).values()] };
+  }
+}
+const plainCode = s => String(s || '').trim().slice(0, 20);

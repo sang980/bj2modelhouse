@@ -1,0 +1,2 @@
+# Cloudflare 설정의 Variables and Secrets에 넣는 값(10자 이상). 이 파일에는 실제 비밀번호를 적지 마세요.
+ADMIN_KEY=

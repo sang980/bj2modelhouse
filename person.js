@@ -8,7 +8,9 @@ const RUN = { hip: [36, 31, 18, 4, -10, -16, 0, 24, 43, 45], knee: [20, 38, 40, 
 const cyc = (a, t) => { t = (t - Math.floor(t)) * 10; const i = Math.floor(t), f = t - i, g = k => a[(i + k + 10) % 10], p0 = g(-1), p1 = g(0), p2 = g(1), p3 = g(2); return p1 + .5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0))); };
 const mix = (a, b, t) => a + (b - a) * t;
 
-export async function makePerson(T, url, o = {}) {
+/* 같은 캐릭터가 여럿이어도 모양은 한 번만 내려받아 나눠 씀 */
+const GEO = new Map();
+async function loadGeo(T, url) {
   const buf = await (await fetch(url)).arrayBuffer(), dv = new DataView(buf);
   if (dv.getUint32(0, true) !== 0x31535250) throw new Error('person.bin');
   const nv = dv.getUint32(4, true), ni = dv.getUint32(8, true), nj = dv.getUint32(12, true); let at = 16;
@@ -20,6 +22,10 @@ export async function makePerson(T, url, o = {}) {
   geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(n3, 3)); geo.setAttribute('color', new T.BufferAttribute(colr, 4, true));
   geo.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new T.BufferAttribute(sw, 4, true)); geo.setIndex(new T.BufferAttribute(ix, 1));
   geo.userData.live = true; geo.boundingSphere = new T.Sphere(new T.Vector3(0, .9, 0), 1.4); geo.boundingBox = new T.Box3(new T.Vector3(-.7, 0, -.7), new T.Vector3(.7, 1.9, .7));
+  return { geo, J, nj }; }
+
+export async function makePerson(T, url, o = {}) {
+  let job = GEO.get(url); if (!job) { job = loadGeo(T, url); GEO.set(url, job); job.catch(() => GEO.delete(url)); } const { geo, J, nj } = await job;
 
   const group = new T.Group(), bones = []; for (let i = 0; i < nj; i++) { const b = new T.Bone(), p = PAR[i]; b.position.set(J[i * 3] - (p < 0 ? 0 : J[p * 3]), J[i * 3 + 1] - (p < 0 ? 0 : J[p * 3 + 1]), J[i * 3 + 2] - (p < 0 ? 0 : J[p * 3 + 2])); bones.push(b); if (p < 0) group.add(b); else bones[p].add(b); }
   group.updateMatrixWorld(true);
@@ -68,5 +74,5 @@ export async function makePerson(T, url, o = {}) {
       if (Math.hypot(cx - px, cz - pz) > .015) { px = cx; pz = cz; for (let i = 0; i < gp.count; i++) { const x = cx + base[i * 3], z = cz + base[i * 3 + 2]; let y = o.ground(x, z); if (Math.abs(y - p.y) > .9) y = p.y; gp.setXYZ(i, x, y + .025, z); } gp.needsUpdate = true; }
       cam.position.set(p.x, p.y + .85, p.z).addScaledVector(dir, 8); cam.lookAt(p.x, p.y + .85, p.z); cam.updateMatrixWorld(); M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).premultiply(B); u.pC.value.copy(p); u.pK.value = eve ? .25 : 1;
       const R = o.renderer, rt = R.getRenderTarget(); R.setRenderTarget(RT); R.render(sc, cam); R.setRenderTarget(rt); }, dispose() { RT.dispose(); g.dispose(); sm.dispose(); m2.material.dispose(); } }; }
-  return { group, mesh, shadow: sh, update, height: 1.71 * K, dispose() { geo.dispose(); mat.dispose(); sk.dispose(); if (sh) sh.dispose(); }, get moving() { return mv; } };
+  return { group, mesh, shadow: sh, update, height: 1.71 * K, dispose() { mat.dispose(); sk.dispose(); if (sh) sh.dispose(); }, get moving() { return mv; } };
 }

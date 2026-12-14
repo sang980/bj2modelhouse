@@ -1,0 +1,15 @@
+# 단지 걷기 - 주민 만남·채팅 서버 (무료 요금제로 동작)
+name = "bj2-meet"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ORIGINS = "https://sang980.github.io"
+
+[[durable_objects.bindings]]
+name = "TOWN"
+class_name = "Town"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Town"]
