@@ -108,6 +108,7 @@ export class Room {
     const now = Date.now(), del = []; let left = 0;
     for (const [k, v] of await this.st.list({ prefix: 'chat:' })) now - v.at > KEEP_CHAT ? del.push(k) : left++;
     for (const [k, v] of await this.st.list({ prefix: 'rep:' })) now - v.at > KEEP_REPORT ? del.push(k) : left++;
+    for (const [pre, ms] of [['try:', DAY], ['aok:', 90 * DAY]]) for (const [k, v] of await this.st.list({ prefix: pre })) now - v.at > ms ? del.push(k) : left++;
     for (const pre of ['mute:', 'ban:']) for (const [k, v] of await this.st.list({ prefix: pre })) v.until < now ? del.push(k) : left++;
     for (let i = 0; i < del.length; i += 100) await this.st.delete(del.slice(i, i + 100));
     this.alarmOn = left > 0; if (left) await this.st.setAlarm(now + 36e5);
@@ -115,9 +116,13 @@ export class Room {
 
   /* 관리 화면(비밀번호 확인은 여기서) */
   async admin(key, d, ip) {
-    const c = await this.cfg(), want = this.env.ADMIN_KEY || ''; if (want.length < 10) return { err: 'off' };
-    const iph = await hex(c.salt + '|ip|' + ip, 8), now = Date.now(), w = this.wrong.get('a' + iph) || { n: 0, t: now }; if (now - w.t > 600e3) { w.n = 0; w.t = now; } if (w.n >= 10) return { err: 'wait' };
-    if (await hex(c.salt + key, 32) !== await hex(c.salt + want, 32)) { w.n++; this.wrong.set('a' + iph, w); return { err: 'key' }; }
+    const c = await this.cfg(), want = String(this.env.ADMIN_KEY || ''); if (want.length < 4) return { err: 'off' };
+    /* 짧은 비밀번호도 마구 넣어 맞히지 못하게: 한 곳에서 5번 틀리면 1시간, 모두 합쳐 하루 40번 틀리면 그날은 전에 들어온 적 있는 곳만. 서버가 잠들어도 남도록 저장 */
+    const iph = await hex(c.salt + '|ip|' + ip, 8), now = Date.now(), fresh = (w, ms) => w && now - w.at < ms ? w : { n: 0, at: now };
+    const mine = fresh(await this.st.get('try:' + iph), 36e5), sum = fresh(await this.st.get('try:all'), DAY), known = await this.st.get('aok:' + iph);
+    if (mine.n >= 5 || (sum.n >= 40 && !known)) return { err: 'wait' };
+    if (await hex(c.salt + '|key|' + key, 32) !== await hex(c.salt + '|key|' + want, 32)) { mine.n++; sum.n++; await this.st.put('try:' + iph, mine); await this.st.put('try:all', sum); await this.wake(); return { err: 'key', left: 5 - mine.n }; }
+    if (mine.n) await this.st.delete('try:' + iph); if (!known || now - known.at > DAY) { await this.st.put('aok:' + iph, { at: now }); await this.wake(); }
     const id = /^[0-9a-f]{12}$/.test(d.id || '') ? d.id : null;
     if (d.op === 'code') { c.code = plainCode(d.code); await this.st.put('cfg', c); }
     if (d.op === 'ban' && id) { const days = Math.max(1, Math.min(365, +d.days || 7)), v = { n: String(d.n || '').slice(0, 12), until: now + days * DAY }; await this.st.put('ban:' + id, v); let iph = ''; for (const [ws, a] of this.people) if (a.id === id) { iph = a.iph; this.gone(ws); this.no(ws, 'ban'); } if (d.ip) { if (!iph) for (const q of (await this.st.list({ prefix: 'rep:' + id + ':' })).values()) iph = q.iph || iph; if (iph) await this.st.put('ban:ip:' + iph, v); } await this.wake(); }
