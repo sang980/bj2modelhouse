@@ -191,7 +191,7 @@ export function initSun(o) {
     /* 하늘 색: 낮 흰색 → 노을 → 밤 남색(그린 하늘·우리 집 사진 모두 곱해서) */
     if (s.alt >= 12) tint.setRGB(1, 1, 1); else if (s.alt >= 0) tint.setRGB(1, .8, .66).lerp(tmpC.setRGB(1, 1, 1), s.alt / 12);
     else if (s.alt >= -8) tint.setRGB(.15, .17, .32).lerp(tmpC.setRGB(.98, .66, .52), (s.alt + 8) / 8); else tint.setRGB(.13, .15, .28);
-    sky.material.color.copy(tint); if (window.__homeSky) window.__homeSky.children.forEach(m => m.material.color.copy(tint));
+    sky.material.color.copy(tint); if (window.__homeSky) window.__homeSky.traverse(m => { if (m.material) m.material.color.copy(tint); });
     skyFloor.material.color.setHex(0x8a9a7c).multiply(tint); if (o.getMode() !== 'doll') scene.background.setHex(0xcfdbe6).multiply(tint);
     /* 해·달·별 그림 */
     const sp = sky.position;
@@ -232,7 +232,7 @@ export function initSun(o) {
   function close() {
     if (!active) return; active = false; playing = false; setPlayIcon(); window.__sunSim = false;
     document.body.classList.remove('sun-on'); btn.setAttribute('aria-pressed', 'false'); P.hidden = true;
-    sunS.visible = moonS.visible = stars.visible = false; sky.material.color.set(0xffffff); if (window.__homeSky) window.__homeSky.children.forEach(m => m.material.color.set(0xffffff));
+    sunS.visible = moonS.visible = stars.visible = false; sky.material.color.set(0xffffff); if (window.__homeSky) window.__homeSky.traverse(m => { if (m.material) m.material.color.set(0xffffff); });
     sun.position.copy(SAVE.pos); sun.target.position.copy(SAVE.tgt); sun.color.copy(SAVE.col); const SC = sun.shadow.camera, c = SAVE.cam; Object.assign(SC, { left: c.l, right: c.r, top: c.t, bottom: c.b, near: c.n, far: c.f }); SC.updateProjectionMatrix();
     o.restore(prevTime); renderer.shadowMap.needsUpdate = true;
   }
