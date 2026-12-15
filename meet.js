@@ -84,7 +84,7 @@ export async function initMeet(o) {
       if (want && on) { if (was) note('연결이 끊겨 다시 들어가는 중입니다.'); if (++tries === 5) note('주민들과 연결하지 못했습니다. 계속 다시 시도합니다.'); again = setTimeout(join, Math.min(60e3, 1000 * 2 ** Math.min(tries, 7)) * (.7 + Math.random() * .6)); } draw(); };
     clearInterval(ping); ping = setInterval(() => send('ping'), 40e3); }
   function leave() { want = false; tries = 0; clearTimeout(again); clearInterval(ping); const s = ws; ws = null; wipe(); if (s) try { s.close(1000); } catch (e) { } draw(); }
-  const here = s => { const w = o.who(); return [r2(P.x), r2(P.y - EYE), r2(P.z), r2(w ? w.yaw : P.yaw + Math.PI), r2(w && w.r ? 20 + Math.min(19, s) : s)]; }; /* 12-15: 자전거를 탄 주민은 빠르기에 20을 더해 보냄(20 이상 = 자전거) */
+  const here = s => { const w = o.who(); return [r2(P.x), r2(w && w.y !== undefined ? w.y : P.y - EYE), r2(P.z), r2(w ? w.yaw : P.yaw + Math.PI), r2(w && w.r ? 20 + Math.min(19, s) : s)]; }; /* 12-15: 자전거를 탄 주민은 빠르기에 20을 더해 보냄(20 이상 = 자전거) */
   const snap = p => ({ t: performance.now(), x: p[0], y: p[1], z: p[2], a: p[3], s: p[4] });
   function add(d) { let q = all.get(d.id); if (q && q.c !== d.c) { drop(q); q = null; } if (!q) all.set(d.id, q = { id: d.id, c: d.c, d: 1e9, v: 0, tr: 0 }); q.n = d.n; q.q = [snap(d.p)]; if (q.tag) q.tag.b.textContent = d.n; }
   function got(d) {
