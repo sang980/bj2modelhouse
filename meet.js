@@ -50,6 +50,8 @@ export async function initMeet(o) {
   const note = t => { if (!t) return; nt.textContent = t; nt.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { nt.hidden = true; }, 4500); };
   const free = (x, y, z, dx, dy, dz, m) => { try { return o.free(x, y, z, dx, dy, dz, m); } catch (e) { return m; } };
   const end = q => q.q[q.q.length - 1];
+  /* 12-15 배드민턴: 채팅의 '배드민턴 같이 칠 사람' → 같이 치기·플레이 버튼, 경기 신호는 두 사람 사이에만 */
+  let game = null; import('./badminton.js' + V).then(m => { game = m.initBad({ T, D, P, ui: o.ui, box, isTouch, all, send: d => send(d), note, ground: o.ground, jump: o.jump, who: o.who, me: () => o.me ? o.me() : null, calm: () => { if (o.calm) o.calm(); } }); }).catch(e => console.warn('badminton', e));
 
   function draw() { const inn = !!my, n = all.size + 1; pn.hidden = !inn || !open; go.hidden = inn && open; box.classList.toggle('o', inn && open); go.textContent = !inn ? (want ? '연결하는 중' : '주민들과 다시 연결하기') : '채팅 · ' + n + '명' + (unread ? ' · 새 말 ' + unread : ''); $('#mtH b').textContent = n + '명이 걷는 중'; if (!whoE.hidden) people(); }
   function line(q, text) { const low = logE.scrollHeight - logE.scrollTop - logE.clientHeight < 40, d = el('div', q ? '' : 's'); if (q) { const me = q.id === my.id, b = el(me ? 'b' : 'button', '', q.n); if (!me) b.onclick = () => menu(q.id, q.n); d.dataset.id = q.id; d.append(b, document.createTextNode(text)); } else d.textContent = text; logE.append(d); while (logE.childElementCount > 80) logE.firstChild.remove(); if (low || !open) logE.scrollTop = 1e6; if (q && !open) { unread++; draw(); } }
@@ -74,7 +76,7 @@ export async function initMeet(o) {
       f.onsubmit = ev => { ev.preventDefault(); const n = i1.value.replace(/\s/g, ''); if (!/^[가-힣a-zA-Z0-9]{2,8}$/.test(n)) { e.textContent = '별명은 한글·영문·숫자 2~8자로 정해 주세요.'; i1.focus(); return; } const same = n === nm; nm = n; put('mtN', n); if (i2) put('mtK', i2.value.trim()); close(); if (same && my) return; leave(); join(); }; }); }
 
   const send = d => { if (ws && ws.readyState === 1) ws.send(typeof d === 'string' ? d : JSON.stringify(d)); };
-  function wipe() { if (my && my.tag) my.tag.w.remove(); my = null; for (const q of all.values()) drop(q); all.clear(); dots(); }
+  function wipe() { if (game) game.stop(); if (my && my.tag) my.tag.w.remove(); my = null; for (const q of all.values()) drop(q); all.clear(); dots(); }
   function join() { want = true; clearTimeout(again); draw(); if (ws || !on) return; const w = o.who(); if (!w) { again = setTimeout(join, 300); return; }
     const s = ws = new WS(SERVER.replace(/^http/, 'ws') + '/ws'); let no = '';
     s.onopen = () => { const q = o.who() || w; lastC = q.c; send({ t: 'hi', u: uid, n: nm, k: get('mtK'), c: q.c, p: here(0) }); };
@@ -90,9 +92,10 @@ export async function initMeet(o) {
   function got(d) {
     if (d.t === 'ok') { my = { id: d.id, n: d.n }; tries = 0; last = null; d.list.forEach(add); logE.replaceChildren(); line(null, d.n + ' 님으로 들어왔습니다. 지금 ' + (all.size + 1) + '명이 함께 걷고 있습니다.'); line(null, '동·호수, 전화번호, 실명은 적지 마세요. 채팅은 신고 확인을 위해 하루 동안 보관합니다.'); if (fresh) { fresh = false; note(d.n + ' 이름으로 주민들과 함께 걷습니다. 별명은 채팅 창에서 바꿀 수 있습니다.'); } draw(); return; } if (!my) return;
     if (d.t === 'in') { const was = all.has(d.id); add(d); if (!was && !hid.has(d.id)) line(null, d.n + ' 님이 들어왔습니다.'); draw(); }
-    else if (d.t === 'out') { const q = all.get(d.id); if (q) { drop(q); all.delete(d.id); if (!hid.has(d.id)) line(null, q.n + ' 님이 나갔습니다.'); draw(); } }
+    else if (d.t === 'out') { if (game) game.out(d.id); const q = all.get(d.id); if (q) { drop(q); all.delete(d.id); if (!hid.has(d.id)) line(null, q.n + ' 님이 나갔습니다.'); draw(); } }
     else if (d.t === 'p') { const q = all.get(d.id); if (q) { const e = snap(d.p); if (!end(q).s && e.t - end(q).t > 400) q.q.push({ ...end(q), t: e.t - 200 }); q.q.push(e); if (q.q.length > 12) q.q.shift(); } }
-    else if (d.t === 'c') { if (hid.has(d.id)) return; line(d, d.m); say(d.id === my.id ? my : all.get(d.id), d.m); }
+    else if (d.t === 'c') { if (hid.has(d.id)) return; line(d, d.m); say(d.id === my.id ? my : all.get(d.id), d.m); if (game) game.chat(d, d.id === my.id); }
+    else if (d.t === 'g') { if (game && !hid.has(d.id)) game.got(d); }
     else if (d.t === 'tip') note(TIP[d.why]); }
 
   /* 이름표·말풍선: 벽 뒤에 있으면 감춤 */
@@ -113,7 +116,7 @@ export async function initMeet(o) {
 
   let dotAt = 0, dotN = 0, spd = 0, ox = 0, oz = 0;
   function tick(dt) {
-    now = performance.now(); if (!my) return;
+    now = performance.now(); if (!my) return; if (game) game.tick(dt);
     /* 내 위치 보내기: 움직일 때만 1초에 5번, 멈추면 한 번 더 */
     const mv = Math.hypot(P.x - ox, P.z - oz); ox = P.x; oz = P.z; if (mv < 1) spd += (mv / Math.max(dt, .004) - spd) * Math.min(1, dt * 10);
     if (now - sentAt > 200) { const p = here(spd < .15 ? 0 : spd), w = o.who(); if (w && w.c !== lastC) { lastC = w.c; send({ t: 'k', c: w.c }); } if (!last || Math.hypot(p[0] - last[0], p[2] - last[2]) > .03 || Math.abs(p[1] - last[1]) > .05 || Math.abs(ang(0, p[3] - last[3], 1)) > .06 || (last[4] && !p[4]) || (last[4] >= 20) !== (p[4] >= 20)) { last = p; sentAt = now; send({ t: 'p', p }); } }

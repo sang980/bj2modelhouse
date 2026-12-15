@@ -52,6 +52,7 @@ export class Room {
     if (d.t === 'k' && Number.isInteger(d.c) && d.c >= 1 && d.c <= 22 && d.c !== a.c && this.take(ws, 'k', .2, 3)) { a.c = d.c; ws.serializeAttachment(this.keep(a)); return this.all({ t: 'in', id: a.id, n: a.n, c: a.c, p: a.p }, ws); } /* 다른 캐릭터로 바꿈 */
     if (d.t === 'c') return this.chat(ws, a, d.m);
     if (d.t === 'r') return this.report(ws, a, d);
+    if (d.t === 'g') return this.game(ws, a, d);
   }
 
   async hi(ws, a, d) {
@@ -78,6 +79,12 @@ export class Room {
     const s = JSON.stringify({ t: 'p', id: a.id, p }), every = p[4] === 0 || a.k % 5 === 0;
     for (const [o, q] of this.people) if (o !== ws && (every || Math.hypot(q.p[0] - p[0], q.p[2] - p[2]) < NEAR)) this.send(o, s);
     const now = Date.now(); if (p[4] === 0 || now - (a.sv || 0) > 3000) { a.sv = now; ws.serializeAttachment(this.keep(a)); }
+  }
+
+  /* 12-15 배드민턴: 두 사람 사이에만 전하는 경기 신호(참여·시작·친 공·점수). 저장하지 않음 */
+  game(ws, a, d) {
+    const to = String(d.to || ''), g = d.g; if (!/^[0-9a-f]{12}$/.test(to) || to === a.id || !g || typeof g !== 'object' || Array.isArray(g) || typeof g.k !== 'string' || g.k.length > 8) return;
+    if (!this.take(ws, 'g', 6, 20)) return; const who = this.people.find(([, q]) => q.id === to); if (who) this.send(who[0], { t: 'g', id: a.id, n: a.n, g });
   }
 
   async chat(ws, a, raw) {

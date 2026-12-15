@@ -3045,7 +3045,7 @@ function detailDeck(mat, maskTex) {
 const T_GREEN_REF = { t: null };
 const YA = -.231, YU = [Math.cos(YA), Math.sin(YA)]; /* 104·105동과 나란한 방향 */
 const YRECT = (cx, cz, L, D) => { const fx = -YU[1], fz = YU[0]; return [[cx - YU[0] * L / 2 - fx * D / 2, cz - YU[1] * L / 2 - fz * D / 2], [cx + YU[0] * L / 2 - fx * D / 2, cz + YU[1] * L / 2 - fz * D / 2], [cx + YU[0] * L / 2 + fx * D / 2, cz + YU[1] * L / 2 + fz * D / 2], [cx - YU[0] * L / 2 + fx * D / 2, cz - YU[1] * L / 2 + fz * D / 2]]; };
-const YAC = Math.atan2(-.4985, .86689), YUC = [Math.cos(YAC), Math.sin(YAC)], COURT = { c: [-9.2, 88.9], L: 16, D: 10 }; /* 11-16 공사계획평면도: 테니스장은 동과 나란히(-30°), 중심 (-9.2, 88.9) */
+const YAC = Math.atan2(-.4985, .86689), YUC = [Math.cos(YAC), Math.sin(YAC)], COURT = { c: [-9.2, 88.9], L: 16, D: 10 }; window.__bmCourt = { c: COURT.c, L: COURT.L, D: COURT.D, u: YUC, f: [-YUC[1], YUC[0]] }; /* 12-15 배드민턴 경기 코트 */ /* 11-16 공사계획평면도: 테니스장은 동과 나란히(-30°), 중심 (-9.2, 88.9) */
 const YRECTU = (cx, cz, L, D, U) => { const fx = -U[1], fz = U[0]; return [[cx - U[0] * L / 2 - fx * D / 2, cz - U[1] * L / 2 - fz * D / 2], [cx + U[0] * L / 2 - fx * D / 2, cz + U[1] * L / 2 - fz * D / 2], [cx + U[0] * L / 2 + fx * D / 2, cz + U[1] * L / 2 + fz * D / 2], [cx - U[0] * L / 2 + fx * D / 2, cz - U[1] * L / 2 + fz * D / 2]]; };
 const YARD = { court: YRECTU(COURT.c[0], COURT.c[1], COURT.L, COURT.D, YUC), teal: YRECT(-29.5, 102, 19, 12), sand: RECT4([[27.8, 62.5], [56.5, 50.8], [65.6, 62.5], [38.2, 76.8]]),
   sandN: RECT4([[-13.3, -59.6], [23.6, -81.6], [29.5, -72.1], [-7.0, -49.8]]), sandW: RECT4([[-98.8, 8.3], [-82.7, -3.7], [-76.0, 3.9], [-94.7, 12.3]]) } /* 122동 옆 놀이터: 배치도 노란 모래 구역 그대로(더 큼, 비스듬) */; /* 배치도 모래 놀이터: 115·120·121동 사이(큰), 122동 옆(작은) */
