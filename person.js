@@ -62,8 +62,10 @@ export async function makePerson(T, url, o = {}) {
     for (const [h, sk, f, sd] of [[tL, sL, oL, 1], [tR, sR, oR, -1]]) { let th, be; if (Q.foot) { const dy = Q.foot[0] + .085 * K - Hy, dz = Q.foot[1] - .02 * K - Hz, d = Math.max(.25, Math.min((LT + LS) * .995, Math.hypot(dy, dz))); be = Math.PI - Math.acos(Math.max(-1, Math.min(1, (LT * LT + LS * LS - d * d) / (2 * LT * LS)))); th = Math.atan2(dz, -dy) + Math.acos(Math.max(-1, Math.min(1, (LT * LT + d * d - LS * LS) / (2 * LT * d)))); } else { th = (Q.th ?? 85) * D2R; be = ((Q.kn ?? 80) + (Q.kd || 0) * sd) * D2R; }
       h.rotation.set(-(th - aT0), 0, sd * (Q.spread ?? .06)); sk.rotation.set(be + aS0 - aT0, 0, 0); f.rotation.set(th - be + .1, 0, 0); }
     const ln = Q.lean || 0; spine.rotation.set(ln * .6, 0, 0); chest.rotation.set(ln * .4, 0, 0); neck.rotation.set(-ln * .4, 0, 0); head.rotation.set(-ln * .3 + .03, 0, 0);
-    const A = { up: [158, 10, -32], down: [-12, 22, -10], bar: [8, 18, -18], hold: [48, 9, -40], wave: [150, 40, -20] }[Q.arm || 'down'];
+    const A = { up: [158, 10, -32], down: [-12, 22, -10], bar: [8, 18, -18], hold: [48, 9, -40], wave: [150, 40, -20], lap: [30, 12, -58], hang: [172, 8, -8], pet: [30, 12, -40] }[Q.arm || 'down'] || [-12, 22, -10];
     for (const [b, f, sd] of [[aL, fL, 1], [aR, fR, -1]]) { arm(b, A[0], A[1], sd); f.rotation.set(A[2] * D2R, 0, 0); } hL.rotation.set(-.08, 0, -.07); hR.rotation.set(-.08, 0, .07);
+    if (Q.arm === 'hang') { const pl = Q.pull || 0; for (const [b, f, sd] of [[aL, fL, 1], [aR, fR, -1]]) { arm(b, 172 - 40 * pl, 8, sd); f.rotation.set((-8 - 95 * pl) * D2R, 0, 0); } }
+    if (Q.arm === 'pet') { /* 고양이 쓰다듬기: 오른손을 앞 아래로 뻗어 쓸어 줌, 왼손은 무릎 위 */ arm(aR, 38 + 14 * Math.sin(t * 4.5), 6, -1); fR.rotation.set((-18 - 10 * Math.sin(t * 4.5)) * D2R, 0, 0); arm(aL, 30, 14, 1); fL.rotation.set(-55 * D2R, 0, 0); }
     if (Q.arm === 'wave') { arm(aR, 165, 25 + 18 * Math.sin(t * 9), -1); }
     group.updateMatrixWorld(true); if (pet) pet.update(dt, 0, 0); }
   function update(dt, speed, turn = 0, air = 0, land = 0) { if (api.ride) return rideP(dt, speed, api.ride, turn); if (api.pose) return poseP(dt, api.pose); hips.position.z = hz0;
