@@ -37,7 +37,9 @@ export async function makePerson(T, url, o = {}) {
   /* 21번 = 강아지 산책: 강아지(dog.js)를 오른손 목줄로 데리고 다님. 강아지를 못 받아도 사람은 그대로 걸음 */
   let pet = null; if (/\/21\.bin/.test(url)) try { const DG = 'danji/people/dog.bin?v=2', V = new URL(import.meta.url).search; let dj = GEO.get(DG); if (!dj) { dj = loadGeo(T, DG); GEO.set(DG, dj); dj.catch(() => GEO.delete(DG)); } const [dg, dm] = await Promise.all([dj, import('./dog.js' + V)]); pet = dm.makeDog(T, dg, { mat, owner: group, hand: bones[11], ground: o.ground }); } catch (e) { console.warn('dog', e); }
 
-  const [root, hips, spine, chest, neck, head, aL, fL, hL, aR, fR, hR, tL, sL, oL, tR, sR, oR] = bones, hy0 = hips.position.y, K = hy0 / .93; /* K = 몸 크기(어린이 등) */
+  const [root, hips, spine, chest, neck, head, aL, fL, hL, aR, fR, hR, tL, sL, oL, tR, sR, oR] = bones, hy0 = hips.position.y, K = hy0 / .93;
+  /* 12-15 사용자: 22번 = 유모차 밀기 — 유모차(stroller.js)를 두 손으로 밀고 다님 */
+  if (/\/22\.bin/.test(url)) try { const sm = await import('./stroller.js' + new URL(import.meta.url).search); pet = sm.makeStroller(T, { K }); group.add(pet.group); } catch (e) { console.warn('stroller', e); } /* K = 몸 크기(어린이 등) */
   const X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), q4 = new T.Quaternion(), v = new T.Vector3();
   const arm = (b, swing, low, side) => { b.quaternion.copy(q1.setFromAxisAngle(X, -swing * D2R)).multiply(q2.setFromAxisAngle(Z, -side * low * D2R)); };
   const SOLE = [[0, -.095, -.076], [0, -.095, .115], [0, -.085, .19]].map(a => a.map(c => c * K));
@@ -55,7 +57,7 @@ export async function makePerson(T, url, o = {}) {
       h.rotation.set(-(th - aT0), 0, sd * .04); sk.rotation.set(be + aS0 - aT0, 0, 0); f.rotation.set(th - be + .12, 0, 0); }
     const lean = .3 + Math.min(.12, speed * .008); spine.rotation.set(lean * .62, 0, 0); chest.rotation.set(lean * .38, 0, 0); look += (Math.max(-.4, Math.min(.4, turn * .1)) - look) * Math.min(1, dt * 3); neck.rotation.set(-lean * .55, look * .4, 0); head.rotation.set(-lean * .35, look * .5, 0);
     for (const [b, f, sd] of [[aL, fL, 1], [aR, fR, -1]]) { arm(b, 52, 9, sd); f.rotation.set(-26 * D2R, 0, -sd * .05); } hL.rotation.set(.2, 0, -.1); hR.rotation.set(.2, 0, .1);
-    group.updateMatrixWorld(true); if (pet) pet.update(dt, speed, 0); }
+    group.updateMatrixWorld(true); if (pet) pet.update(dt, speed, 0, true); }
   /* 12-15 사용자: 놀이기구 — api.pose = { th: 허벅지 앞으로 든 각(도), kn: 무릎 굽힘(도), foot: [y, z] 발을 둘 자리(있으면 두 관절로 맞춤), arm: up·down·bar·hold, lean: 몸 앞으로 숙임(라디안) }.
      그룹 원점 = 엉덩이가 닿는 자리(좌석 윗면), 앞 = +z */
   function poseP(dt, Q) { t += dt; mv = rn = ar = 0; const hy = .09 * K - tL.position.y - root.position.y, hz = (Q.hz ?? -.04) - tL.position.z - root.position.z; hips.rotation.set(0, 0, 0); hips.position.set(0, hy, hz); const Hy = hy + tL.position.y + root.position.y, Hz = hz + tL.position.z + root.position.z;
@@ -67,7 +69,7 @@ export async function makePerson(T, url, o = {}) {
     if (Q.arm === 'hang') { const pl = Q.pull || 0; for (const [b, f, sd] of [[aL, fL, 1], [aR, fR, -1]]) { arm(b, 172 - 40 * pl, 8, sd); f.rotation.set((-8 - 95 * pl) * D2R, 0, 0); } }
     if (Q.arm === 'pet') { /* 고양이 쓰다듬기: 오른손을 앞 아래로 뻗어 쓸어 줌, 왼손은 무릎 위 */ arm(aR, 38 + 14 * Math.sin(t * 4.5), 6, -1); fR.rotation.set((-18 - 10 * Math.sin(t * 4.5)) * D2R, 0, 0); arm(aL, 30, 14, 1); fL.rotation.set(-55 * D2R, 0, 0); }
     if (Q.arm === 'wave') { arm(aR, 165, 25 + 18 * Math.sin(t * 9), -1); }
-    group.updateMatrixWorld(true); if (pet) pet.update(dt, 0, 0); }
+    group.updateMatrixWorld(true); if (pet) pet.update(dt, 0, 0, true); }
   function update(dt, speed, turn = 0, air = 0, land = 0) { if (api.ride) return rideP(dt, speed, api.ride, turn); if (api.pose) return poseP(dt, api.pose); hips.position.z = hz0;
     t += dt; ar += (air - ar) * Math.min(1, dt * (air ? 11 : 16)); const k = Math.min(1, dt * 9); mv += (Math.min(1, speed / 1.1) - mv) * k; rn += (Math.max(0, Math.min(1, (speed - 2) / 1.6)) - rn) * Math.min(1, dt * 6);
     const stride = mix(1.42, 2.75, rn) * mix(K, 1, .25); ph += dt * Math.max(speed, mv * .3) / stride; ph -= Math.floor(ph);
@@ -82,7 +84,8 @@ export async function makePerson(T, url, o = {}) {
     const sL2 = -c * mix(24, 40, rn) * mv, sR2 = c * mix(24, 40, rn) * mv, low = mix(13, 11, rn), el = mix(mix(9, 18, mv), 88, rn * mv);
     arm(aL, sL2 + 3 + br * .5 * idle - 8 * rn, low, 1); arm(aR, sR2 + 3 + br * .5 * idle - 8 * rn, low, -1);
     fL.rotation.set(-(el + Math.max(0, sL2) * .45) * D2R, 0, -.10 * rn); fR.rotation.set(-(el + Math.max(0, sR2) * .45) * D2R, 0, .10 * rn); hL.rotation.set(-.08, 0, -.07); hR.rotation.set(-.08, 0, .07);
-    if (pet) { arm(aR, sR2 * .22 + mix(10, 20, mv) + br * .5, 12, -1); fR.rotation.set(-(mix(30, 46, mv) + sR2 * .12) * D2R, 0, -.16); }
+    if (pet && pet.push) { for (const [b, f, sd] of [[aL, fL, 1], [aR, fR, -1]]) { arm(b, 34 + br * .4, 9, sd); f.rotation.set(-52 * D2R, 0, 0); } spine.rotation.x += .06; } /* 유모차 손잡이를 두 손으로 */
+    else if (pet) { arm(aR, sR2 * .22 + mix(10, 20, mv) + br * .5, 12, -1); fR.rotation.set(-(mix(30, 46, mv) + sR2 * .12) * D2R, 0, -.16); }
     if (ar > .003) { const k = ar; for (const [b, f, sw, sd] of [[aL, fL, 10, 1], [aR, fR, 38, -1]]) { q3.copy(b.quaternion); arm(b, sw, 40, sd); b.quaternion.slerpQuaternions(q3, q4.copy(b.quaternion), k); f.rotation.x = mix(f.rotation.x, -38 * D2R, k); } } if (land > .003) { hips.rotation.x += .22 * land; spine.rotation.x += .12 * land; }
     hips.position.y = hy0; hips.position.x = (sway * .012 + Math.sin(ph * Math.PI * 2) * .014 * mv) * K; group.updateMatrixWorld(true);
     let lo = 9; const gy = group.matrixWorld.elements[13]; for (const f of [oL, oR]) for (const p of SOLE) lo = Math.min(lo, v.fromArray(p).applyMatrix4(f.matrixWorld).y - gy);

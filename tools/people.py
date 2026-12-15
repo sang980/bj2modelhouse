@@ -349,7 +349,8 @@ PEOPLE=[
  dict(k=.99,hair='short',hairc=BK,top='jacket',topc='#2b3a5c',pat='blazer',acc='#8d2f3a',bot='pants',botc='#7a7f88',bag='pack',bagc='#33363d',shoec='#f0eeea'),
  dict(f=1,k=.935,hair='pony',hairc=BK,top='jacket',topc='#2b3a5c',pat='blazer',acc='#8d2f3a',bot='skirt',botc='#69707e',bag='pack',bagc='#e7dccb',shoec='#3a302c'),
  dict(k=.955,hair='short',hairc=WH,brow='#a9a6a0',top='jacket',topc='#b9a681',bot='wide',botc='#4c4a4e',hat='cap',hatc='#5c5344',glasses=1,shoec='#6a574a',acc='#6a574a',skin='#dba987'),
- dict(f=1,k=.965,hair='pony',hairc=BR,hat='cap',hatc='#f0eadc',top='hoodie',topc='#86ab9c',bot='slim',botc='#4a4d55',shoec='#f3f1ec',acc='#86ab9c',lip='#d26b67')]
+ dict(f=1,k=.965,hair='pony',hairc=BR,hat='cap',hatc='#f0eadc',top='hoodie',topc='#86ab9c',bot='slim',botc='#4a4d55',shoec='#f3f1ec',acc='#86ab9c',lip='#d26b67'),
+ dict(f=1,k=.955,hair='long',hairc=BK,top='puffer',topc='#e98a73',bot='slim',botc='#3e4350',bag='cross',bagc='#d9c7a8',shoec='#f3f1ec',acc='#e98a73',lip='#d06a68')]
 if __name__=='__main__':
-    only=[int(a) for a in sys.argv[2:]] or range(1,22)
+    only=[int(a) for a in sys.argv[2:]] or range(1,23)
     for i in only: build(f'{sys.argv[1]}/{i:02d}.bin',**PEOPLE[i-1])
