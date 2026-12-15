@@ -45,7 +45,18 @@ export async function makePerson(T, url, o = {}) {
 
   /* speed = 실제로 움직인 빠르기(m/s), turn = 몸이 도는 빠르기 */
   /* air = 공중에 떠 있음(1), land = 막 내려앉아 무릎을 굽힌 정도(0~1) */
-  function update(dt, speed, turn = 0, air = 0, land = 0) {
+  /* 12-15 사용자: 자전거 타기 — api.ride = { s: 자전거 크기, c: 페달 각(라디안) }이면 안장에 앉아 두 발로 페달을 밟는 자세(다리는 엉덩이·무릎 두 관절로 페달까지 맞춤) */
+  const hz0 = hips.position.z, LT = sL.position.length(), LS = oL.position.length(), aT0 = Math.atan2(sL.position.z, -sL.position.y), aS0 = Math.atan2(oL.position.z, -oL.position.y);
+  function rideP(dt, speed, R, turn) {
+    const s = R.s || 1, c = R.c || 0, hy = .965 * s + .085 * K - tL.position.y - root.position.y, hz = -.235 * s - tL.position.z - root.position.z; t += dt; mv = rn = 0; ar = 0;
+    hips.rotation.set(0, 0, 0); hips.position.set(0, hy, hz); const Hy = hy + tL.position.y + root.position.y, Hz = hz + tL.position.z + root.position.z;
+    for (const [h, sk, f, sd] of [[tL, sL, oL, 1], [tR, sR, oR, -1]]) { const py = .3 * s - sd * .17 * s * Math.cos(c), pz = -.06 * s - sd * .17 * s * Math.sin(c), dy = py + .085 * K - Hy, dz = pz - .02 * K - Hz;
+      const d = Math.max(.25, Math.min((LT + LS) * .995, Math.hypot(dy, dz))), be = Math.PI - Math.acos(Math.max(-1, Math.min(1, (LT * LT + LS * LS - d * d) / (2 * LT * LS)))), al = Math.acos(Math.max(-1, Math.min(1, (LT * LT + d * d - LS * LS) / (2 * LT * d)))), th = Math.atan2(dz, -dy) + al;
+      h.rotation.set(-(th - aT0), 0, sd * .04); sk.rotation.set(be + aS0 - aT0, 0, 0); f.rotation.set(th - be + .12, 0, 0); }
+    const lean = .3 + Math.min(.12, speed * .008); spine.rotation.set(lean * .62, 0, 0); chest.rotation.set(lean * .38, 0, 0); look += (Math.max(-.4, Math.min(.4, turn * .1)) - look) * Math.min(1, dt * 3); neck.rotation.set(-lean * .55, look * .4, 0); head.rotation.set(-lean * .35, look * .5, 0);
+    for (const [b, f, sd] of [[aL, fL, 1], [aR, fR, -1]]) { arm(b, 52, 9, sd); f.rotation.set(-26 * D2R, 0, -sd * .05); } hL.rotation.set(.2, 0, -.1); hR.rotation.set(.2, 0, .1);
+    group.updateMatrixWorld(true); if (pet) pet.update(dt, speed, 0); }
+  function update(dt, speed, turn = 0, air = 0, land = 0) { if (api.ride) return rideP(dt, speed, api.ride, turn); hips.position.z = hz0;
     t += dt; ar += (air - ar) * Math.min(1, dt * (air ? 11 : 16)); const k = Math.min(1, dt * 9); mv += (Math.min(1, speed / 1.1) - mv) * k; rn += (Math.max(0, Math.min(1, (speed - 2) / 1.6)) - rn) * Math.min(1, dt * 6);
     const stride = mix(1.42, 2.75, rn) * mix(K, 1, .25); ph += dt * Math.max(speed, mv * .3) / stride; ph -= Math.floor(ph);
     const A = (n, p) => mix(cyc(WALK[n], p), cyc(RUN[n], p), rn) * mv, idle = 1 - mv, br = Math.sin(t * 1.7), sway = Math.sin(t * .55) * idle;
@@ -81,5 +92,5 @@ export async function makePerson(T, url, o = {}) {
       if (Math.hypot(cx - px, cz - pz) > .015 || Math.abs(y0 - py) > .05) { px = cx; pz = cz; py = y0; for (let i = 0; i < gp.count; i++) { const x = cx + base[i * 3], z = cz + base[i * 3 + 2]; let y = o.ground(x, z); if (Math.abs(y - y0) > .9) y = y0; gp.setXYZ(i, x, y + .025, z); } gp.needsUpdate = true; }
       cam.position.set(p.x, p.y + .85, p.z).addScaledVector(dir, 8); cam.lookAt(p.x, p.y + .85, p.z); cam.updateMatrixWorld(); M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).premultiply(B); u.pC.value.set(p.x, y0, p.z); u.pA.value = Math.max(0, 1 - up * 1.1); u.pK.value = eve ? .25 : 1;
       const R = o.renderer, rt = R.getRenderTarget(); R.setRenderTarget(RT); R.render(sc, cam); R.setRenderTarget(rt); }, dispose() { RT.dispose(); g.dispose(); sm.dispose(); m2.material.dispose(); } }; }
-  return { group, mesh, pet, shadow: sh, update, height: 1.71 * K, dispose() { if (pet) pet.dispose(); mat.dispose(); sk.dispose(); if (sh) sh.dispose(); }, get moving() { return mv; } };
+  const api = { group, mesh, pet, shadow: sh, update, height: 1.71 * K, ride: null, dispose() { if (pet) pet.dispose(); mat.dispose(); sk.dispose(); if (sh) sh.dispose(); }, get moving() { return mv; } }; return api;
 }
