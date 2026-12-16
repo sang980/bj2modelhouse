@@ -17,7 +17,7 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
 
 export function initBad(o) {
   const C = window.__bmCourt; if (!C) return null;
-  const { T, P, D } = o, [cx, cz] = C.c, U = C.u, F = C.f, HL = C.L / 2, HD = C.D / 2;
+  const { T, P, D } = o, [cx, cz] = C.c, U = C.u, F = C.f, HL = C.L / 2, HD = C.D / 2, OA = C.L * (196 / 512), OB = C.D * (155 / 406); /* 가장 바깥 흰 선(코트 그림 512×406의 60~452, 48~358) — 가운데에서 6.13m·3.82m */
   const toW = (a, b) => [cx + U[0] * a + F[0] * b, cz + U[1] * a + F[1] * b], toC = (x, z) => { const dx = x - cx, dz = z - cz; return [dx * U[0] + dz * U[1], dx * F[0] + dz * F[1]]; };
   const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), tx = (to, g) => o.send({ t: 'g', to, g });
   document.head.append(el('style', '', CSS));
@@ -79,6 +79,7 @@ export function initBad(o) {
     if (!G || id !== G.id) return;
     if (g.k === 'hit' && Array.isArray(g.p) && g.p.length === 3 && Array.isArray(g.q) && g.q.length === 2 && [...g.p, ...g.q, g.T, g.h].every(Number.isFinite)) { G.fl = { p: g.p, q: g.q, T: clamp(g.T, .6, 4), h: clamp(g.h, 1, 8), t0: now, by: 'op', dead: false }; G.srv = null; G.osw = 0; hudDraw(); }
     else if (g.k === 'pt') { if (G.fl) G.fl.dead = true; point(true); }
+    else if (g.k === 'out') { if (G.fl) G.fl.dead = true; o.note('아웃! 내 공이 선 밖에 떨어져 상대 점수입니다.'); point(false); }
     else if (g.k === 're') again();
     else if (g.k === 'bye') end((G.n || '상대') + ' 님이 경기를 마쳤습니다.'); }
   function chat(d, me) { if (!WANT.test(d.m) || !ASK.test(d.m) || G) return; if (me) { mine = performance.now(); o.note('같이 칠 사람이 ‘같이 치기’를 누르면 오른쪽에 플레이 버튼이 나옵니다.'); } else if (!inv.has(d.id) || inv.get(d.id).st === 'ask') inv.set(d.id, { n: d.n, at: performance.now(), st: 'ask' }); draw(); }
@@ -95,7 +96,7 @@ export function initBad(o) {
     if (G.fl && !(G.fl.dead && now > G.rest)) { const fl = G.fl, u = (now - fl.t0) / 1000 / fl.T; p = at(fl, u);
       if (fl.by === 'op' && !fl.dead) { const gy = gnd(P.x, P.z), r = Math.hypot(p[0] - P.x, p[2] - P.z);
         if (now - G.swAt < 420 && r < 1.9 && p[1] - gy > .15 && p[1] - gy < 3.4 && u < 1.02) { fl.dead = true; hit(p, false); return tick(0); }
-        if (u >= 1) { fl.dead = true; tx(G.id, { k: 'pt' }); point(false); } }
+        if (u >= 1) { fl.dead = true; const [la, lb] = toC(fl.q[0], fl.q[1]), inC = Math.abs(la) <= OA + .03 && Math.abs(lb) <= OB + .03; if (inC) { tx(G.id, { k: 'pt' }); point(false); } else { tx(G.id, { k: 'out' }); o.note('아웃! 상대 공이 선 밖에 떨어져 내 점수입니다.'); point(true); } } } /* 12-16 사용자(가장 바깥 선 밖에 떨어져도 친 사람 점수가 오름): 떨어진 자리가 가장 바깥 흰 선(선 위는 안) 밖이면 아웃 — 친 사람이 점수를 잃음 */
       const n = at(fl, u + .02); if (u < 1) { sh.position.set(...p); sh.lookAt(n[0], n[1], n[2]); } else { sh.position.set(p[0], p[1] - .02, p[2]); sh.rotation.set(1.2, 0, 0); } }
     else { if (G.fl && G.fl.dead) G.fl = null; if (G.srv === 'me' && now > G.rest) p = myHand(); else if (G.srv === 'op') p = hand(q.x, q.z, q.me ? q.me.group.rotation.y : q.a || 0, 1); else p = null;
       if (p) { sh.position.set(...p); sh.rotation.set(-Math.PI / 2, 0, 0); } if (G.rest && now > G.rest) { G.rest = 0; hudDraw(); } }
