@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>bake</title><body style="font:14px sans-serif"><div id="st">시작</div><!-- 세대별 빠른 창밖 사진 굽기: 로컬 서버(shot/ 저장 기능)에서 열면 892세대를 한 창에서 이어 찍어 hb_<동-호>.jpg와 hb__info.jpg(JSON)로 저장. 결과는 danji/homes/<동-호>.jpg, danji/homes/i.json {v,h} -->
+<script type="module">
+const src = await (await fetch('../danji.html')).text();
+const u1 = src.match(/const U_A = [^\n]*\n/)[0], u2 = src.match(/const UNITS = \{[\s\S]*?\n\};/)[0];
+const UNITS = new Function(u1 + u2 + '; return UNITS;')();
+const pad = n => String(n).padStart(2, '0'), L = [];
+for (const d of Object.keys(UNITS)) { const U = UNITS[d]; for (const ln of Object.keys(U.L)) { const [a, b] = U.L[ln]; for (let n = a; n <= b; n++) L.push(d + '-' + n + pad(+ln)); } if (U.T) for (const k of Object.keys(U.T)) for (const ln of U.T[k]) L.push(d + '-T' + k + pad(ln)); }
+const only = new URLSearchParams(location.search).get('only'); const LIST = only ? only.split(',') : L; window.LIST = LIST; window.INFO = {}; window.FAIL = [];
+const S = 256, st = document.getElementById('st'), cv = document.createElement('canvas'); cv.width = S * 3; cv.height = S * 2; const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high';
+const fr = document.createElement('iframe'); fr.style.cssText = 'width:300px;height:300px;border:0'; let wait = null;
+addEventListener('message', e => { if (e.data && e.data.type === 'danji-cap' && wait) wait(e.data); });
+const next = () => new Promise(r => { wait = r; });
+fr.src = '../danji.html?cap=' + LIST[0] + '&lite=1&lo=1&tl=0'; document.body.append(fr);
+const t0 = performance.now();
+for (let i = 0; i < LIST.length; i++) { const h = LIST[i]; let d;
+  if (i) { const p = next(); fr.contentWindow.__capHome(h).catch(() => {}); d = await Promise.race([p, new Promise(r => setTimeout(() => r({ err: 'to' }), 30000))]); } else d = await next();
+  while (d && !d.prelim && !d.err) d = await next();
+  if (!d || d.err || !d.faces || d.cap !== h) { FAIL.push([h, d && d.err]); continue; }
+  const ims = await Promise.all(d.faces.map(u => { const im = new Image(); im.src = u; return im.decode().then(() => im); }));
+  ims.forEach((im, j) => cx.drawImage(im, (j % 3) * S, (j / 3 | 0) * S, S, S));
+  const url = cv.toDataURL('image/jpeg', .7); await fetch('/shot/hb_' + h, { method: 'POST', body: url });
+  const I = d.info; INFO[h] = [I.fl, I.f, I.facing, ...I.eyeRel.map(v => Math.round(v * 1000) / 1000)];
+  st.textContent = (i + 1) + '/' + LIST.length + ' ' + h + ' ' + Math.round((performance.now() - t0) / 1000) + 's 실패 ' + FAIL.length; }
+await fetch('/shot/hb__info', { method: 'POST', body: 'data:application/json;base64,' + btoa(unescape(encodeURIComponent(JSON.stringify(INFO)))) });
+st.textContent += ' 끝'; window.DONE = true;
+</script>
