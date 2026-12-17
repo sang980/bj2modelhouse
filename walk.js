@@ -300,6 +300,9 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
     controls.enabled = false; camera.near = .25; camera.far = 9000; camera.fov = isTouch && innerWidth < innerHeight ? 76 : 68; camera.rotation.order = 'YXZ'; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(.3);
     $('#wkTop b').textContent = d + '동 공동현관 앞'; $('#wkTop span').textContent = '단지를 걸어 보세요. 동 사이 길·놀이터·상가까지 갈 수 있습니다.';
     $('#wkHome').hidden = !home; nearCols(); meetOn(); bikeMod(); return true; }
+  function startMid(pick) { /* 12-17 사용자: 조감도 '1인칭으로 보기' — 단지 가운데(102·121동 사이 보행로)에서 나옴 */
+    if (!start(102, null, pick)) return false; intro = null; const b = D.BLD[102].pieces[0], x = 6.8, z = -7.1; P.x = x; P.z = z; P.y = gy(x, z) + EYE; P.yaw = Math.atan2(b.ux, b.uz); P.pitch = C3.on ? -.12 : -.04; C3.cur = C3.on ? .9 : C3.cur;
+    $('#wkTop b').textContent = '단지 가운데'; nearCols(); return true; }
   function exit() { if (!on) return; if (ride) unride(true); if (act) endAct();  $('#wkBike').hidden = true; on = false; if (meet) meet.stop(); window.__walkOn = false; if (stG) { stG.visible = false; xsHideOld(false); } if (rlG) rlG.visible = false; if (me) me.group.visible = me.shadow.mesh.visible = false; intro = null; if (window.__treeLOD) window.__treeLOD(null); if (window.__wkFac) window.__wkFac(null); document.body.classList.remove('walking'); ui.hidden = true;
     camera.near = saved.near; camera.far = saved.far; camera.fov = saved.fov; camera.rotation.order = saved.order; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(saved.sky);
     controls.enabled = true; const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); D.goTo([P.x - fx * 160, P.y + 110, P.z - fz * 160], [P.x, P.y, P.z], 1.8);
@@ -427,8 +430,10 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
 
   /* 동 카드: 공동현관 앞에서 걸어 보기 */
   const cl = document.getElementById('cd-l'); if (cl) cl.addEventListener('click', e => { const a = e.target.closest('[data-walk]'); if (!a) return; e.preventDefault(); home = null; type = null; const d = +a.dataset.walk; import('./pick.js' + new URL(import.meta.url).search).then(m => m.pickPerson()).then(n => { if (n) start(d, null, n); }).catch(er => { console.warn('pick', er); start(d); }); }); /* 12-14 사용자: 나가기 전에 캐릭터 고르기 */
+{ const b = document.getElementById('fp1'); if (b) b.disabled = false; if (b) b.addEventListener('click', e => { e.preventDefault(); b.blur(); let n = 0; try { n = +localStorage.getItem('wkMe') || 0; } catch (er) {} /* 12-17 사용자: 고른 적 있으면 그 캐릭터로 바로, 없으면 고르기 창 */
+  if (n) { startMid(n); return; } import('./pick.js' + new URL(import.meta.url).search).then(m => m.pickPerson()).then(k => { if (k) startMid(k); }).catch(er => { console.warn('pick', er); startMid(); }); }); }
 
-  const api = { start, exit, get meet() { return meet; }, get on() { return on; }, P, cam: C3, get me() { return me; }, jump, get air() { return air; }, get ride() { return ride; }, get act() { return act; }, floorY: (x, z) => floorY(x, z), startAct, endAct, playNear, get bv() { return bv; }, bikes, bikeKey, get pit() { return pitA; }, get meNo() { return meNo; }, newMe };
+  const api = { start, startMid, exit, get meet() { return meet; }, get on() { return on; }, P, cam: C3, get me() { return me; }, jump, get air() { return air; }, get ride() { return ride; }, get act() { return act; }, floorY: (x, z) => floorY(x, z), startAct, endAct, playNear, get bv() { return bv; }, bikes, bikeKey, get pit() { return pitA; }, get meNo() { return meNo; }, newMe };
   window.__walk = api;
   if (!isTouch && !/[?&]cap=/.test(location.search)) { /* 12-13 루프 perf: 걷기를 처음 누를 때 계단문 만들기·셰이더 준비가 몰려 멈칫하던 것 → 조감도가 다 뜬 뒤 한가할 때 미리(안 보이게) */ const prep = () => { if (stG || on) return; if (!window.__loaded) { setTimeout(prep, 1000); return; } const go = () => { if (stG || on) return; stairDoors(); stG.visible = false; try { D.renderer.compile(stG, camera, D.scene); } catch (e) { console.warn('walkPrep', e); } }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : go(); }; setTimeout(prep, 4000); }
   /* 주소 ?walk=109-1001&type=55A → 바로 그 동 공동현관 앞 */
