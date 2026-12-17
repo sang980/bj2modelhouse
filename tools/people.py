@@ -266,7 +266,9 @@ def weights(name,v):
             t=ss(.90,.62,y)*.85*(q[:,0]<.23)*(1-ar);W*=(1-t)[:,None];s=ss(-.09,.09,v[:,0]);put('thighL',t*s);put('thighR',t*(1-s))
     if name=='skirt': W[:]=0;t=ss(.94,.60,y)*.85;s=ss(-.11,.11,v[:,0]);put('hips',1-t);put('thighL',t*s);put('thighR',t*(1-s))
     W/=W.sum(1,keepdims=True);return W
+LODK=float(__import__('os').environ.get('LODK','1'))  # 12-17: phone LOD - coarser grid for body/clothes (h>=.007), mild for small parts
 def field(f,lo,hi,h):
+    h=h*(LODK if h>=.007 else 1+(LODK-1)*.35)
     ax=[np.arange(l,u+h,h) for l,u in zip(lo,hi)];g=np.stack(np.meshgrid(*ax,indexing='ij'),-1);d=np.empty(g.shape[:3])
     for i in range(len(ax[0])): d[i]=f(g[i])
     v,t,_,_=marching_cubes(d,0,spacing=(h,)*3);v=v+A(lo);return v,t
