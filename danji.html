@@ -8778,8 +8778,11 @@ async function gwBld() { /* 12-14 루프 퀄리티업(카카오 로드뷰 2026.0
   }
   await YLD(); { /* 12-18 퀄리티업 R64(로드뷰 2026.08): 에어컨 가게 서쪽 주차 틈 건너 흰 타일 4층 — 1층 과일가게(빨간 차양), 2층 빨간 간판('오거리…' 뒤는 나무에 가려 비움), 세로 흰 '영어수학단과 3F' */
     const B = bld('nOG', 13.6, { Y: NM(560, 571) + .4, k: [36, 18, 8, 18], rf: '#8c8a86', cap: '#e6e4df', par: .6, f: c => { c.R(0, c.L, c.yb, c.H, '#e9e7e2'); for (let y = 3.6; y < c.H - .3; y += .6) c.R(0, c.L, y, y + .03, '#d6d3cc'); for (const y0 of [6.8, 9.9]) for (let a = .9; a + 1.9 < c.L - .4; a += 3.1) win(c, a, a + 1.9, y0, y0 + 1.6, 2, { fr: '#dedcd6' }); c.R(0, c.L, c.yb, 3.3, '#d9d6cf'); shop(c, .5, c.L - .4, .05, 2.5, 3, { fr: '#4a4d50' }); grime(c, .5); }, s: c => { c.R(0, c.L, c.yb, c.H, '#e9e7e2'); for (let y = .6; y < c.H - .3; y += .6) c.R(0, c.L, y, y + .03, '#d6d3cc'); for (const y0 of [4, 7.2, 10.3]) win(c, c.L * .45, c.L * .45 + .6, y0, y0 + 1, 1, { fr: '#3f6a5a' }); } }), F = B.F, L = B.L;
-    sgn(F, .4, L - 1.2, 3.6, 6, .08, '#c4282c', (g, w, h) => { bg(g, w, h, '#c62a2e'); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, h * .08, w, h * .04); g.fillRect(0, h * .88, w, h * .04); });
-    sgn(F, .6, L - .6, 2.45, 2.7, 1.1, '#8e2228', (g, w, h) => { bg(g, w, h, '#90232a'); });
+    sgn(F, .4, L * .55, 3.6, 6, .08, '#c4282c', (g, w, h) => { bg(g, w, h, '#c62a2e'); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, h * .08, w, h * .04); g.fillRect(0, h * .88, w, h * .04); });
+    sgn(F, .6, L * .55, 2.45, 2.7, 1.1, '#8e2228', (g, w, h) => { bg(g, w, h, '#90232a'); }); /* R66 로드뷰: 모퉁이(서쪽) 칸은 흰 'world' 간판·세로 'world', 2층 흰 현수막 파란 글씨 */
+    sgn(F, L * .58, L - .3, 3.6, 6, .08, '#f3f3f1', (g, w, h, t = TX(g, w, h)) => { bg(g, w, h, '#f4f4f2'); t('교통사고치료, 디스크', .5, .26, h * .2, '#1f3f9a', '900', .94); t('오십견, 관절통,', .5, .54, h * .2, '#1f3f9a', '900', .94); t('산후조리, 다이어트', .5, .82, h * .2, '#1f3f9a', '900', .94); });
+    sgn(F, L * .58, L - .2, 2.45, 3.3, .12, '#eeeeec', (g, w, h, t = TX(g, w, h)) => { bg(g, w, h, '#efefed'); t('world', .5, .6, h * .62, '#4a4a4a', '500', .7); });
+    sgn(F, L - .5, L - .15, 6.3, 8.6, .35, '#eeeeec', (g, w, h) => { bg(g, w, h, '#efefed'); g.save(); g.translate(w / 2, h / 2); g.rotate(Math.PI / 2); g.fillStyle = '#4a4a4a'; g.font = '500 ' + (w * .55 | 0) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('world', 0, 0); g.restore(); });
     sgn(F, .1, .55, .5, 2.4, .25, '#f6f6f4', (g, w, h, t = TX(g, w, h)) => { bg(g, w, h, '#f7f7f5'); vt(g, w, h * .86, '영어수학단과', '#1f3a7a'); t('3F', .5, .93, h * .06, '#1f3a7a', '900', .9); });
   }
   await YLD(); { /* 12-18 퀄리티업(로드뷰 2026.08 남문로 CU 네거리 북쪽 모퉁이): 통보아파트 2차 — 흰 5층(분홍 띠, 큰 글씨 '통보아파트 2차'), 1층 모퉁이 'PUB' 가게(빨강·흰 줄무늬 차양) + 파란 간판(글씨 흐려 비움). 원래 자리의 지어낸 '문구·휴대폰' 상가 대신 */
