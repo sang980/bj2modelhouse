@@ -5,7 +5,7 @@
 export function initCafe(T, D) {
   if (window.__cafe) return window.__cafe;
   const A0 = [-100.94, 16.96], B = [-126.75, 31.8], LEN = Math.hypot(B[0] - A0[0], B[1] - A0[1]), u = [(B[0] - A0[0]) / LEN, (B[1] - A0[1]) / LEN], SH = -7.1, A = [A0[0] + u[0] * SH, A0[1] + u[1] * SH] /* 12-19 사용자 '입구를 눈에 잘 띄게': 카페 전체를 118동 쪽 모서리로 7.1m 옮김 — 현관이 퍼걸러·나무에 가리지 않는 광장 앞 */, n = [-u[1], u[0]].map(v => -v); /* n: 앞벽에서 건물 안쪽 */
-  const Y0 = 9, CAMY = Y0 + 1.72, R0 = 7.3, R1 = 21.7, N0 = 1.35, N1 = 11.55, DU = 10.1, DW = .8, PN = -2.6, PH = 1.6, DOORW = .9, RH = 3.2;
+  const Y0 = 9, CAMY = Y0 + 1.72, R0 = 7.3, R1 = 21.7, N0 = .12, N1 = 11.55, DU = 10.1, DW = .8, PN = -2.6, PH = 1.6, GW = .8, DOORW = .9, RH = 3.2;
   const W = (U, N) => [A[0] + u[0] * U + n[0] * N, A[1] + u[1] * U + n[1] * N], L = (x, z) => { const dx = x - A[0], dz = z - A[1]; return [dx * u[0] + dz * u[1], dx * n[0] + dz * n[1]]; };
   const LO = matchMedia('(pointer:coarse)').matches || innerWidth < 760, TS = LO ? 512 : 1024;
   const G = new T.Group(); G.name = 'cafe'; G.position.set(A[0], 0, A[1]); G.rotation.y = Math.atan2(-u[1], u[0]); G.updateMatrixWorld(true);
@@ -42,21 +42,14 @@ export function initCafe(T, D) {
     if (lo < WH) P(lo, Math.min(hi, WH) - lo, k2 || 'bead'); if (hi > h0) P(h0, hi - h0, 'plaster'); if (lo < WH && hi >= WH && !k2) { const ov = f === 'n-' ? -.02 : f === 'n+' ? .02 : 0, ou = f === 'u+' ? .02 : f === 'u-' ? -.02 : 0; along ? box('oak', c, Y0 + WH, fixed + ov, w, .05, .04) : box('oak', fixed + ou, Y0 + WH, c, .04, .05, w); along ? box('wal', c, Y0 + .05, fixed + ov, w, .1, .03) : box('wal', fixed + ou, Y0 + .05, c, .03, .1, w); } };
   wall(R0, TX, N1, 'n-'); quad('tile', (TX + R1) / 2, Y0 + 1.25, N1, R1 - TX, 2.5, 'n-'); quad('plaster', (TX + R1) / 2, Y0 + 2.85, N1, R1 - TX, .7, 'n-');
   wall(N0, N1, R0, 'u+'); wall(N0, N1, R1, 'u-');
-  const WIN = [[11.6, 14.2], [16.1, 20.7]], WY0 = .9, WY1 = 2.6;
-  { let a = R0; for (const [w0, w1] of [...WIN.slice(0, 1), [DU - DW, DU + DW], ...WIN.slice(1)]) { wall(a, w0, N0, 'n+'); a = w1; } wall(a, R1, N0, 'n+');
-    for (const [w0, w1] of WIN) { wall(w0, w1, N0, 'n+', 0, WY0); wall(w0, w1, N0, 'n+', WY1, RH); } wall(DU - DW, DU + DW, N0, 'n+', 2.3, RH); }
-  /* 창: 밝은 바깥(우윳빛 유리)+창틀+얇은 리넨 커튼+창턱 */
-  const tSky = tex(64, 128, (g, s, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e9f2fa'); gr.addColorStop(.55, '#fbfbf7'); gr.addColorStop(1, '#e8e4d8'); g.fillStyle = gr; g.fillRect(0, 0, s, h); }, false);
-  const sky = new T.MeshBasicMaterial({ map: tSky, toneMapped: false });
-  for (const [w0, w1] of WIN) { const c = (w0 + w1) / 2, w = w1 - w0, m = new T.Mesh(new T.PlaneGeometry(w, WY1 - WY0), sky); m.position.set(c, Y0 + (WY0 + WY1) / 2, -(N0 - .06)); m.rotation.y = Math.PI; G.add(m);
-    box('frame', c, Y0 + WY0, N0 + .02, w + .08, .06, .08); box('frame', c, Y0 + WY1, N0 + .02, w + .08, .06, .08); for (let i = 0; i <= 4; i++) box('frame', w0 + w * i / 4, Y0 + (WY0 + WY1) / 2, N0 + .02, i % 4 ? .035 : .06, WY1 - WY0, .06); box('frame', c, Y0 + 1.95, N0 + .02, w, .03, .05);
-    box('oak', c, Y0 + WY0 - .02, N0 + .12, w + .2, .04, .24); box('wal', c, Y0 + RH - .2, N0 + .12, w + .5, .03, .03);
-    for (const s of [-1, 1]) { const g = new T.PlaneGeometry(.75, RH - .3 - .2, 12, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 26) * .035); g.computeVertexNormals(); g.rotateY(Math.PI); add('linen', at(g, s < 0 ? w0 + .3 : w1 - .3, Y0 + (RH - .2 + .3) / 2 - .02, N0 + .2)); }
-    LAMP.push({ x: c, y: Y0 + 1.75, z: -(N0 + .25), I: .55, r: 2.6, c: [.92, .97, 1.05], wide: 1, face: [0, 0, -1] }); }
-  /* 문틀 통로(앞벽 두께) — 짙은 나무 틀 */
-  quad('floor', DU, Y0 + .005, N0 / 2, DW * 2, N0 + .05, 'up'); quad('ceil', DU, Y0 + 2.3, N0 / 2, DW * 2, N0, 'down'); for (const s of [-1, 1]) quad('wal', DU + s * DW, Y0 + 1.15, N0 / 2, N0, 2.3, s < 0 ? 'u+' : 'u-');
-  for (const s of [-1, 1]) box('wal', DU + s * (DW + .04), Y0 + 1.17, N0 + .03, .08, 2.34, .07); box('wal', DU, Y0 + 2.33, N0 + .03, DW * 2 + .16, .07, .07);
-  quad('fab2', DU, Y0 + .012, N0 + .55, 1.3, .8, 'up'); box('dark', DU, Y0 + 2.5, N0 / 2, DW * 2 + .02, .38, N0);
+  /* 12-19 사용자 '밖에서 카페 안까지 다 보이게': 앞벽 전체(14.4m)를 검은 철 틀 통유리로 — 가운데 투명 자동문(안쪽), 문 위 가로대·위 유리, 아래 걸레받이. 바깥 건물 벽은 아래 '벽 지우기'로 이 넓이만큼 안 그림 */
+  { const FY = 2.45, posts = []; for (let k = 0; k <= 12; k++) { const x = R0 + (R1 - R0) * k / 12; if (Math.abs(x - DU) > DW + .25) posts.push(x); } posts.push(DU - DW - .02, DU + DW + .02);
+    for (const [a, b] of [[R0, DU - DW], [DU + DW, R1]]) box('glass', (a + b) / 2, Y0 + (.12 + RH - .05) / 2, N0, b - a, RH - .17, .02);
+    box('glass', DU, Y0 + (FY + RH - .05) / 2, N0, DW * 2, RH - .05 - FY, .02);
+    for (const x of posts) box('frame', x, Y0 + RH / 2, N0, Math.abs(x - DU) < DW + .1 ? .06 : .045, RH, .07);
+    box('frame', (R0 + R1) / 2, Y0 + .06, N0, R1 - R0, .12, .08); box('frame', (R0 + R1) / 2, Y0 + RH - .03, N0, R1 - R0, .06, .08); box('frame', (R0 + R1) / 2, Y0 + FY, N0, R1 - R0, .05, .07);
+    for (const x of [9, 12.6, 16.2, 19.8]) LAMP.push({ x, y: Y0 + 1.6, z: -(N0 + .2), I: .5, r: 3, c: [.92, .97, 1.05], wide: 1, face: [0, 0, -1] }); }
+  quad('fab2', DU, Y0 + .012, N0 + .7, 1.3, .8, 'up');
   /* ── 유리 상점 앞(데크로 2.6m 내밈, 폭 4m): 검은 철 틀 격자 유리·나무 살 천장·매입등·자동 미닫이문(가운데 1.8m)·안쪽 나무 살 벽 ── */
   const VH = 2.7, VD = -PN;
   quad('floor', DU, Y0 + .012, PN / 2, PH * 2, VD, 'up'); quad('fab2', DU, Y0 + .02, PN + .75, 1.6, .9, 'up');
@@ -65,7 +58,7 @@ export function initCafe(T, D) {
   { const L0 = [[DU - PH, PN, DU - DOORW, PN], [DU + DOORW, PN, DU + PH, PN], [DU - PH, PN, DU - PH, 0], [DU + PH, PN, DU + PH, 0]];
     for (const [a, b, c, d] of L0) { const side = a === c, w = side ? Math.abs(d - b) : Math.abs(c - a), mu = (a + c) / 2, mn = (b + d) / 2; box('glass', mu, Y0 + 1.3, mn, side ? .025 : w, 2.5, side ? w : .025); const k = Math.max(1, Math.round(w / .95)); for (let j = 0; j <= k; j++) { const t = j / k; box('frame', a + (c - a) * t, Y0 + 1.33, b + (d - b) * t, .06, 2.64, .06); } box('frame', mu, Y0 + .08, mn, side ? .07 : w, .16, side ? w : .07); box('frame', mu, Y0 + 2.28, mn, side ? .05 : w, .05, side ? w : .05); } }
   box('frame', DU, Y0 + 2.28, PN, DOORW * 2, .1, .1); box('glass', DU, Y0 + 2.48, PN, DOORW * 2, .3, .025); box('frame', DU, Y0 + 2.65, PN, PH * 2, .07, .07);
-  for (const s of [-1, 1]) { quad('flute', DU + s * (DW + PH) / 2, Y0 + 1.35, -.01, PH - DW, 2.7, 'n-'); box('frame', DU + s * (DW + .03), Y0 + 1.17, -.03, .06, 2.34, .06); } quad('flute', DU, Y0 + 2.5, -.01, DW * 2, .4, 'n-'); box('frame', DU, Y0 + 2.33, -.03, DW * 2 + .12, .06, .06);
+  /* 현관 안쪽은 곧 통유리 앞면 */
   box('frame', DU, Y0 + VH + .56, PN - .12, 3.42, .83, .08); for (const s of [-1, 1]) cyl('brass', DU + s * 1.3, Y0 + VH + 1.05, PN - .3, .012, .012, .18, 6);
   for (const [U, N] of [[DU - .9, PN / 2], [DU + .9, PN / 2]]) { cyl('white', U, Y0 + VH - .01, N, .07, .07, .015, 14); LAMP.push({ x: U, y: Y0 + VH - .05, z: -N, I: .8, r: 1.5, c: [1, .84, .62], down: 1 }); }
   for (const s of [-1, 1]) { const x = DU + s * (PH - .35); cyl('terra', x, Y0 + .25, -.4, .2, .16, .5, 16); for (let i = 0; i < 16; i++) { const a = i * 2.4, y = .55 + i * .06, rr = .06 + (i % 3) * .05; const g = new T.SphereGeometry(.07, 7, 5); g.scale(1, .3, 1.6); g.rotateX(-.5); g.rotateY(a); g.translate(x + Math.sin(a) * rr, Y0 + y, .4 + Math.cos(a) * rr); add(i % 3 ? 'leaf' : 'leaf2', g); } }
@@ -163,8 +156,14 @@ export function initCafe(T, D) {
   /* 자동 미닫이 유리문 두 짝 — 가까이 가면 양옆으로 열림 */
   const mt = new T.MeshBasicMaterial({ color: '#1f1b18' }), gmat = new T.MeshBasicMaterial({ color: '#dcecf0', transparent: true, opacity: .22, depthWrite: false, side: T.DoubleSide });
   const doors = [-1, 1].map(s => { const h = new T.Group(); h.position.set(DU + s * DOORW / 2, Y0, -(PN + .06)); const lf = new T.Mesh(new T.BoxGeometry(DOORW - .02, 2.18, .02), gmat); lf.position.y = 1.15; lf.renderOrder = 3; h.add(lf); for (const [x, y, w, hh] of [[-(DOORW - .05) / 2, 1.15, .05, 2.2], [(DOORW - .05) / 2, 1.15, .05, 2.2], [0, .05, DOORW, .1], [0, 2.22, DOORW, .05]]) { const b = new T.Mesh(new T.BoxGeometry(w, hh, .045), mt); b.position.set(x, y, 0); h.add(b); } const hd = new T.Mesh(new T.BoxGeometry(.02, .9, .03), new T.MeshBasicMaterial({ color: '#b89455' })); hd.position.set(-s * (DOORW / 2 - .1), 1.05, -.04); h.add(hd); const dc = new T.Mesh(new T.CircleGeometry(.08, 20), new T.MeshBasicMaterial({ color: '#c9a45c', side: T.DoubleSide })); dc.position.set(0, 1.45, -.012); h.add(dc); G.add(h); return { h, s }; });
+  /* 12-19 사용자: 현관 안쪽 문(앞벽 통로 끝, 방 들어가는 곳)도 유리 자동문 — 방 안쪽 벽면을 따라 양옆으로 밀려 열림 */
+  const IW = DW - .01, idoors = [-1, 1].map(s => { const h = new T.Group(); h.position.set(DU + s * IW / 2, Y0, -(N0 + .05)); const lf = new T.Mesh(new T.BoxGeometry(IW - .02, 2.18, .02), gmat); lf.position.y = 1.15; lf.renderOrder = 3; h.add(lf); for (const [x, y, w, hh] of [[-(IW - .05) / 2, 1.15, .05, 2.2], [(IW - .05) / 2, 1.15, .05, 2.2], [0, .05, IW, .1], [0, 2.22, IW, .05]]) { const b = new T.Mesh(new T.BoxGeometry(w, hh, .045), mt); b.position.set(x, y, 0); h.add(b); } for (const z of [-.035, .035]) { const hd = new T.Mesh(new T.BoxGeometry(.02, .9, .03), new T.MeshBasicMaterial({ color: '#b89455' })); hd.position.set(-s * (IW / 2 - .1), 1.05, z); h.add(hd); } G.add(h); return { h, s }; }); let iOpen = 0;
   /* 문 구멍: 건물 원래 바깥벽(문 자리)을 지울 수 없어서, 그 벽이 그려진 뒤 문 구멍 자리의 깊이만 '가장 먼 곳'으로 되돌리고(색은 안 칠함) 카페 안을 그 뒤에 그림 — 문 앞에 선 사람은 그대로 보임 */
-  { const cm = new T.ShaderMaterial({ vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main(){ gl_FragDepth = 1.0; }', colorWrite: false }); const cut = new T.Mesh(new T.PlaneGeometry(DW * 2 - .02, 2.28), cm); cut.position.set(DU, Y0 + 1.15, .04); cut.renderOrder = 9; cut.userData.cut = 1; G.add(cut); }
+  { /* 건물 앞벽 지우기(앞면 전체): 1) 벽 바로 앞 판이 깊이 검사를 통과한 곳(앞에 나무·사람이 없는 곳)만 표시(stencil) 2) 그 표시 자리만 깊이를 맨 뒤로 → 카페 안이 그 위에 그려짐. 앞에 선 사람·나무는 그대로 보임 */
+    const VS = 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', pg = new T.PlaneGeometry(R1 - R0 - .04, RH - .06);
+    const m1 = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'void main(){ gl_FragColor = vec4(0.); }', colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp });
+    const m2 = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'void main(){ gl_FragDepth = 1.0; }', colorWrite: false, depthFunc: T.AlwaysDepth, stencilWrite: true, stencilRef: 1, stencilFunc: T.EqualStencilFunc, stencilZPass: T.ZeroStencilOp, stencilFail: T.KeepStencilOp, stencilZFail: T.KeepStencilOp });
+    for (const [m, o] of [[m1, 8], [m2, 9]]) { const c = new T.Mesh(pg, m); c.position.set((R0 + R1) / 2, Y0 + .02 + (RH - .06) / 2, .03); c.renderOrder = o; c.userData.cut = 1; G.add(c); } }
   G.traverse(o => { o.userData.noWall = 1; o.castShadow = false; o.receiveShadow = false; if ((o.isMesh || o.isSprite) && !o.userData.cut && !(o.material && o.material.transparent)) o.renderOrder = 10; }); D.scene.add(G); G.updateMatrixWorld(true);
   const dw = W(DU, PN); let dOpen = 0;
   const TBL = TB.map(t => ({ U: t.U, N: t.N, r: t.k === 4 ? .52 : .42 })).concat(PLANT.map(([U, N]) => ({ U, N, r: .3 })));
@@ -174,24 +173,25 @@ export function initCafe(T, D) {
     SEATS, TB, y: Y0,
     /* 이 자리에서 바깥 벽 충돌을 끌지(방·통로·현관 안) */
     skip(x, z) { const [U, N] = L(x, z); return inRoom(U, N) || inPass(U, N); },
-    in(x, z) { const [U, N] = L(x, z); return inRoom(U, N) || (Math.abs(U - DU) < DW + .1 && N > -.2 && N < N0 + .05); },
+    in(x, z) { const [U, N] = L(x, z); return inRoom(U, N) || (Math.abs(U - DU) < GW + .1 && N > -.2 && N < N0 + .05); },
     /* 사람(반지름 .28) 밀어내기: 방 벽·통로 벽·현관 유리·테이블·화분·카운터·장 */
     push(p, r = .28) { const [U, N] = L(p.x, p.z); if (!inRoom(U, N) && !inPass(U, N) && !inBed(U, N)) return false; let U2 = U, N2 = N; const op = dOpen > .55, du = U - DU;
       { const [fu, fn] = [3.1 - SH, -6.1], m = .75 + r; if (Math.abs(U - fu) < m && Math.abs(N - fn) < m) { const a = Math.abs(U - fu) - m, b = Math.abs(N - fn) - m; if (a > b) U2 = fu + Math.sign(U - fu) * m; else N2 = fn + Math.sign(N - fn) * m; } }
       if (N < 0) { /* 유리 상점 앞: 바깥에선 옆·앞 유리에 막히고 문 열렸을 때 가운데로만 들어감, 안에선 유리·안쪽 벽(통로 빼고) */
         if (N < PN) { if (inBed(U, N)) { } else if (N > PN - r && Math.abs(du) < PH + r && !(op && Math.abs(du) < DOORW - r)) N2 = PN - r; }
         else if (Math.abs(du) >= PH) { if (Math.abs(du) < PH + r) U2 = DU + Math.sign(du) * (PH + r); }
-        else { U2 = Math.max(DU - PH + r, Math.min(DU + PH - r, U)); if (N < PN + r && !(op && Math.abs(du) < DOORW - r)) N2 = PN + r; if (N > -r && Math.abs(U2 - DU) > DW - r) N2 = Math.min(N2, -r); } }
-      else if (N >= N0 + r || (N >= N0 - .05 && Math.abs(U - DU) > DW - r)) { U2 = Math.max(R0 + r, Math.min(R1 - r, U)); N2 = Math.max(N0 + r, Math.min(N1 - r, N)); if (N < N0 + r && Math.abs(U - DU) <= DW - r) N2 = N; }
-      else U2 = Math.max(DU - DW + r, Math.min(DU + DW - r, U));
+        else { U2 = Math.max(DU - PH + r, Math.min(DU + PH - r, U)); if (N < PN + r && !(op && Math.abs(du) < DOORW - r)) N2 = PN + r; if (N > -r && Math.abs(U2 - DU) > GW - r) N2 = Math.min(N2, -r); } }
+      else if (N >= N0 + r || (N >= N0 - .05 && Math.abs(U - DU) > GW - r)) { U2 = Math.max(R0 + r, Math.min(R1 - r, U)); N2 = Math.max(N0 + r, Math.min(N1 - r, N)); if (N < N0 + r && Math.abs(U - DU) <= GW - r) N2 = N; }
+      else U2 = Math.max(DU - GW + r, Math.min(DU + GW - r, U));
+      if ((iOpen < .55 || Math.abs(U2 - DU) > DW - r) && Math.abs(U2 - DU) < GW && N2 > N0 - r - .05 && N2 < N0 + r + .05) N2 = N < N0 ? N0 - r - .05 : N0 + r + .05;
       if (N2 >= N0) { for (const t of TBL) { const dx = U2 - t.U, dn = N2 - t.N, d = Math.hypot(dx, dn), m = t.r + r * .6; if (d < m && d > 1e-4) { U2 = t.U + dx / d * m; N2 = t.N + dn / d * m; } }
         for (const [a, b, c, d] of RECT) if (U2 > a - r && U2 < b + r && N2 > c - r && N2 < d + r) { const m = [U2 - (a - r), b + r - U2, N2 - (c - r), d + r - N2], i = m.indexOf(Math.min(...m)); if (i === 0) U2 = a - r; else if (i === 1) U2 = b + r; else if (i === 2) N2 = c - r; else N2 = d + r; } }
       if (U2 === U && N2 === N) return false; p.x = A[0] + u[0] * U2 + n[0] * N2; p.z = A[1] + u[1] * U2 + n[1] * N2; return true; },
     /* 카메라 막기: 안에 있는 사람의 카메라가 방 밖·원래 지붕면 위로 못 나감 */
-    cam(px, pz, x, y, z) { const [pU, pN] = L(px, pz); if (!(inRoom(pU, pN) || inPass(pU, pN))) return false; const [U, N] = L(x, z); if (y > CAMY) return true; if (inRoom(U, N)) return U < R0 + .12 || U > R1 - .12 || N < N0 + .12 && Math.abs(U - DU) > DW - .1 || N > N1 - .12; return !(Math.abs(U - DU) < (N < 0 ? PH : DW) - .1 && N > PN + .1); },
+    cam(px, pz, x, y, z) { const [pU, pN] = L(px, pz); if (!(inRoom(pU, pN) || inPass(pU, pN))) return false; const [U, N] = L(x, z); if (y > CAMY) return true; if (inRoom(U, N)) return U < R0 + .12 || U > R1 - .12 || N < N0 + .12 && Math.abs(U - DU) > GW - .1 || N > N1 - .12; return !(Math.abs(U - DU) < (N < 0 ? PH : GW) - .1 && N > PN + .1); },
     seatAt(x, y, z) { for (const s of SEATS) if (Math.hypot(s.x - x, s.z - z) < .32 && Math.abs(y - s.y) < .5) return s; return null; },
-    tick(px, pz, others) { const near = (x, z) => { const [U, N] = L(x, z); return Math.abs(U - DU) < 1.6 && N > PN - 2.2 && N < PN + 2.1; }; let o = near(px, pz); if (!o && others) for (const q of others) if (near(q.x, q.z)) { o = true; break; } dOpen += ((o ? 1 : 0) - dOpen) * .3; for (const d of doors) d.h.position.x = DU + d.s * (DOORW / 2 + dOpen * (DOORW - .06)); }, /* 자동문: 문 앞 2.2m·안쪽 2.1m 안에 누가 있으면 열림 */
-    door: () => ({ U: DU + SH, N: PN, open: dOpen })
+    tick(px, pz, others) { const near = (x, z) => { const [U, N] = L(x, z); return Math.abs(U - DU) < 1.6 && N > PN - 2.2 && N < PN + 2.1; }; let o = near(px, pz); if (!o && others) for (const q of others) if (near(q.x, q.z)) { o = true; break; } dOpen += ((o ? 1 : 0) - dOpen) * .3; for (const d of doors) d.h.position.x = DU + d.s * (DOORW / 2 + dOpen * (DOORW - .06)); const nr = (x, z) => { const [U, N] = L(x, z); return Math.abs(U - DU) < 1.6 && N > N0 - 3.2 && N < N0 + 2.1; }; let oi = nr(px, pz); if (!oi && others) for (const q of others) if (nr(q.x, q.z)) { oi = true; break; } iOpen += ((oi ? 1 : 0) - iOpen) * .3; for (const d of idoors) d.h.position.x = DU + d.s * (IW / 2 + iOpen * (IW - .06)); }, /* 자동문: 문 앞 2.2m·안쪽 2.1m 안에 누가 있으면 열림 */
+    door: () => ({ U: DU + SH, N: PN, open: dOpen, inner: iOpen })
   };
   /* 현관 바로 앞(3m) 광장 나무 한 그루가 입구를 가려서 그 한 그루만 뺌(줄기·잎·보호판 등 같은 자리 인스턴스, 걷기 주변 고르기 사본까지) */
   { const tx = A0[0] + u[0] * 3.1 + n[0] * -6.1, tz = A0[1] + u[1] * 3.1 + n[1] * -6.1, near = window.__near || [];
