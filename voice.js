@@ -2,7 +2,7 @@
    멀어지면 작아지다 22m 밖에서 끊김. 소리는 서버를 거치지 않음(서버는 처음 연결 신호만 기존 배드민턴 신호 길로 전함 — 서버 고칠 것 없음).
    녹음하지 않음. 차단한 주민과는 연결하지 않음. 마이크는 누를 때만 켬. */
 const NEAR = 15, FAR = 22, MAXP = 8, HI = 2500, HEARD = 7000;
-const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }, ...(Array.isArray(window.__voTurn) ? window.__voTurn : [])]; /* 중계(TURN)는 설정이 있을 때만 */
 
 export function initVoice(o) {
   /* o: { T, all, hid, my(), send(d), camera, note(t), isTouch, label(t) } */
@@ -17,7 +17,7 @@ export function initVoice(o) {
   async function start() {
     if (on || busy) return; busy = true; o.label('마이크 여는 중');
     try {
-      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => { });
+      if (!ac) ac = o.ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => { }); /* 아이폰: 버튼을 누른 그 순간 만든 소리 장치(o.ac)를 써야 소리가 남 */
       mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       on = true; hiAt = 0;
       o.note('음성을 켰습니다. 15m 안에서 음성을 켠 주민과 말할 수 있습니다. 녹음하지 않습니다.');
@@ -37,10 +37,12 @@ export function initVoice(o) {
     cool.set(id, now() + 6000); label();
   }
   function mk(id) {
-    const pc = new RTCPeerConnection({ iceServers: ICE }), p = { pc, live: false, at: now() }; peers.set(id, p);
+    const pc = new RTCPeerConnection({ iceServers: ICE }), p = { pc, live: false, at: now(), sent: false, q: [] }; peers.set(id, p);
+    /* 12-19 고침(음성이 안 됨): 바깥 주소(srflx)가 연결 정보를 보낸 뒤에 늦게 나오면 집 안 주소만 전해져 서로 다른 망(휴대폰 LTE·다른 와이파이)끼리 연결이 안 되던 것 → 늦게 나온 주소도 따로 보냄 */
+    pc.onicecandidate = e => { if (e.candidate && e.candidate.candidate && p.sent && peers.get(id) === p) tell(id, { k: 'vi', c: e.candidate.candidate, m: e.candidate.sdpMid, l: e.candidate.sdpMLineIndex }); };
     if (mic) mic.getTracks().forEach(t => pc.addTrack(t, mic));
     pc.ontrack = e => play(id, e.streams[0] || new MediaStream([e.track]));
-    pc.onconnectionstatechange = () => { const s = pc.connectionState; if (peers.get(id) !== p) return; if (s === 'connected') { p.live = true; label(); } else if (s === 'failed' || s === 'closed') close(id); };
+    pc.onconnectionstatechange = () => { const s = pc.connectionState; if (peers.get(id) !== p) return; if (s === 'connected') { p.live = true; label(); } else if (s === 'failed' || s === 'closed') { if (s === 'failed') { const q = o.all.get(id); o.note((q && q.n ? q.n + ' 님과' : '가까운 주민과') + ' 음성 연결이 안 됩니다. 휴대폰 데이터(LTE·5G)나 회사 망에서는 막힐 수 있습니다. 와이파이로 바꿔 보세요.'); } close(id); } };
     return p;
   }
   function play(id, st) {
@@ -51,39 +53,41 @@ export function initVoice(o) {
     pan.panningModel = o.isTouch ? 'equalpower' : 'HRTF'; pan.distanceModel = 'linear'; pan.refDistance = 2; pan.maxDistance = FAR; pan.rolloffFactor = 1;
     p.src.connect(pan).connect(ac.destination);
   }
-  const gather = pc => new Promise(r => { if (pc.iceGatheringState === 'complete') return r(); const t = setTimeout(r, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); });
+  const flush = p => { for (const c of p.q.splice(0)) p.pc.addIceCandidate(c).catch(() => { }); };
+  const gather = pc => new Promise(r => { if (pc.iceGatheringState === 'complete') return r(); const t = setTimeout(r, 1500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); });
   function sendSdp(id, k, sdp) { /* 서버는 한 신호에 900자까지 — 연결 정보를 560자씩 나눠 보냄 */
     const s = sid++, L = []; for (let i = 0; i < sdp.length; i += 560) L.push(sdp.slice(i, i + 560));
     L.forEach((d, i) => tell(id, { k, s, i, n: L.length, d }));
   }
   async function call(id) {
     const p = mk(id);
-    try { await p.pc.setLocalDescription(await p.pc.createOffer()); await gather(p.pc); if (peers.get(id) === p) sendSdp(id, 'vo', p.pc.localDescription.sdp); }
+    try { await p.pc.setLocalDescription(await p.pc.createOffer()); await gather(p.pc); if (peers.get(id) === p) { sendSdp(id, 'vo', p.pc.localDescription.sdp); p.sent = true; } }
     catch (e) { console.warn('voice call', e); close(id); }
   }
   async function answer(id, sdp) {
     if (peers.has(id)) close(id);
     const p = mk(id);
-    try { await p.pc.setRemoteDescription({ type: 'offer', sdp }); await p.pc.setLocalDescription(await p.pc.createAnswer()); await gather(p.pc); if (peers.get(id) === p) sendSdp(id, 'va', p.pc.localDescription.sdp); }
+    try { await p.pc.setRemoteDescription({ type: 'offer', sdp }); flush(p); await p.pc.setLocalDescription(await p.pc.createAnswer()); await gather(p.pc); if (peers.get(id) === p) { sendSdp(id, 'va', p.pc.localDescription.sdp); p.sent = true; } }
     catch (e) { console.warn('voice answer', e); close(id); }
   }
   function got(d) {
     const id = d.id, g = d.g; if (!g || o.hid.has(id)) return;
     if (g.k === 'vh') { heard.set(id, now()); return; }
     if (g.k === 'vb') { heard.delete(id); close(id); return; }
+    if (g.k === 'vi') { const p = peers.get(id); if (!p || typeof g.c !== 'string' || g.c.length > 600) return; const c = { candidate: g.c, sdpMid: typeof g.m === 'string' ? g.m : null, sdpMLineIndex: Number.isInteger(g.l) ? g.l : null }; if (p.pc.remoteDescription) p.pc.addIceCandidate(c).catch(() => { }); else p.q.push(c); return; }
     if ((g.k !== 'vo' && g.k !== 'va') || !Number.isInteger(g.i) || !Number.isInteger(g.n) || g.n < 1 || g.n > 12 || typeof g.d !== 'string') return;
     let r = rx.get(id); if (!r || r.s !== g.s || r.k !== g.k) rx.set(id, r = { s: g.s, k: g.k, n: g.n, parts: [] });
     r.parts[g.i] = g.d; if (r.parts.filter(x => x !== undefined).length < r.n) return; rx.delete(id); const sdp = r.parts.join('');
     if (!on) { tell(id, { k: 'vb' }); return; }
     if (g.k === 'vo') { const q = o.all.get(id); if (!q || q.d > FAR) { tell(id, { k: 'vb' }); return; } heard.set(id, now()); answer(id, sdp); }
-    else { const p = peers.get(id); if (p && p.pc.signalingState === 'have-local-offer') p.pc.setRemoteDescription({ type: 'answer', sdp }).catch(e => { console.warn('voice', e); close(id); }); }
+    else { const p = peers.get(id); if (p && p.pc.signalingState === 'have-local-offer') p.pc.setRemoteDescription({ type: 'answer', sdp }).then(() => flush(p)).catch(e => { console.warn('voice', e); close(id); }); }
   }
   function tick() {
     if (!on) return; const me = o.my(); if (!me) { stop(); return; } const t = now();
     const near = [...o.all.values()].filter(q => !o.hid.has(q.id) && q.d < FAR + 5).sort((a, b) => a.d - b.d).slice(0, MAXP);
     if (t - hiAt > HI) { hiAt = t; for (const q of near) tell(q.id, { k: 'vh' }); }
     for (const q of near) { if (peers.has(q.id) || !(q.d < NEAR) || !(t - (heard.get(q.id) || -1e9) < HEARD) || (cool.get(q.id) || 0) > t) continue; if (me.id < q.id && peers.size < MAXP) call(q.id); }
-    for (const [id, p] of [...peers]) { const q = o.all.get(id); if (!q || o.hid.has(id) || q.d > FAR || !(t - (heard.get(id) || -1e9) < HEARD + 3000)) { if (q) tell(id, { k: 'vb' }); close(id); continue; } if (!p.live && t - p.at > 15000) { close(id); continue; }
+    for (const [id, p] of [...peers]) { const q = o.all.get(id); if (!q || o.hid.has(id) || q.d > FAR || !(t - (heard.get(id) || -1e9) < HEARD + 3000)) { if (q) tell(id, { k: 'vb' }); close(id); continue; } if (!p.live && t - p.at > 20000) { close(id); continue; }
       if (p.pan) { const y = (q.y || 0) + 1.5; if (p.pan.positionX) { p.pan.positionX.value = q.x; p.pan.positionY.value = y; p.pan.positionZ.value = q.z; } else p.pan.setPosition(q.x, y, q.z); } }
     if (ac && t - upAt > 50) { upAt = t; const c = o.camera, L = ac.listener; c.getWorldDirection(fwd); const cp = c.getWorldPosition ? c.getWorldPosition(new o.T.Vector3()) : c.position;
       if (L.positionX) { L.positionX.value = cp.x; L.positionY.value = cp.y; L.positionZ.value = cp.z; L.forwardX.value = fwd.x; L.forwardY.value = fwd.y; L.forwardZ.value = fwd.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
