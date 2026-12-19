@@ -200,6 +200,10 @@ export function initCafe(T, D) {
     const hand = (len, wid, col) => { const h = new T.Group(); h.position.set(cx - .035, cy, -cN); const m = new T.Mesh(new T.PlaneGeometry(wid, len), new T.MeshBasicMaterial({ color: col, toneMapped: false })); m.position.y = len / 2 - .03; m.rotation.y = -Math.PI / 2; h.add(m); G.add(h); return h; };
     const hH = hand(.15, .018, '#1f1b18'), hM = hand(.23, .012, '#1f1b18'), hS = hand(.24, .004, '#b8322c'); { const cap = new T.Mesh(new T.CircleGeometry(.014, 12), new T.MeshBasicMaterial({ color: '#b89455', toneMapped: false })); cap.position.set(cx - .04, cy, -cN); cap.rotation.y = -Math.PI / 2; G.add(cap); }
     const tick = () => { const d = new Date(), sec = d.getSeconds(), mn = d.getMinutes() + sec / 60, hr = d.getHours() % 12 + mn / 60; hS.rotation.x = sec / 60 * Math.PI * 2; hM.rotation.x = mn / 60 * Math.PI * 2; hH.rotation.x = hr / 12 * Math.PI * 2; }; tick(); setInterval(tick, 1000); }
+  /* 12-19 루프 카페 라운드 17: 안쪽 유리문 옆 우산꽂이(검은 철통·장우산 2개) */
+  {
+    const ux = DU + 1.15, un = N0 + .3; cyl('metal', ux, Y0 + .27, un, .11, .1, .54, 14); cyl('dark', ux, Y0 + .535, un, .1, .1, .01, 14);
+    for (const [dx, dz, col, tl] of [[-.03, .02, 'shade', .12], [.035, -.02, 'red', -.1]]) { const L = .85, g = new T.CylinderGeometry(.035, .012, L, 8); g.rotateZ(tl * .5); g.rotateX(tl * .4); g.translate(ux + dx, Y0 + .1 + L / 2, -(un + dz)); add(col, g); const hg = new T.TorusGeometry(.04, .009, 5, 10, Math.PI); hg.translate(ux + dx + .04 + tl * .45, Y0 + .1 + L + .005, -(un + dz)); add('wal', hg); } }
   /* 큰 화분(떡갈고무나무 느낌) */
   function tree(U, N, h) { cyl('pot', U, Y0 + .22, N, .2, .15, .44, 18); cyl('dark', U, Y0 + .43, N, .18, .18, .02, 16); cyl('wal', U, Y0 + .44 + h * .4, N, .015, .02, h * .8, 6); for (let i = 0; i < 26; i++) { const a = i * 2.4, y = .6 + (i / 26) * h * .85, r = .1 + rnd() * .22; const g = new T.SphereGeometry(.09, 7, 5); g.scale(1, .3, 1.5); g.rotateX(-.4 - rnd() * .5); g.rotateY(a); g.translate(U + Math.sin(a) * r, Y0 + y, -(N) + Math.cos(a) * r); add(i % 3 ? 'leaf' : 'leaf2', g); } BLOB.push([U, N, .28, .3]); }
   const PLANT = [[R0 + .45, N1 - .5, 1.5], [R1 - .45, N0 + .5, 1.6], [R0 + .45, N0 + .5, 1.4], [TX - .45, N1 - .5, 1.5]]; for (const [U, N, h] of PLANT) tree(U, N, h);
@@ -268,7 +272,7 @@ export function initCafe(T, D) {
     window.__cafePBR = n; } catch (e) { console.warn('cafe pbr', e); } }, 1200);
   const dw = W(DU, PN); let dOpen = 0;
   const TBL = [{ U: XT[0], N: XT[1], r: .55 }].concat(TB.map(t => ({ U: t.U, N: t.N, r: t.k === 4 ? .52 : .42 })).concat(PLANT.map(([U, N]) => ({ U, N, r: .3 }))).concat(STL.map(U => ({ U, N: SN, r: .22 }))));
-  const RECT = [[14.1, 15.0, N1 - .45, N1], [BAR0 - .05, BAR1 + .05, N0, N0 + .58], [C0 - .05, C1 + .05, CN - .45, CN + .4], [9.25, 11.95, N1 - .5, N1], [TX, R1, N1 - .62, N1]];
+  const RECT = [[DU + 1.0, DU + 1.3, N0, N0 + .45], [14.1, 15.0, N1 - .45, N1], [BAR0 - .05, BAR1 + .05, N0, N0 + .58], [C0 - .05, C1 + .05, CN - .45, CN + .4], [9.25, 11.95, N1 - .5, N1], [TX, R1, N1 - .62, N1]];
   const inRoom = (U, N) => U > R0 - .05 && U < R1 + .05 && N > N0 - .05 && N < N1 + .05, inPass = (U, N) => Math.abs(U - DU) < PH + .3 && N > PN - .3 && N < N0 + .05, inBed = (U, N) => Math.abs(U - 3.1 + SH) < 1.1 && Math.abs(N + 6.1) < 1.1;
   const api = {
     SEATS, TB, y: Y0,
