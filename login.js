@@ -5,6 +5,8 @@ import { SERVER } from './meet-config.js';
 import { PEOPLE } from './pick.js';
 import { UNITS, floorsOf, hosOf, homeInfo } from './homes.js';
 
+const PEND = 'bjPendHome', GOK = 'bjGoHome';
+const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k) || ''; v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) { return ''; } };
 const KEY = 'bjTok', two = n => String(n).padStart(2, '0');
 const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, put = (k, v) => { try { v ? localStorage.setItem(k, String(v)) : localStorage.removeItem(k); } catch (e) { } };
 const PROV = [['kakao', '카카오로 시작하기', '#FEE500', '#191600'], ['naver', '네이버로 시작하기', '#03C75A', '#fff'], ['google', '구글로 시작하기', '#fff', '#1f1f1f'], ['facebook', '페이스북으로 시작하기', '#1877F2', '#fff']];
@@ -42,8 +44,8 @@ function css() { if (document.getElementById('lgCss')) return; const s = documen
 function modal(html, wide) { css(); const bg = document.createElement('div'); bg.className = 'lgBg'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.innerHTML = `<div class="lgBox${wide ? ' wide' : ''}">${html}</div>`; document.body.append(bg); const stop = e => e.stopPropagation(); for (const t of ['keydown', 'keyup', 'pointerdown', 'wheel']) bg.addEventListener(t, stop); return bg; }
 
 /* 로그인 창: 회사 4개 */
-export async function openLogin() {
-  const bg = modal(`<h2>로그인</h2><p>로그인하면 별명과 캐릭터가 저장돼 어느 기기에서나 같은 모습으로 단지를 걸을 수 있어요. 한 번 로그인하면 다음부터는 자동으로 로그인됩니다.</p>
+export async function openLogin(note) {
+  const bg = modal(`<h2>${note ? '로그인 / 회원가입' : '로그인'}</h2><p>${note || '로그인하면 별명과 캐릭터가 저장돼 어느 기기에서나 같은 모습으로 단지를 걸을 수 있어요. 한 번 로그인하면 다음부터는 자동으로 로그인됩니다.'}</p>
     ${PROV.map(([k, t, b, c]) => `<button class="lgP" data-p="${k}" style="background:${b};color:${c}"><i class="lgLg">${LOGO[k]}</i>${t}</button>`).join('')}
     <button class="lgX" data-x>나중에 하기</button><div class="lgSmall">이메일·실명은 받지 않고 별명과 캐릭터 번호만 저장합니다. <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>`);
   bg.querySelector('[data-x]').onclick = () => bg.remove(); bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
@@ -66,7 +68,7 @@ export function openProfile(first) {
     ok.disabled = true; er.textContent = ''; const body = { nick: n, av }; if (hval) body.home = hval(); const r = await api('/me', 'PUT', body); ok.disabled = false;
     if (r.status === 401) { er.textContent = '로그인이 풀렸어요. 다시 로그인해 주세요.'; put(KEY, ''); apply(null); return; }
     if (!r.j || r.j.err) { er.textContent = (r.j && r.j.err) || '저장하지 못했어요. 잠시 뒤 다시 해 주세요.'; return; }
-    apply(pick(r.j)); bg.remove(); };
+    apply(pick(r.j)); bg.remove(); put(PEND, ''); afterLogin(); };
   setTimeout(() => nk.focus(), 50);
 }
 
@@ -85,19 +87,35 @@ function homePicker(root, init) {
   return val;
 }
 
-export function openHome() {
-  const cur = (me && me.home) || '';
+export function openHome(go) {
+  const cur = (me && me.home) || get(PEND) || '';
   const bg = modal(`<h2>우리 집 설정</h2><p>살고 계신(또는 들어갈) 동·호수를 정해 두면 첫 화면의 '우리 집 들어가기'가 바로 그 집으로 맞춰지고, 언제든 여기서 바꿀 수 있어요. 다른 주민에게는 보이지 않습니다.</p><div id="lgHp"></div><div class="lgErr" id="lgErr"></div>
     <div class="lgRow"><button class="lgOk" id="lgOk">저장</button><button class="lgOk sub" id="lgGo">우리 집 들어가기</button></div><button class="lgX" data-x>닫기</button>`);
-  const val = homePicker(bg.querySelector('#lgHp'), cur || get('mh:home')), er = bg.querySelector('#lgErr'), ok = bg.querySelector('#lgOk');
+  const val = homePicker(bg.querySelector('#lgHp'), go ? cur : (cur || get('mh:home'))), er = bg.querySelector('#lgErr'), ok = bg.querySelector('#lgOk');
   bg.querySelector('[data-x]').onclick = () => bg.remove(); bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
-  const save = async () => { ok.disabled = true; er.textContent = ''; const r = await api('/me', 'PUT', { home: val() }); ok.disabled = false;
+  const save = async () => { if (!(me && me.nick)) { const v = val(); if (!v) { er.textContent = '동·호수를 먼저 골라 주세요.'; return false; } put(PEND, v); put('mh:home', v); bg.remove(); needLogin(v); return false; }
+    ok.disabled = true; er.textContent = ''; const r = await api('/me', 'PUT', { home: val() }); ok.disabled = false;
     if (r.status === 401) { er.textContent = '로그인이 풀렸어요. 다시 로그인해 주세요.'; put(KEY, ''); apply(null); return false; }
     if (!r.j || r.j.err) { er.textContent = (r.j && r.j.err) || '저장하지 못했어요. 잠시 뒤 다시 해 주세요.'; return false; }
     apply(pick(r.j)); return true; };
-  ok.onclick = async () => { if (await save()) bg.remove(); };
+  ok.onclick = async () => { if (go) ss(GOK, '1'); if (await save()) { bg.remove(); if (go) afterLogin(); } };
+  if (go) { ok.textContent = '저장하고 들어가기'; bg.querySelector('#lgGo').remove(); return; }
   bg.querySelector('#lgGo').onclick = async () => { const h = homeInfo(val()); if (!h) { er.textContent = '동·호수를 먼저 골라 주세요.'; return; } if (await save()) location.href = h.url; };
 }
+
+/* 12-19 사용자: 첫 화면 '우리 집 들어가기' 단추 하나. 우리 집이 있으면 바로 입장, 없으면 우리 집 설정 창,
+   로그인이 안 돼 있으면 저장할 때 로그인·회원가입 안내 → 로그인하고 돌아오면 고른 집을 저장하고 바로 입장 */
+function needLogin(v) { ss(GOK, '1'); const h = homeInfo(v);
+  const bg = modal(`<h2>로그인이 필요해요</h2><p>${h ? '<b>' + h.d + '동 ' + h.ho + '호</b>를' : '<b>우리 집</b>을'} 내 집으로 저장하려면 로그인해 주세요. 처음이시면 로그인하면서 바로 회원가입이 돼요(별명과 캐릭터만 고르면 끝). 다음부터는 단추 하나로 바로 들어갑니다.</p>
+    <button class="lgOk" id="lgIn">로그인 / 회원가입</button><button class="lgX" id="lgSkip">로그인 없이 이번만 들어가기</button><button class="lgX" data-x>닫기</button>`);
+  bg.querySelector('#lgIn').onclick = () => { bg.remove(); openLogin('카카오·네이버·구글 계정으로 로그인하세요. 처음이면 자동으로 회원가입되고, 고른 우리 집이 저장됩니다.'); };
+  bg.querySelector('#lgSkip').onclick = () => { ss(GOK, ''); if (h) location.href = h.url; };
+  bg.querySelector('[data-x]').onclick = () => { ss(GOK, ''); bg.remove(); }; }
+function afterLogin() { if (!ss(GOK)) return; ss(GOK, ''); const h = homeInfo(me && me.home); if (h) location.href = h.url; else openHome(true); }
+export function goMyHome() {
+  if (me && !me.nick) { ss(GOK, '1'); openProfile(true); return; }
+  const h = homeInfo(me && me.nick && me.home); if (h) { location.href = h.url; return; }
+  openHome(true); }
 
 function menu() { const old = document.querySelector('.lgM'); if (old) { old.remove(); return; } css(); const m = document.createElement('div'); m.className = 'lgM'; const r = chip.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px';
   const hi = homeInfo(me && me.home);
@@ -117,9 +135,10 @@ export async function initLogin(o = {}) {
   if (window.__acct) return window.__acct; opts = o; if (!SERVER) return null;
   const m = location.hash.match(/bjl=([0-9a-f]{64}|cancel)/); if (m) { if (m[1] !== 'cancel') put(KEY, m[1]); history.replaceState(null, '', location.href.split('#')[0] + location.hash.replace(/[#&]?bjl=[0-9a-z]+/, '').replace(/^#?$/, '')); }
   if (o.chip !== false) { css(); chip = document.createElement('button'); chip.type = 'button'; chip.id = 'lgChip'; if (o.chipStyle) chip.style.cssText = o.chipStyle; document.body.append(chip); chip.onclick = () => me && me.nick ? menu() : me ? openProfile(true) : openLogin(); paint(); }
-  const acct = window.__acct = { get on() { return !!(me && me.nick); }, get me() { return me; }, openLogin, openProfile, openHome,
+  const acct = window.__acct = { get on() { return !!(me && me.nick); }, get me() { return me; }, openLogin, openProfile, openHome, goMyHome,
     nick: async n => { if (!me) return null; const r = await api('/me', 'PUT', { nick: n }); if (r.j && !r.j.err) apply(pick(r.j)); return r.j && r.j.err || null; },
     avatar: async n => { if (!me) return; const r = await api('/me', 'PUT', { av: n }); if (r.j && !r.j.err) apply(pick(r.j)); } };
-  if (get(KEY)) { const r = await api('/me'); if (r.status === 401) { put(KEY, ''); apply(null); } else if (r.status === 200) { apply(pick(r.j)); if (!r.j.nick || !r.j.av) openProfile(true); } else paint(); }
+  if (get(KEY)) { const r = await api('/me'); if (r.status === 401) { put(KEY, ''); apply(null); } else if (r.status === 200) { apply(pick(r.j)); if (!r.j.nick || !r.j.av) openProfile(true);
+    else { const pd = get(PEND); put(PEND, ''); if (pd && pd !== me.home) { const q = await api('/me', 'PUT', { home: pd }); if (q.j && !q.j.err) apply(pick(q.j)); } afterLogin(); } } else paint(); }
   return acct;
 }

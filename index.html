@@ -37,6 +37,8 @@ h2{font:600 18px/1.3 var(--display);margin:0 0 4px;letter-spacing:-.01em}
 .go:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .go[aria-disabled="true"]{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 .info{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--muted);min-height:26px}
+.my{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px}.my .txt{flex:1 1 300px;min-width:0}.my .desc{margin-bottom:0}.my .go{padding:0 30px;min-height:54px;font-size:17px}.my .info{margin-top:10px}.my .info:empty{display:none}@media (max-width:620px){.my .go{width:100%}}
+.home.look{margin-top:18px}
 .chip{font:600 12px var(--body);padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
 /* 타입 선택 */
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
@@ -65,17 +67,26 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);line-height:1.6}
   <header>
     <p class="eyebrow">신혼희망타운 · 웹 모델하우스</p>
     <h1>우리 집을 미리 둘러보세요</h1>
-    <p class="lead">성남복정2 A-1블록 22개 동 892세대 — 우리 집 동·호수로 들어가거나, 타입별로 둘러보거나, 단지 전체를 3D로 날아다닐 수 있습니다.</p>
+    <p class="lead">성남복정2 A-1블록 22개 동 892세대 — 우리 집에 바로 들어가거나, 다른 집·타입별로 둘러보거나, 단지 전체를 3D로 날아다닐 수 있습니다.</p>
   </header>
 
-  <section class="home" aria-labelledby="home-h">
-    <h2 id="home-h">우리 집 들어가기</h2>
+  <section class="home my" aria-labelledby="my-h">
+    <div class="txt">
+      <h2 id="my-h">우리 집 들어가기</h2>
+      <p class="desc" id="myDesc">단추 하나로 내 집에 바로 들어가요. 처음이면 우리 집 동·호수를 한 번만 정해 주세요.</p>
+      <div class="info" id="myInfo" aria-live="polite"></div>
+    </div>
+    <button class="go" id="goMy" type="button">우리 집 들어가기 →</button>
+  </section>
+
+  <section class="home look" aria-labelledby="home-h">
+    <h2 id="home-h">다른 집 둘러보기</h2>
     <p class="desc">동·층·호수를 고르고 입장하면 우리 집 타입이 실제 그 동·층·방향에 놓입니다. 거실과 방 창문 밖으로 3D 단지 조감도에서 본 실제 풍경이 그대로 보여요. 테라스 세대는 층 목록에서 1층 아래 ‘T층’을 고르세요.</p>
     <form class="pick" id="homeForm">
       <div class="fld"><label for="dong">동</label><select id="dong" required></select></div>
       <div class="fld"><label for="fl">층</label><select id="fl" required></select></div>
       <div class="fld"><label for="ho">호수</label><select id="ho" required></select></div>
-      <a class="go" id="goHome" href="#" role="button">입장 →</a>
+      <a class="go" id="goHome" href="#" role="button">둘러보기 →</a>
     </form>
     <div class="info" id="homeInfo" aria-live="polite"></div>
   </section>
@@ -136,6 +147,17 @@ let saved = null; try { saved = localStorage.getItem('mh:home'); } catch (e) {}
 const m = saved && saved.match(/^(1\d\d)-(T?\d{3,4})$/);
 if (m && UNITS[m[1]]) { dongSel.value = m[1]; fillFl(m[2]); } else { dongSel.value = '101'; fillFl(); }
 /* 12-19 로그인한 회원의 '우리 집'을 고르면 여기 칸도 그 집으로 */
+/* 12-19 맨 위 '우리 집 들어가기' 단추 하나: 우리 집이 있으면 바로 입장, 없으면 설정 창, 로그인 안 했으면 로그인·회원가입 안내 (login.js goMyHome) */
+const myInfo = $('myInfo'), myDesc = $('myDesc');
+function paintMy(m) { myInfo.innerHTML = ''; const k = m && m.nick && m.home && m.home.match(/^(1\d\d)-(T?\d{3,4})$/);
+  if (k && UNITS[k[1]]) { const ln = +k[2].slice(-2), f = k[2].slice(0, -2), U = UNITS[k[1]], t = f[0] === 'T' ? '56T' : (U.L[ln] || [])[2] || '';
+    const c = document.createElement('span'); c.className = 'chip'; c.textContent = '내 집'; myInfo.append(c, document.createTextNode(k[1] + '동 ' + k[2] + '호' + (t ? ' · ' + t + ' 타입' : '') + ' — 바꾸려면 오른쪽 위 내 이름 → 우리 집 설정'));
+    myDesc.textContent = m.nick + '님, 단추를 누르면 우리 집에 바로 들어가요.'; }
+  else if (m && m.nick) myDesc.textContent = m.nick + '님, 아직 우리 집을 정하지 않았어요. 단추를 누르면 동·호수를 고르는 창이 떠요.';
+  else myDesc.textContent = '단추 하나로 내 집에 바로 들어가요. 처음이면 우리 집 동·호수를 정하고 로그인(회원가입)하면, 다음부터는 바로 들어갑니다.'; }
+$('goMy').addEventListener('click', () => { if (window.__acct && window.__acct.goMyHome) window.__acct.goMyHome(); else document.getElementById('home-h').scrollIntoView({ behavior: 'smooth' }); });
+addEventListener('bj-account', e => paintMy(e.detail));
+paintMy(null);
 addEventListener('bj-account', e => { const h = e.detail && e.detail.home, k = h && h.match(/^(1\d\d)-(T?\d{3,4})$/); if (k && UNITS[k[1]]) { dongSel.value = k[1]; fillFl(k[2]); } });
 </script>
 </body>
