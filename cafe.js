@@ -57,6 +57,8 @@ export function initCafe(T, D) {
   box('metal', (BAR0 + BAR1) / 2, Y0 + .25, BN + .12, BAR1 - BAR0 - .2, .025, .025);
   for (const x of STL) { cyl('metal', x, Y0 + .015, SN, .2, .22, .03, 16); cyl('metal', x, Y0 + .38, SN, .025, .03, .72, 8); add('brass', at(new T.TorusGeometry(.15, .012, 6, 18).rotateX(Math.PI / 2), x, Y0 + .3, SN)); cyl('wal', x, Y0 + .74, SN, .19, .17, .04, 18); cyl('fab', x, Y0 + .78, SN, .18, .18, .045, 18); }
   for (const [x, k] of [[12.9, 0], [15.1, 1], [17.7, 0], [19.3, 2]]) { if (k === 2) { cyl('terra', x, Y0 + 1.13, BN, .07, .055, .12, 12); for (let i = 0; i < 7; i++) { const g = new T.SphereGeometry(.035, 6, 4); g.scale(1, .5, 1.6); g.rotateY(i * .9); g.translate(x + Math.sin(i * .9) * .04, Y0 + 1.22 + i * .012, BN + Math.cos(i * .9) * .04); add(i % 2 ? 'leaf' : 'leaf2', g); } } else { cyl('white', x, Y0 + 1.115, BN, .042, .034, .085, 14); if (k) cyl('white', x + .06, Y0 + 1.078, BN + .05, .075, .075, .012, 16); } }
+  /* 12-19 루프 카페 라운드 8: 창가 바 위 에디슨 전구 펜던트 6개(검은 천 전선·금색 소켓·따뜻한 알전구) — 바 상판에 따뜻한 빛을 구워 넣음 */
+  for (const x of [12.3, 13.9, 15.5, 17.1, 18.7, 20.2]) { const by = Y0 + 2.25 + ((x * 7) % 3) * .06; cyl('dark', x, (Y0 + RH + by + .1) / 2, BN, .005, .005, Y0 + RH - by - .1, 4); cyl('brass', x, by + .07, BN, .022, .025, .07, 10); const b = new T.Mesh(new T.SphereGeometry(.045, 10, 8).scale(1, 1.35, 1), new T.MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false })); b.position.set(x, by, -BN); G.add(b); LAMP.push({ x, y: by, z: -BN, I: .55, r: 1.1, c: [1, .78, .5], down: 1 }); }
   /* ── 유리 상점 앞(데크로 2.6m 내밈, 폭 4m): 검은 철 틀 격자 유리·나무 살 천장·매입등·자동 미닫이문(가운데 1.8m)·안쪽 나무 살 벽 ── */
   const VH = 2.7, VD = -PN;
   quad('floor', DU, Y0 + .012, PN / 2, PH * 2, VD, 'up'); quad('fab2', DU, Y0 + .02, PN + .75, 1.6, .9, 'up');
