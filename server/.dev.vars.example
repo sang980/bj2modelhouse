@@ -1,2 +1,6 @@
 # Cloudflare 설정의 Variables and Secrets에 넣는 관리자 비밀번호(4자 이상). 공개 저장소이므로 실제 비밀번호는 여기에 적지 마세요.
 ADMIN_KEY=
+
+# 음성 중계(Cloudflare TURN): 대시보드 Realtime > TURN Server에서 만든 키 ID와 비밀값. 실제 값은 여기에 적지 마세요.
+TURN_KEY_ID=
+TURN_KEY_API_TOKEN=

@@ -53,6 +53,7 @@ export class Room {
     if (d.t === 'c') return this.chat(ws, a, d.m);
     if (d.t === 'r') return this.report(ws, a, d);
     if (d.t === 'g') return this.game(ws, a, d);
+    if (d.t === 'tv') return this.turn(ws);
   }
 
   async hi(ws, a, d) {
@@ -85,6 +86,21 @@ export class Room {
   game(ws, a, d) {
     const to = String(d.to || ''), g = d.g; if (!/^[0-9a-f]{12}$/.test(to) || to === a.id || !g || typeof g !== 'object' || Array.isArray(g) || typeof g.k !== 'string' || g.k.length > 8) return;
     if (!this.take(ws, 'g', 6, 20)) return; const who = this.people.find(([, q]) => q.id === to); if (who) this.send(who[0], { t: 'g', id: a.id, n: a.n, g });
+  }
+
+  /* 12-19 음성 중계(Cloudflare TURN): 들어와 있는 주민에게만 짧은 기간 쓰는 중계 열쇠를 줌(진짜 키는 서버 비밀값 TURN_KEY_ID·TURN_KEY_API_TOKEN, 화면에 안 나감).
+     30분마다 한 번만 새로 받아 여럿이 함께 씀 — 비밀값이 없으면 빈 목록(직접 연결만) */
+  async turn(ws) {
+    if (!this.take(ws, 'tv', 1 / 120, 3)) return;
+    const id = String(this.env.TURN_KEY_ID || ''), tok = String(this.env.TURN_KEY_API_TOKEN || ''); if (!id || !tok) return this.send(ws, { t: 'tv', s: [] });
+    const now = Date.now();
+    if (!this.tv || now - this.tv.at > 30 * 60e3) {
+      try {
+        const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + encodeURIComponent(id) + '/credentials/generate-ice-servers', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 4 * 3600 }) });
+        if (!r.ok) throw new Error('turn ' + r.status); const j = await r.json(); this.tv = { at: now, s: (Array.isArray(j.iceServers) ? j.iceServers : []).filter(x => x && x.username && x.credential) };
+      } catch (e) { console.log('turn', String(e)); return this.send(ws, { t: 'tv', s: [] }); }
+    }
+    this.send(ws, { t: 'tv', s: this.tv.s });
   }
 
   async chat(ws, a, raw) {

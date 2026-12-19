@@ -2,11 +2,11 @@
    멀어지면 작아지다 22m 밖에서 끊김. 소리는 서버를 거치지 않음(서버는 처음 연결 신호만 기존 배드민턴 신호 길로 전함 — 서버 고칠 것 없음).
    녹음하지 않음. 차단한 주민과는 연결하지 않음. 마이크는 누를 때만 켬. */
 const NEAR = 15, FAR = 22, MAXP = 8, HI = 2500, HEARD = 7000;
-const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }, ...(Array.isArray(window.__voTurn) ? window.__voTurn : [])]; /* 중계(TURN)는 설정이 있을 때만 */
+const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }]; /* 직접 연결이 막힌 망(휴대폰 데이터 등)은 서버가 주는 Cloudflare 중계(TURN)를 함께 씀 */
 
 export function initVoice(o) {
   /* o: { T, all, hid, my(), send(d), camera, note(t), isTouch, label(t) } */
-  let on = false, busy = false, mic = null, ac = null, hiAt = 0, sid = 1, upAt = 0;
+  let on = false, busy = false, mic = null, ac = null, hiAt = 0, sid = 1, upAt = 0, turn = [];
   const peers = new Map(), heard = new Map(), cool = new Map(), rx = new Map();
   const fwd = new o.T.Vector3();
   const now = () => performance.now();
@@ -19,7 +19,7 @@ export function initVoice(o) {
     try {
       if (!ac) ac = o.ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => { }); /* 아이폰: 버튼을 누른 그 순간 만든 소리 장치(o.ac)를 써야 소리가 남 */
       mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      on = true; hiAt = 0;
+      on = true; hiAt = 0; o.send({ t: 'tv' });
       o.note('음성을 켰습니다. 15m 안에서 음성을 켠 주민과 말할 수 있습니다. 녹음하지 않습니다.');
     } catch (e) { mic = null; o.note('마이크를 쓸 수 없습니다. 브라우저 주소창 옆에서 마이크를 허용해 주세요.'); }
     busy = false; label();
@@ -37,7 +37,7 @@ export function initVoice(o) {
     cool.set(id, now() + 6000); label();
   }
   function mk(id) {
-    const pc = new RTCPeerConnection({ iceServers: ICE }), p = { pc, live: false, at: now(), sent: false, q: [] }; peers.set(id, p);
+    const pc = new RTCPeerConnection({ iceServers: [...ICE, ...turn] }), p = { pc, live: false, at: now(), sent: false, q: [] }; peers.set(id, p);
     /* 12-19 고침(음성이 안 됨): 바깥 주소(srflx)가 연결 정보를 보낸 뒤에 늦게 나오면 집 안 주소만 전해져 서로 다른 망(휴대폰 LTE·다른 와이파이)끼리 연결이 안 되던 것 → 늦게 나온 주소도 따로 보냄 */
     pc.onicecandidate = e => { if (e.candidate && e.candidate.candidate && p.sent && peers.get(id) === p) tell(id, { k: 'vi', c: e.candidate.candidate, m: e.candidate.sdpMid, l: e.candidate.sdpMLineIndex }); };
     if (mic) mic.getTracks().forEach(t => pc.addTrack(t, mic));
@@ -94,5 +94,5 @@ export function initVoice(o) {
       else { L.setPosition(cp.x, cp.y, cp.z); L.setOrientation(fwd.x, fwd.y, fwd.z, 0, 1, 0); } }
   }
   label();
-  return { toggle() { if (on) stop(); else start(); }, stop, got, tick, out(id) { heard.delete(id); close(id); }, get on() { return on; }, get n() { return live(); } };
+  return { turn(s) { if (Array.isArray(s)) turn = s.filter(x => x && x.urls && x.username); }, toggle() { if (on) stop(); else start(); }, stop, got, tick, out(id) { heard.delete(id); close(id); }, get on() { return on; }, get n() { return live(); } };
 }

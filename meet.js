@@ -103,6 +103,7 @@ export async function initMeet(o) {
     else if (d.t === 'p') { const q = all.get(d.id); if (q) { const e = snap(d.p); if (!end(q).s && e.t - end(q).t > 400) q.q.push({ ...end(q), t: e.t - 200 }); q.q.push(e); if (q.q.length > 12) q.q.shift(); } }
     else if (d.t === 'c') { if (hid.has(d.id)) return; line(d, d.m); say(d.id === my.id ? my : all.get(d.id), d.m); if (game) game.chat(d, d.id === my.id); }
     else if (d.t === 'g') { if (hid.has(d.id)) return; if (d.g && typeof d.g.k === 'string' && d.g.k[0] === 'v') { if (voice) voice.got(d); else if (d.g.k === 'vo') send({ t: 'g', to: d.id, g: { k: 'vb' } }); } else if (game) game.got(d); }
+    else if (d.t === 'tv') { if (voice) voice.turn(d.s); }
     else if (d.t === 'tip') note(TIP[d.why]); }
 
   /* 이름표·말풍선: 벽 뒤에 있으면 감춤 */
