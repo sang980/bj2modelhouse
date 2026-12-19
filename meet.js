@@ -76,7 +76,7 @@ export async function initMeet(o) {
       f.onsubmit = ev => { ev.preventDefault(); const n = i1.value.replace(/\s/g, ''); if (!/^[가-힣a-zA-Z0-9]{2,8}$/.test(n)) { e.textContent = '별명은 한글·영문·숫자 2~8자로 정해 주세요.'; i1.focus(); return; } const same = n === nm; nm = n; put('mtN', n); if (i2) put('mtK', i2.value.trim()); close(); if (same && my) return; leave(); join(); }; }); }
 
   const send = d => { if (ws && ws.readyState === 1) ws.send(typeof d === 'string' ? d : JSON.stringify(d)); };
-  /* 12-19 사용자: '소리 켜기'는 그대로 두고 '음성 켜기·끄기' 버튼 하나 — 가까이(15m) 있는 음성 켠 주민끼리 무료 음성(voice.js, 누를 때 처음 불러옴) */
+  /* 12-19 사용자: '소리 켜기'는 그대로 두고 '음성 켜기·끄기' 버튼 하나 — 가까이(20m) 있는 음성 켠 주민끼리 무료 음성(voice.js, 누를 때 처음 불러옴) */
   let voice = null; const vb = el('button', '', '음성 켜기'); vb.id = 'mtVo'; vb.setAttribute('aria-label', '가까이 있는 주민과 음성으로 말하기 켜기·끄기');
   vb.style.cssText = 'position:fixed;right:12px;top:118px;z-index:30;display:none;border:0;border-radius:10px;padding:10px 18px;background:#fff;color:#222;font:600 14px "Noto Sans KR",sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.2);cursor:pointer'; document.body.append(vb);
   const vPlace = () => { if (isTouch) { const r = box.getBoundingClientRect(); vb.style.top = Math.max(60, r.top - 50) + 'px'; vb.style.display = on ? 'block' : 'none'; return; } /* 휴대폰: 위쪽은 안내 띠와 겹쳐 채팅 버튼 바로 위 */ let b = 0; for (const k of ['wkShot', 'wkEve', 'wkSound', 'wkExit']) { const e = document.getElementById(k); if (!e || getComputedStyle(e).display === 'none') continue; const r = e.getBoundingClientRect(); if (r.height > 0 && r.right > innerWidth - 40) b = Math.max(b, r.bottom); } vb.style.top = (b ? b + 7 : 118) + 'px'; vb.style.display = on ? 'block' : 'none'; };

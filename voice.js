@@ -1,7 +1,7 @@
-/* 12-19 사용자: 가까이 있는 주민끼리 무료 음성 — '음성 켜기'를 누른 사람끼리, 15m 안에 들어오면 브라우저끼리 바로 연결(WebRTC)해 말소리를 주고받고,
-   멀어지면 작아지다 22m 밖에서 끊김. 소리는 서버를 거치지 않음(서버는 처음 연결 신호만 기존 배드민턴 신호 길로 전함 — 서버 고칠 것 없음).
+/* 12-19 사용자: 가까이 있는 주민끼리 무료 음성 — '음성 켜기'를 누른 사람끼리, 20m 안에 들어오면(12-19 15→20m) 브라우저끼리 바로 연결(WebRTC)해 말소리를 주고받고,
+   멀어지면 작아지다 27m 밖에서 끊김. 소리는 서버를 거치지 않음(서버는 처음 연결 신호만 기존 배드민턴 신호 길로 전함 — 서버 고칠 것 없음).
    녹음하지 않음. 차단한 주민과는 연결하지 않음. 마이크는 누를 때만 켬. */
-const NEAR = 15, FAR = 22, MAXP = 8, HI = 2500, HEARD = 7000;
+const NEAR = 20, FAR = 27, MAXP = 8, HI = 2500, HEARD = 7000;
 const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }]; /* 직접 연결이 막힌 망(휴대폰 데이터 등)은 서버가 주는 Cloudflare 중계(TURN)를 함께 씀 */
 
 export function initVoice(o) {
@@ -25,7 +25,7 @@ export function initVoice(o) {
       if (!ac) ac = o.ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => { }); /* 아이폰: 버튼을 누른 그 순간 만든 소리 장치(o.ac)를 써야 소리가 남 */
       mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       on = true; hiAt = 0; o.send({ t: 'tv' });
-      o.note('음성을 켰습니다. 15m 안에서 음성을 켠 주민과 말할 수 있습니다. 녹음하지 않습니다.');
+      o.note('음성을 켰습니다. 20m 안에서 음성을 켠 주민과 말할 수 있습니다. 녹음하지 않습니다.');
     } catch (e) { mic = null; o.note('마이크를 쓸 수 없습니다. 브라우저 주소창 옆에서 마이크를 허용해 주세요.'); }
     busy = false; label();
   }
