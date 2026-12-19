@@ -157,7 +157,13 @@ export function initCafe(T, D) {
     cyl('brass', hu, top - .02, hn, .03, .03, .03, 8); for (let i = 0; i < 3; i++) { const a = i * 2.094, dx = Math.cos(a) * .1, dz = Math.sin(a) * .1, L = top - py - .1, g = new T.CylinderGeometry(.006, .006, Math.hypot(L, .1), 4); g.rotateZ(Math.atan2(dx, L)); g.rotateX(-Math.atan2(dz, L)); g.translate(hu + dx / 2, (top + py + .1) / 2, -(hn) - dz / 2); add('cream', g); }
     cyl('pot', hu, py, hn, .12, .08, .17, 14); cyl('dark', hu, py + .085, hn, .11, .11, .01, 12);
     for (let i = 0; i < 16; i++) { const a = i * 2.39, r = .08 + (i % 3) * .03, dy = i < 6 ? .1 + rnd() * .05 : -.05 - (i - 6) * .055, g = new T.SphereGeometry(.04, 6, 4); g.scale(1, .45, 1.5); g.rotateY(a); g.translate(hu + Math.cos(a) * (i < 6 ? r : .12), py + dy, -hn + Math.sin(a) * (i < 6 ? r : .12)); add(i % 2 ? 'leaf' : 'leaf2', g); } }
-  /* 큰 화분(떡갈고무나무 느낌) */
+  /* 12-19 루프 카페 라운드 7: 안내 액자 아래 원두 판매대 — 오크 칸 선반(3단)·크래프트 원두 봉투(흰 라벨)·드립백 상자·작은 칠판 '오늘의 원두' */
+  { const SU = 14.55, SN = N1 - .2, w = .84;
+    for (const s2 of [-1, 1]) box('oak', SU + s2 * (w / 2 - .02), Y0 + .5, SN, .04, 1, .34); for (const yy of [.03, .36, .68, .99]) box('oak', SU, Y0 + yy, SN, w, .03, .34); box('wal', SU, Y0 + .5, SN + .16, w, 1, .02);
+    for (const [yy, n0] of [[.39, 0], [.71, 1]]) for (let i = 0; i < 4; i++) { const x = SU - .28 + i * .19; box('book', x, Y0 + yy + .1, SN - .03, .12, .2, .07); K.book.L[K.book.L.length - 1].userData = { tint: (i + n0) % 3 ? '#a8835a' : '#3a2a20' }; box('white', x, Y0 + yy + .1, SN - .068, .07, .07, .003); }
+    for (let i = 0; i < 3; i++) { box('book', SU - .22 + i * .22, Y0 + .1, SN - .02, .18, .13, .16); K.book.L[K.book.L.length - 1].userData = { tint: ['#c96f4a', '#3f5f45', '#d9c39a'][i] }; }
+    box('frame', SU, Y0 + 1.22, SN - .05, .44, .32, .03); const tB = tex(256, 192, (g, s, h) => { g.fillStyle = '#2b302c'; g.fillRect(0, 0, s, h); g.fillStyle = '#efe6d2'; g.textAlign = 'center'; g.font = 'bold 30px sans-serif'; g.fillText('오늘의 원두', s / 2, 52); g.font = '22px sans-serif'; g.fillText('에티오피아 · 꽃향', s / 2, 100); g.fillText('브라질 · 고소함', s / 2, 136); g.fillStyle = '#c9a45c'; g.fillRect(40, 160, s - 80, 3); }, false); plane(tB, .4, .28, SU, Y0 + 1.22, SN - .07, 0).material.color.set('#ffffff'); }
+
   function tree(U, N, h) { cyl('pot', U, Y0 + .22, N, .2, .15, .44, 18); cyl('dark', U, Y0 + .43, N, .18, .18, .02, 16); cyl('wal', U, Y0 + .44 + h * .4, N, .015, .02, h * .8, 6); for (let i = 0; i < 26; i++) { const a = i * 2.4, y = .6 + (i / 26) * h * .85, r = .1 + rnd() * .22; const g = new T.SphereGeometry(.09, 7, 5); g.scale(1, .3, 1.5); g.rotateX(-.4 - rnd() * .5); g.rotateY(a); g.translate(U + Math.sin(a) * r, Y0 + y, -(N) + Math.cos(a) * r); add(i % 3 ? 'leaf' : 'leaf2', g); } BLOB.push([U, N, .28, .3]); }
   const PLANT = [[R0 + .45, N1 - .5, 1.5], [R1 - .45, N0 + .5, 1.6], [R0 + .45, N0 + .5, 1.4], [TX - .45, N1 - .5, 1.5]]; for (const [U, N, h] of PLANT) tree(U, N, h);
   /* 천장: 오크 보 3줄·매입등 */
@@ -205,7 +211,7 @@ export function initCafe(T, D) {
   G.traverse(o => { o.userData.noWall = 1; o.castShadow = false; o.receiveShadow = false; if ((o.isMesh || o.isSprite) && !o.userData.cut && !(o.material && o.material.transparent)) o.renderOrder = 10; }); D.scene.add(G); G.updateMatrixWorld(true);
   const dw = W(DU, PN); let dOpen = 0;
   const TBL = TB.map(t => ({ U: t.U, N: t.N, r: t.k === 4 ? .52 : .42 })).concat(PLANT.map(([U, N]) => ({ U, N, r: .3 }))).concat(STL.map(U => ({ U, N: SN, r: .22 })));
-  const RECT = [[BAR0 - .05, BAR1 + .05, N0, N0 + .58], [C0 - .05, C1 + .05, CN - .45, CN + .4], [9.25, 11.95, N1 - .5, N1], [TX, R1, N1 - .62, N1]];
+  const RECT = [[14.1, 15.0, N1 - .45, N1], [BAR0 - .05, BAR1 + .05, N0, N0 + .58], [C0 - .05, C1 + .05, CN - .45, CN + .4], [9.25, 11.95, N1 - .5, N1], [TX, R1, N1 - .62, N1]];
   const inRoom = (U, N) => U > R0 - .05 && U < R1 + .05 && N > N0 - .05 && N < N1 + .05, inPass = (U, N) => Math.abs(U - DU) < PH + .3 && N > PN - .3 && N < N0 + .05, inBed = (U, N) => Math.abs(U - 3.1 + SH) < 1.1 && Math.abs(N + 6.1) < 1.1;
   const api = {
     SEATS, TB, y: Y0,
