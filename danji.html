@@ -2356,8 +2356,8 @@ async function build() {
             const ks = new THREE.Mesh(new THREE.PlaneGeometry(.1, .07), new THREE.MeshBasicMaterial({ color: '#4fb4e8' })); ks.position.set(...PP(2.782, -1.66, gD + 1.31)); ks.rotation.y = ry0; scene.add(ks);
             for (const a of [-.9, .9]) { const dl = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .02, 16), new THREE.MeshBasicMaterial({ color: '#fff1d0' })); dl.position.set(...PP(3.4, a, gD + 2.935)); scene.add(dl); } }
           for (const [gb, col, mt] of [[HR, '#b9bec2', .7], [NS, '#5f6266', 0]]) { const mm = new THREE.Mesh(gb.build(), new THREE.MeshStandardMaterial({ color: col, roughness: mt ? .35 : .9, metalness: mt })); mm.castShadow = !!mt; mm.receiveShadow = true; scene.add(mm); } } }
-      const yd = top - 3.2; pk(-2.72, 0, 2.2, .08, yd, yd + 2.4, GL); pk(-3.1, 0, 3.0, .9, yd + 2.55, yd + 2.7, LG); /* 단지 쪽(데크) 유리문 + 작은 차양 */
-      for (const [gb, mat] of [[LG, new THREE.MeshStandardMaterial({ color: '#cfccc5', roughness: .85 })], [GL, new THREE.MeshStandardMaterial({ color: '#2a2d31', roughness: .2, metalness: .3, emissive: '#1d2a33', emissiveIntensity: .35 })]]) { const mm = new THREE.Mesh(gb.build(), mat); mm.castShadow = mm.receiveShadow = true; scene.add(mm); } } }
+      const yd = top - 3.2, GLd = new GB(), LGd = new GB(); pk(-2.72, 0, 2.2, .08, yd, yd + 2.4, GLd); pk(-3.1, 0, 3.0, .9, yd + 2.55, yd + 2.7, LGd); /* 단지 쪽(데크) 유리문 + 작은 차양 */ /* 12-19 사용자(109동 옆 엘리베이터·계단 출입구 앞 이상한 짙은 판): 걷기에서는 옛 계단탑을 숨기고 새 탑(walk.js)을 쓰는데 이 옛 데크 쪽 문·차양만 남아 잔디 위에 홀로 서 있던 것 → 따로 만들어 옛 탑과 같이 걷기에서 숨김(조감도·촬영은 그대로) */
+      { const mLG = new THREE.MeshStandardMaterial({ color: '#cfccc5', roughness: .85 }), mGL = new THREE.MeshStandardMaterial({ color: '#2a2d31', roughness: .2, metalness: .3, emissive: '#1d2a33', emissiveIntensity: .35 }); for (const [gb, mat, old] of [[LG, mLG], [GL, mGL], [LGd, mLG, 1], [GLd, mGL, 1]]) { const mm = new THREE.Mesh(gb.build(), mat); mm.castShadow = mm.receiveShadow = true; scene.add(mm); if (old) XSO(mm); } } } }
   prog(50); await tick();
 
   /* ===== 단지 동 ===== */
