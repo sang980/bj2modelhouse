@@ -100,7 +100,7 @@ export class Room {
     for (const [o, q] of this.people) if (o !== ws && to.includes(q.id) && (!a.p || !q.p || Math.hypot(q.p[0] - a.p[0], q.p[2] - a.p[2]) < 40)) this.send(o, s);
   }
 
-  /* 12-19 단지 카페 화상 채팅: 바로 연결이 안 되는 두 사람은 작은 얼굴 사진(112px JPEG, 초당 5장)을 이 서버로 — 같은 테이블 상대(최대 3명)에게만 바로 넘김. 저장 안 함 */
+  /* 12-19 주민 카페 화상 채팅: 바로 연결이 안 되는 두 사람은 작은 얼굴 사진(112px JPEG, 초당 5장)을 이 서버로 — 같은 테이블 상대(최대 3명)에게만 바로 넘김. 저장 안 함 */
   frame(ws, a, raw) {
     if (!a.id || raw.length > 8200 || !this.take(ws, 'vf', 7, 14)) return;
     let d; try { d = JSON.parse(raw); } catch (e) { return; }
