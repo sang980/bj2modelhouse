@@ -15,6 +15,8 @@ export class Users extends DurableObject {
     super(ctx, env); this.sql = ctx.storage.sql;
     for (const q of ['CREATE TABLE IF NOT EXISTS users(uid TEXT PRIMARY KEY, pk TEXT UNIQUE, nick TEXT, nk TEXT UNIQUE, av INTEGER, ct INTEGER, seen INTEGER)', 'CREATE TABLE IF NOT EXISTS sess(h TEXT PRIMARY KEY, uid TEXT, exp INTEGER)', 'CREATE INDEX IF NOT EXISTS sess_uid ON sess(uid)', 'CREATE TABLE IF NOT EXISTS st(s TEXT PRIMARY KEY, p TEXT, r TEXT, exp INTEGER)']) this.sql.exec(q);
     try { this.sql.exec('ALTER TABLE users ADD COLUMN home TEXT'); } catch (e) { /* 이미 있음 */ }
+    /* 12-19 사용자 '우리 집의 옵션이나 모든 변경사항을 계정별로 저장': 집(동·호)마다 옵션·가구 배치(mh:home:…)와 줄자 치수(mh:measure:…)를 회원별로 */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS hd(uid TEXT, k TEXT, v TEXT, at INTEGER, PRIMARY KEY(uid, k))');
   }
   one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
   /* 로그인 시작: 10분짜리 확인값(state) */
@@ -40,9 +42,17 @@ export class Users extends DurableObject {
     if (d.home !== undefined) { const v = String(d.home || ''); if (v && !/^1(0[1-9]|1\d|2[0-2])-T?\d{3,4}$/.test(v)) return { err: '동·호수를 다시 골라 주세요.' }; this.sql.exec('UPDATE users SET home = ? WHERE uid = ?', v || null, uid); }
     return { ok: true, ...this.me(h) };
   }
+  hdGet(h, home) { const uid = this.who(h); if (!uid) return null; const out = {};
+    for (const r of this.sql.exec('SELECT k, v, at FROM hd WHERE uid = ? AND (k = ? OR k = ?)', uid, 'mh:home:' + home, 'mh:measure:' + home).toArray()) out[r.k] = { v: r.v, at: r.at };
+    return out; }
+  hdPut(h, k, v, at) { const uid = this.who(h); if (!uid) return { err: 'login' };
+    if (v === null) { this.sql.exec('DELETE FROM hd WHERE uid = ? AND k = ?', uid, k); return { ok: true }; }
+    const has = this.one('SELECT 1 AS x FROM hd WHERE uid = ? AND k = ?', uid, k);
+    if (!has && this.one('SELECT COUNT(*) AS n FROM hd WHERE uid = ?', uid).n >= 60) return { err: '저장할 수 있는 집이 너무 많아요.' };
+    this.sql.exec('INSERT OR REPLACE INTO hd VALUES(?,?,?,?)', uid, k, v, at); return { ok: true }; }
   logout(h) { this.sql.exec('DELETE FROM sess WHERE h = ?', h); return true; }
   /* 탈퇴: 회원 정보와 모든 기기의 자동 로그인을 지움 */
-  del(h) { const uid = this.who(h); if (!uid) return false; this.sql.exec('DELETE FROM sess WHERE uid = ?', uid); this.sql.exec('DELETE FROM users WHERE uid = ?', uid); return true; }
+  del(h) { const uid = this.who(h); if (!uid) return false; this.sql.exec('DELETE FROM sess WHERE uid = ?', uid); this.sql.exec('DELETE FROM hd WHERE uid = ?', uid); this.sql.exec('DELETE FROM users WHERE uid = ?', uid); return true; }
   count() { return this.one('SELECT COUNT(*) AS n FROM users').n; }
 }
 
