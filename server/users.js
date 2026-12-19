@@ -3,7 +3,7 @@
    저장하는 것: 로그인 회사+그 회사의 회원 번호를 섞은 값(SHA-256, 원래 번호는 저장 안 함), 별명, 캐릭터 번호, 가입·마지막 접속 날짜. 이메일·실명·사진은 받지 않음.
    자동 로그인: 로그인하면 긴 무작위 열쇠(토큰)를 브라우저에 주고 서버엔 그 열쇠의 SHA-256만 저장. 400일 동안 유효하고, 접속할 때마다 다시 400일로 늘어남 */
 import { DurableObject } from 'cloudflare:workers';
-import { cleanName } from './filter.js';
+import { cleanName, cleanChat } from './filter.js';
 
 const DAY = 864e5, SESS = 400 * DAY, AVN = 22;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -17,6 +17,10 @@ export class Users extends DurableObject {
     try { this.sql.exec('ALTER TABLE users ADD COLUMN home TEXT'); } catch (e) { /* 이미 있음 */ }
     /* 12-19 사용자 '우리 집의 옵션이나 모든 변경사항을 계정별로 저장': 집(동·호)마다 옵션·가구 배치(mh:home:…)와 줄자 치수(mh:measure:…)를 회원별로 */
     this.sql.exec('CREATE TABLE IF NOT EXISTS hd(uid TEXT, k TEXT, v TEXT, at INTEGER, PRIMARY KEY(uid, k))');
+    /* 12-19 사용자 '우리 집 초대하기': 초대 코드(7일, 쓸 때마다 연장) · 방명록 */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS inv(code TEXT PRIMARY KEY, uid TEXT, home TEXT, exp INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS book(code TEXT, nick TEXT, txt TEXT, t INTEGER)'); this.sql.exec('CREATE INDEX IF NOT EXISTS book_c ON book(code)');
+    this.pres = new Map(); this.chat = new Map();
   }
   one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
   /* 로그인 시작: 10분짜리 확인값(state) */
@@ -51,9 +55,33 @@ export class Users extends DurableObject {
     const has = this.one('SELECT 1 AS x FROM hd WHERE uid = ? AND k = ?', uid, k);
     if (!has && this.one('SELECT COUNT(*) AS n FROM hd WHERE uid = ?', uid).n >= 60) return { err: '저장할 수 있는 집이 너무 많아요.' };
     this.sql.exec('INSERT OR REPLACE INTO hd VALUES(?,?,?,?)', uid, k, v, at); return { ok: true }; }
+  /* ───── 우리 집 초대하기 ───── */
+  invMake(h, home) { const uid = this.who(h); if (!uid) return { err: 'login' }; if (!/^1(0[1-9]|1\d|2[0-2])-T?\d{3,4}$/.test(home)) return { err: 'bad' };
+    const now = Date.now(); this.sql.exec('DELETE FROM inv WHERE exp < ?', now); let r = this.one('SELECT code FROM inv WHERE uid = ? AND home = ?', uid, home);
+    if (!r) { r = { code: rnd(5) }; this.sql.exec('INSERT INTO inv VALUES(?,?,?,?)', r.code, uid, home, now + 7 * DAY); } else this.sql.exec('UPDATE inv SET exp = ? WHERE code = ?', now + 7 * DAY, r.code);
+    return { code: r.code }; }
+  invStop(h, home) { const uid = this.who(h); if (!uid) return { err: 'login' }; const r = this.one('SELECT code FROM inv WHERE uid = ? AND home = ?', uid, home); if (r) { this.sql.exec('DELETE FROM inv WHERE code = ?', r.code); this.pres.delete(r.code); } return { ok: true }; }
+  invRow(code) { const r = /^[0-9a-f]{10}$/.test(code || '') ? this.one('SELECT uid, home, exp FROM inv WHERE code = ?', code) : null; return r && r.exp > Date.now() ? r : null; }
+  invGet(code) { const r = this.invRow(code); if (!r) return null; const u = this.one('SELECT nick, av FROM users WHERE uid = ?', r.uid) || {}, data = {};
+    for (const q of this.sql.exec('SELECT k, v FROM hd WHERE uid = ? AND (k = ? OR k = ?)', r.uid, 'mh:home:' + r.home, 'mh:measure:' + r.home).toArray()) data[q.k] = q.v;
+    return { nick: u.nick || '이웃', av: u.av || 1, home: r.home, data, book: this.sql.exec('SELECT nick, txt, t FROM book WHERE code = ? ORDER BY t DESC LIMIT 40', code).toArray() }; }
+  /* 집 안 위치·채팅(메모리에만, 2초마다 주고받음). 6초 넘게 소식 없으면 나간 것으로 */
+  invPing(code, h, d) { const r = this.invRow(code); if (!r) return null; const now = Date.now(), uid = h ? this.who(h) : null, host = !!uid && uid === r.uid;
+    let P = this.pres.get(code); if (!P) this.pres.set(code, P = new Map()); for (const [k, v] of P) if (now - v.t > 6000) P.delete(k);
+    const id = /^[0-9a-z]{6,16}$/.test(d.id || '') ? d.id : null; if (!id) return { err: 'bad' };
+    if (!P.has(id) && P.size >= 12) return { err: 'full' };
+    const nick = host ? ((this.one('SELECT nick FROM users WHERE uid = ?', uid) || {}).nick || '집주인') : (cleanName(d.nick) || '손님'), n = v => Math.round((+v || 0) * 100) / 100;
+    P.set(id, { id, nick, av: Math.max(1, Math.min(22, Math.round(+d.av) || 1)), x: n(d.x), z: n(d.z), r: n(d.r), host, t: now });
+    let C = this.chat.get(code); if (!C) this.chat.set(code, C = []);
+    if (d.m) { const c = cleanChat(d.m); if (c.text) { C.push({ n: nick, m: c.text, t: now, id }); if (C.length > 40) C.shift(); } }
+    if (host) this.sql.exec('UPDATE inv SET exp = ? WHERE code = ?', now + 7 * DAY, code);
+    const since = +d.since || 0; return { ps: [...P.values()].filter(v => v.id !== id), ch: C.filter(c => c.t > since && now - c.t < 36e5), now, host }; }
+  invBook(code, nick, txt) { const r = this.invRow(code); if (!r) return { err: 'gone' }; const n = cleanName(nick) || '손님', c = cleanChat(txt); if (!c.text) return { err: '내용을 적어 주세요.' };
+    if (this.one('SELECT COUNT(*) AS n FROM book WHERE code = ?', code).n >= 200) this.sql.exec('DELETE FROM book WHERE code = ? AND t = (SELECT MIN(t) FROM book WHERE code = ?)', code, code);
+    this.sql.exec('INSERT INTO book VALUES(?,?,?,?)', code, n, c.text, Date.now()); return { ok: true }; }
   logout(h) { this.sql.exec('DELETE FROM sess WHERE h = ?', h); return true; }
   /* 탈퇴: 회원 정보와 모든 기기의 자동 로그인을 지움 */
-  del(h) { const uid = this.who(h); if (!uid) return false; this.sql.exec('DELETE FROM sess WHERE uid = ?', uid); this.sql.exec('DELETE FROM hd WHERE uid = ?', uid); this.sql.exec('DELETE FROM users WHERE uid = ?', uid); return true; }
+  del(h) { const uid = this.who(h); if (!uid) return false; this.sql.exec('DELETE FROM sess WHERE uid = ?', uid); this.sql.exec('DELETE FROM hd WHERE uid = ?', uid); for (const q of this.sql.exec('SELECT code FROM inv WHERE uid = ?', uid).toArray()) this.sql.exec('DELETE FROM book WHERE code = ?', q.code); this.sql.exec('DELETE FROM inv WHERE uid = ?', uid); this.sql.exec('DELETE FROM users WHERE uid = ?', uid); return true; }
   count() { return this.one('SELECT COUNT(*) AS n FROM users').n; }
 }
 
