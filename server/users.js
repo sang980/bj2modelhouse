@@ -45,6 +45,7 @@ export class Users extends DurableObject {
   hdGet(h, home) { const uid = this.who(h); if (!uid) return null; const out = {};
     for (const r of this.sql.exec('SELECT k, v, at FROM hd WHERE uid = ? AND (k = ? OR k = ?)', uid, 'mh:home:' + home, 'mh:measure:' + home).toArray()) out[r.k] = { v: r.v, at: r.at };
     return out; }
+  hdGetK(h, k) { const uid = this.who(h); if (!uid) return null; const r = this.one('SELECT v, at FROM hd WHERE uid = ? AND k = ?', uid, k); return r ? { [k]: { v: r.v, at: r.at } } : {}; }
   hdPut(h, k, v, at) { const uid = this.who(h); if (!uid) return { err: 'login' };
     if (v === null) { this.sql.exec('DELETE FROM hd WHERE uid = ? AND k = ?', uid, k); return { ok: true }; }
     const has = this.one('SELECT 1 AS x FROM hd WHERE uid = ? AND k = ?', uid, k);
