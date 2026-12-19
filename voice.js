@@ -31,7 +31,7 @@ export function initVoice(o) {
   function stop() {
     if (!on) { label(); return; } on = false;
     for (const id of [...peers.keys()]) { tell(id, { k: 'vb' }); close(id); }
-    if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; heard.clear(); rx.clear(); label();
+    if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; gated = false; heard.clear(); rx.clear(); label();
   }
   function close(id) {
     const p = peers.get(id); if (!p) return; peers.delete(id);
@@ -58,6 +58,20 @@ export function initVoice(o) {
   }
   /* 버튼에 🎤(내 마이크 소리가 나감)·🔊(상대 말소리가 들어옴) — 어디서 소리가 끊기는지 보이게. 연결됐는데 5초 넘게 아무 소리도 안 들어오면 안내 */
   let stAt = 0, meIn = false, youIn = false;
+  /* 12-19 하울링 막기(한 사람씩 말하기): 같은 방에 기기 두 대가 있으면 한쪽 스피커 소리가 다른 쪽 마이크로 들어가 계속 돌며 '삐-' 소리가 남.
+     상대 말소리가 들어오는 동안(내가 먼저 말하고 있지 않을 때) 내 마이크를 잠깐 끄고, 상대가 멈추고 0.5초 뒤 다시 켬 → 소리가 돌아오는 고리가 끊김 */
+  let gAt = 0, gBusy = false, talkT = -1e9, listenT = -1e9, gated = false;
+  function setGate(g) { if (g === gated) return; gated = g; const tr = mic && mic.getAudioTracks()[0]; if (tr) tr.enabled = !g; }
+  async function gate() {
+    if (gBusy) return; gBusy = true; let mi = 0, yi = 0;
+    try { for (const p of peers.values()) { if (!p.live) continue; const S = await p.pc.getStats(); S.forEach(r => {
+      if (r.type === 'media-source' && r.kind === 'audio') mi = Math.max(mi, r.audioLevel || 0);
+      if (r.type === 'inbound-rtp' && r.kind === 'audio') yi = Math.max(yi, r.audioLevel || 0); }); } } catch (e) { }
+    gBusy = false; const t = now();
+    if (yi > .025 && t - talkT > 350) listenT = t;
+    if (!gated && mi > .03 && t - listenT > 500) talkT = t;
+    setGate(t - listenT < 550);
+  }
   async function meter() {
     let mi = false, yi = false;
     for (const [id, p] of peers) { if (!p.live) continue; try { const S = await p.pc.getStats(); S.forEach(r => {
@@ -103,9 +117,10 @@ export function initVoice(o) {
     if (t - hiAt > HI) { hiAt = t; for (const q of near) tell(q.id, { k: 'vh' }); }
     for (const q of near) { if (peers.has(q.id) || !(q.d < NEAR) || !(t - (heard.get(q.id) || -1e9) < HEARD) || (cool.get(q.id) || 0) > t) continue; if (me.id < q.id && peers.size < MAXP) call(q.id); }
     for (const [id, p] of [...peers]) { const q = o.all.get(id); if (!q || o.hid.has(id) || q.d > FAR || !(t - (heard.get(id) || -1e9) < HEARD + 3000)) { if (q) tell(id, { k: 'vb' }); close(id); continue; } if (!p.live && t - p.at > 20000) { close(id); continue; }
-      if (p.el) p.el.volume = Math.max(.15, Math.min(1, 1 - (q.d - 3) / (FAR - 3)));
+      if (p.el) p.el.volume = Math.max(.12, Math.min(.8, .8 * (1 - (q.d - 3) / (FAR - 3)))); /* 최대 80% — 하울링 줄임 */
       if (p.pan) { const y = (q.y || 0) + 1.5; if (p.pan.positionX) { p.pan.positionX.value = q.x; p.pan.positionY.value = y; p.pan.positionZ.value = q.z; } else p.pan.setPosition(q.x, y, q.z); } }
     if (t - stAt > 600) { stAt = t; meter(); }
+    if (live()) { if (t - gAt > 90) { gAt = t; gate(); } } else setGate(false);
     if (ac && t - upAt > 50) { upAt = t; const c = o.camera, L = ac.listener; c.getWorldDirection(fwd); const cp = c.getWorldPosition ? c.getWorldPosition(new o.T.Vector3()) : c.position;
       if (L.positionX) { L.positionX.value = cp.x; L.positionY.value = cp.y; L.positionZ.value = cp.z; L.forwardX.value = fwd.x; L.forwardY.value = fwd.y; L.forwardZ.value = fwd.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
       else { L.setPosition(cp.x, cp.y, cp.z); L.setOrientation(fwd.x, fwd.y, fwd.z, 0, 1, 0); } }
