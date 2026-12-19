@@ -237,13 +237,18 @@ export function initCafe(T, D) {
     const nrm = (t, k) => { const im = t.image, w = im.width, h = im.height, sd = im.getContext('2d').getImageData(0, 0, w, h).data, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), o = g.createImageData(w, h), d = o.data, H = i => (sd[i * 4] * .3 + sd[i * 4 + 1] * .59 + sd[i * 4 + 2] * .11) / 255;
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, nx = (H(y * w + (x + w - 1) % w) - H(y * w + (x + 1) % w)) * k, ny = (H(((y + 1) % h) * w + x) - H(((y + h - 1) % h) * w + x)) * k, l = Math.hypot(nx, ny, 1); d[i * 4] = (nx / l * .5 + .5) * 255; d[i * 4 + 1] = (ny / l * .5 + .5) * 255; d[i * 4 + 2] = (1 / l * .5 + .5) * 255; d[i * 4 + 3] = 255; }
       g.putImageData(o, 0, 0); const nt = new T.CanvasTexture(c); nt.wrapS = nt.wrapT = T.RepeatWrapping; nt.anisotropy = 4; return nt; };
+    /* 12-19 루프 카페 라운드 14: 거칠기 맵 — 나뭇결·마루 이음매(어두운 곳)는 거칠고 밝은 면은 니스 윤기, 큰 얼룩으로 발길 닿는 곳 닳은 느낌 */
+    const rgh = (t) => { const im = t.image, w = im.width, h = im.height, sd = im.getContext('2d').getImageData(0, 0, w, h).data, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), o = g.createImageData(w, h), d = o.data;
+      for (let i = 0; i < w * h; i++) { const x = i % w, y = (i / w) | 0, l = (sd[i * 4] * .3 + sd[i * 4 + 1] * .59 + sd[i * 4 + 2] * .11) / 255, wear = .5 + .5 * Math.sin(x * 6.283 / w * 2 + Math.sin(y * 6.283 / h * 3) * 1.7), v = Math.min(1, Math.max(.35, .95 - l * .55 + wear * .18)) * 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+      g.putImageData(o, 0, 0); const rt2 = new T.CanvasTexture(c); rt2.wrapS = rt2.wrapT = T.RepeatWrapping; rt2.anisotropy = 4; return rt2; };
+    const RG = { floor: .62, oak: .7, wal: .62, flute: .65 };
     const rd = D.renderer, rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType }), cc = new T.CubeCamera(.05, 80, rt), cp = new T.Vector3(14.5, Y0 + 1.45, -5.8).applyMatrix4(G.matrixWorld); cc.position.copy(cp); cc.update(rd, D.scene);
     const pm = new T.PMREMGenerator(rd), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose();
     const PB = { floor: [.42, 0, 4], oak: [.5, 0, 3], wal: [.4, 0, 3], flute: [.45, 0, 2], marble: [.1, 0, 1.5], tile: [.12, 0, 6], bead: [.5, 0, 4], plaster: [.92, 0], ceil: [.95, 0], white: [.3, 0], pot: [.35, 0], frame: [.45, 0], dark: [.55, 0], metal: [.38, 1], brass: [.3, 1], chrome: [.08, 1], duct: [.45, .2], shade: [.32, .5], leaf: [.6, 0], leaf2: [.6, 0], terra: [.85, 0], cream: [.5, 0], book: [.7, 0], fab: [.95, 0, 2], fab2: [.95, 0, 2], choc: [.35, 0], pink: [.4, 0], xmas: [.7, 0], red: [.25, 0], lav: [.7, 0] };
     const inj = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = material.diffuseColor + min(reflectedLight.indirectSpecular, vec3(1.6)) * clamp(dot(vColor, vec3(.3, .59, .11)) * 1.35, .28, 1.25);\n#include <opaque_fragment>'); };
     let n = 0; for (const k in PB) { const o = K[k]; if (!o || !o.me || o.m.transparent) continue; const [r, mt, nk] = PB[k], b = o.m;
       const m = new T.MeshStandardMaterial({ map: b.map, color: b.color, vertexColors: true, roughness: r, metalness: mt, envMap: env, envMapIntensity: mt ? 1 : 1.15, toneMapped: false, side: b.side });
-      if (nk && b.map && b.map.image && b.map.image.getContext) { m.normalMap = nrm(b.map, nk); m.normalScale.set(.6, .6); }
+      if (nk && b.map && b.map.image && b.map.image.getContext) { m.normalMap = nrm(b.map, nk); m.normalScale.set(.6, .6); } if (RG[k] && b.map && b.map.image && b.map.image.getContext) { m.roughnessMap = rgh(b.map); m.roughness = RG[k]; }
       m.onBeforeCompile = inj; m.customProgramCacheKey = () => 'cafePBR'; o.me.material = m; b.dispose(); n++; }
     window.__cafePBR = n; } catch (e) { console.warn('cafe pbr', e); } }, 1200);
   const dw = W(DU, PN); let dOpen = 0;
