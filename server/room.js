@@ -43,6 +43,7 @@ export class Room {
   async message(ws, raw) {
     const a = this.m.get(ws); if (!a) return;
     if (typeof raw === 'string' && raw.startsWith('{"t":"au"')) return this.audio(ws, a, raw);
+    if (typeof raw === 'string' && raw.startsWith('{"t":"vf"')) return this.frame(ws, a, raw);
     if (typeof raw !== 'string' || raw.length > 900) return;
     if (!this.take(ws, 'any', 14, 40)) { a.over = (a.over || 0) + 1; if (a.over > 300) { this.gone(ws); this.no(ws, 'fast'); } return; }
     let d; try { d = JSON.parse(raw); } catch (e) { return; } if (!d || typeof d !== 'object') return;
@@ -97,6 +98,15 @@ export class Room {
     const to = Array.isArray(d.to) ? d.to.slice(0, 8).map(String) : []; if (!to.length || typeof d.d !== 'string' || d.d.length > 1400 || !/^[A-Za-z0-9+/=]+$/.test(d.d)) return;
     a.seen = Date.now(); const s = JSON.stringify({ t: 'au', id: a.id, d: d.d });
     for (const [o, q] of this.people) if (o !== ws && to.includes(q.id) && (!a.p || !q.p || Math.hypot(q.p[0] - a.p[0], q.p[2] - a.p[2]) < 40)) this.send(o, s);
+  }
+
+  /* 12-19 단지 카페 화상 채팅: 바로 연결이 안 되는 두 사람은 작은 얼굴 사진(112px JPEG, 초당 5장)을 이 서버로 — 같은 테이블 상대(최대 3명)에게만 바로 넘김. 저장 안 함 */
+  frame(ws, a, raw) {
+    if (!a.id || raw.length > 8200 || !this.take(ws, 'vf', 7, 14)) return;
+    let d; try { d = JSON.parse(raw); } catch (e) { return; }
+    const to = Array.isArray(d.to) ? d.to.slice(0, 3).map(String) : []; if (!to.length || typeof d.d !== 'string' || d.d.length > 8000 || !/^[A-Za-z0-9+/=]+$/.test(d.d)) return;
+    a.seen = Date.now(); const s = JSON.stringify({ t: 'vf', id: a.id, d: d.d });
+    for (const [o, q] of this.people) if (o !== ws && to.includes(q.id) && (!a.p || !q.p || Math.hypot(q.p[0] - a.p[0], q.p[2] - a.p[2]) < 20)) this.send(o, s);
   }
 
   /* 12-19 음성 중계(Cloudflare TURN): 들어와 있는 주민에게만 짧은 기간 쓰는 중계 열쇠를 줌(진짜 키는 서버 비밀값 TURN_KEY_ID·TURN_KEY_API_TOKEN, 화면에 안 나감).
