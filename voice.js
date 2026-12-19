@@ -9,6 +9,10 @@ export function initVoice(o) {
   let on = false, busy = false, mic = null, ac = null, hiAt = 0, sid = 1, upAt = 0, turn = [];
   const peers = new Map(), heard = new Map(), cool = new Map(), rx = new Map();
   const fwd = new o.T.Vector3();
+  /* 12-19 고침(소리 안 남): 아이폰·아이패드 사파리는 원격 말소리를 Web Audio로 돌리면 소리가 안 나는 경우가 있어 → 그냥 오디오 요소로 틀고 크기만 거리로(아이폰은 크기 조절을 무시하므로 늘 같은 크기) */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const kick = () => { for (const p of peers.values()) if (p.el && p.el.paused) p.el.play().catch(() => { }); if (ac) ac.resume().catch(() => { }); };
+  addEventListener('pointerdown', kick, true); /* 소리 재생이 막혔으면 다음에 화면을 누를 때 다시 틂 */
   const now = () => performance.now();
   const tell = (id, g) => o.send({ t: 'g', to: id, g });
   const live = () => [...peers.values()].filter(p => p.live).length;
@@ -48,7 +52,9 @@ export function initVoice(o) {
   function play(id, st) {
     const p = peers.get(id); if (!p || p.src) return;
     /* 크롬은 원격 소리를 오디오 요소에 한 번 붙여야 Web Audio로 흐름(요소 자체는 소리 끔) */
-    const el = document.createElement('audio'); el.muted = true; el.srcObject = st; el.play().catch(() => { }); p.el = el;
+    const el = document.createElement('audio'); el.autoplay = true; el.setAttribute('playsinline', ''); el.muted = !IOS; el.srcObject = st; el.style.display = 'none'; document.body.append(el); el.play().catch(() => { }); p.el = el;
+    const q = o.all.get(id); o.note((q && q.n ? q.n + ' 님과' : '가까운 주민과') + ' 음성이 연결되었습니다.');
+    if (IOS) return;
     p.src = ac.createMediaStreamSource(st); const pan = p.pan = ac.createPanner();
     pan.panningModel = o.isTouch ? 'equalpower' : 'HRTF'; pan.distanceModel = 'linear'; pan.refDistance = 2; pan.maxDistance = FAR; pan.rolloffFactor = 1;
     p.src.connect(pan).connect(ac.destination);
@@ -88,6 +94,7 @@ export function initVoice(o) {
     if (t - hiAt > HI) { hiAt = t; for (const q of near) tell(q.id, { k: 'vh' }); }
     for (const q of near) { if (peers.has(q.id) || !(q.d < NEAR) || !(t - (heard.get(q.id) || -1e9) < HEARD) || (cool.get(q.id) || 0) > t) continue; if (me.id < q.id && peers.size < MAXP) call(q.id); }
     for (const [id, p] of [...peers]) { const q = o.all.get(id); if (!q || o.hid.has(id) || q.d > FAR || !(t - (heard.get(id) || -1e9) < HEARD + 3000)) { if (q) tell(id, { k: 'vb' }); close(id); continue; } if (!p.live && t - p.at > 20000) { close(id); continue; }
+      if (p.el && !p.pan) p.el.volume = Math.max(0, Math.min(1, 1 - (q.d - 2) / (FAR - 2)));
       if (p.pan) { const y = (q.y || 0) + 1.5; if (p.pan.positionX) { p.pan.positionX.value = q.x; p.pan.positionY.value = y; p.pan.positionZ.value = q.z; } else p.pan.setPosition(q.x, y, q.z); } }
     if (ac && t - upAt > 50) { upAt = t; const c = o.camera, L = ac.listener; c.getWorldDirection(fwd); const cp = c.getWorldPosition ? c.getWorldPosition(new o.T.Vector3()) : c.position;
       if (L.positionX) { L.positionX.value = cp.x; L.positionY.value = cp.y; L.positionZ.value = cp.z; L.forwardX.value = fwd.x; L.forwardY.value = fwd.y; L.forwardZ.value = fwd.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
