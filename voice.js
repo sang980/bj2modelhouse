@@ -16,7 +16,7 @@ export function initVoice(o) {
   const now = () => performance.now();
   const tell = (id, g) => o.send({ t: 'g', to: id, g });
   const live = () => [...peers.values()].filter(p => p.live).length;
-  const label = () => o.label(on ? '음성 끄기' + (live() ? ' · ' + live() + '명' : '') : '음성 켜기');
+  const label = () => o.label(on ? '음성 끄기' + (live() ? ' · ' + live() + '명' + (meIn ? ' 🎤' : '') + (youIn ? ' 🔊' : '') : '') : '음성 켜기');
 
   async function start() {
     if (on || busy) return; busy = true; o.label('마이크 여는 중');
@@ -51,13 +51,22 @@ export function initVoice(o) {
   }
   function play(id, st) {
     const p = peers.get(id); if (!p || p.src) return;
-    /* 크롬은 원격 소리를 오디오 요소에 한 번 붙여야 Web Audio로 흐름(요소 자체는 소리 끔) */
-    const el = document.createElement('audio'); el.autoplay = true; el.setAttribute('playsinline', ''); el.muted = !IOS; el.srcObject = st; el.style.display = 'none'; document.body.append(el); el.play().catch(() => { }); p.el = el;
+    /* 12-19 고침(마이크는 들어가는데 소리가 안 남): Web Audio(방향 소리)를 거치면 기기·브라우저에 따라 소리가 안 나는 경우가 있어 → 모든 기기에서 오디오 요소로 바로 틀고 크기만 거리로 */
+    const el = document.createElement('audio'); el.autoplay = true; el.setAttribute('playsinline', ''); el.muted = false; el.volume = 1; el.srcObject = st; el.style.display = 'none'; document.body.append(el); p.el = el; p.src = 1;
+    el.play().catch(() => o.note('소리를 틀려면 화면을 한 번 눌러 주세요.'));
     const q = o.all.get(id); o.note((q && q.n ? q.n + ' 님과' : '가까운 주민과') + ' 음성이 연결되었습니다.');
-    if (IOS) return;
-    p.src = ac.createMediaStreamSource(st); const pan = p.pan = ac.createPanner();
-    pan.panningModel = o.isTouch ? 'equalpower' : 'HRTF'; pan.distanceModel = 'linear'; pan.refDistance = 2; pan.maxDistance = FAR; pan.rolloffFactor = 1;
-    p.src.connect(pan).connect(ac.destination);
+  }
+  /* 버튼에 🎤(내 마이크 소리가 나감)·🔊(상대 말소리가 들어옴) — 어디서 소리가 끊기는지 보이게. 연결됐는데 5초 넘게 아무 소리도 안 들어오면 안내 */
+  let stAt = 0, meIn = false, youIn = false;
+  async function meter() {
+    let mi = false, yi = false;
+    for (const [id, p] of peers) { if (!p.live) continue; try { const S = await p.pc.getStats(); S.forEach(r => {
+      if (r.type === 'media-source' && r.kind === 'audio' && (r.audioLevel || 0) > .02) mi = true;
+      if (r.type === 'inbound-rtp' && r.kind === 'audio') { if ((r.audioLevel || 0) > .01) yi = true; const b = r.bytesReceived || 0; if (b > (p.rb || 0)) { p.rb = b; p.rbAt = now(); } }
+      if (r.type === 'outbound-rtp' && r.kind === 'audio' && (r.bytesSent || 0) === 0 && now() - p.at > 8000 && !p.warnOut) { p.warnOut = 1; o.note('내 마이크 소리가 나가지 않습니다. 브라우저에서 마이크를 허용했는지 확인해 주세요.'); } }); } catch (e) { }
+      if (now() - (p.rbAt || p.at) > 8000 && !p.warnIn) { p.warnIn = 1; const q = o.all.get(id); o.note((q && q.n ? q.n + ' 님의' : '상대') + ' 말소리가 들어오지 않습니다. 상대가 마이크를 허용했는지 확인해 주세요.'); } }
+    if (!mi && mic) { const tr = mic.getAudioTracks()[0]; if (tr && tr.muted) mi = false; }
+    if (mi !== meIn || yi !== youIn) { meIn = mi; youIn = yi; label(); }
   }
   const flush = p => { for (const c of p.q.splice(0)) p.pc.addIceCandidate(c).catch(() => { }); };
   const gather = pc => new Promise(r => { if (pc.iceGatheringState === 'complete') return r(); const t = setTimeout(r, 1500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); });
@@ -94,8 +103,9 @@ export function initVoice(o) {
     if (t - hiAt > HI) { hiAt = t; for (const q of near) tell(q.id, { k: 'vh' }); }
     for (const q of near) { if (peers.has(q.id) || !(q.d < NEAR) || !(t - (heard.get(q.id) || -1e9) < HEARD) || (cool.get(q.id) || 0) > t) continue; if (me.id < q.id && peers.size < MAXP) call(q.id); }
     for (const [id, p] of [...peers]) { const q = o.all.get(id); if (!q || o.hid.has(id) || q.d > FAR || !(t - (heard.get(id) || -1e9) < HEARD + 3000)) { if (q) tell(id, { k: 'vb' }); close(id); continue; } if (!p.live && t - p.at > 20000) { close(id); continue; }
-      if (p.el && !p.pan) p.el.volume = Math.max(0, Math.min(1, 1 - (q.d - 2) / (FAR - 2)));
+      if (p.el) p.el.volume = Math.max(.15, Math.min(1, 1 - (q.d - 3) / (FAR - 3)));
       if (p.pan) { const y = (q.y || 0) + 1.5; if (p.pan.positionX) { p.pan.positionX.value = q.x; p.pan.positionY.value = y; p.pan.positionZ.value = q.z; } else p.pan.setPosition(q.x, y, q.z); } }
+    if (t - stAt > 600) { stAt = t; meter(); }
     if (ac && t - upAt > 50) { upAt = t; const c = o.camera, L = ac.listener; c.getWorldDirection(fwd); const cp = c.getWorldPosition ? c.getWorldPosition(new o.T.Vector3()) : c.position;
       if (L.positionX) { L.positionX.value = cp.x; L.positionY.value = cp.y; L.positionZ.value = cp.z; L.forwardX.value = fwd.x; L.forwardY.value = fwd.y; L.forwardZ.value = fwd.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
       else { L.setPosition(cp.x, cp.y, cp.z); L.setOrientation(fwd.x, fwd.y, fwd.z, 0, 1, 0); } }
