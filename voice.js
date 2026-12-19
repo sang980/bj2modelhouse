@@ -48,7 +48,7 @@ export function initVoice(o) {
     pc.onicecandidate = e => { if (e.candidate && e.candidate.candidate && p.sent && peers.get(id) === p) tell(id, { k: 'vi', c: e.candidate.candidate, m: e.candidate.sdpMid, l: e.candidate.sdpMLineIndex }); };
     if (mic) mic.getTracks().forEach(t => pc.addTrack(t, mic));
     pc.ontrack = e => play(id, e.streams[0] || new MediaStream([e.track]));
-    pc.onconnectionstatechange = () => { const s = pc.connectionState; if (peers.get(id) !== p) return; if (s === 'connected') { p.live = true; label(); o.note(who(id) + ' 음성이 연결되었습니다.'); } else if (s === 'failed' || s === 'closed') { if (s === 'failed') { relay(id, true); return; } close(id); } };
+    pc.onconnectionstatechange = () => { const s = pc.connectionState; if (peers.get(id) !== p) return; if (s === 'connected') { p.live = true; p.liveAt = now(); label(); o.note(who(id) + ' 음성이 연결되었습니다.'); } else if (s === 'failed' || s === 'closed') { if (s === 'failed') { relay(id, true); return; } close(id); } };
     return p;
   }
   function play(id, st) {
@@ -108,7 +108,7 @@ export function initVoice(o) {
       if (r.type === 'media-source' && r.kind === 'audio' && (r.audioLevel || 0) > .02) mi = true;
       if (r.type === 'inbound-rtp' && r.kind === 'audio') { if ((r.audioLevel || 0) > .01) yi = true; const b = r.bytesReceived || 0; if (b > (p.rb || 0)) { p.rb = b; p.rbAt = now(); } }
       if (r.type === 'outbound-rtp' && r.kind === 'audio' && (r.bytesSent || 0) === 0 && now() - p.at > 8000 && !p.warnOut) { p.warnOut = 1; o.note('내 마이크 소리가 나가지 않습니다. 브라우저에서 마이크를 허용했는지 확인해 주세요.'); } }); } catch (e) { }
-      if (now() - (p.rbAt || p.at) > 8000 && !p.warnIn) { p.warnIn = 1; const q = o.all.get(id); o.note((q && q.n ? q.n + ' 님의' : '상대') + ' 말소리가 들어오지 않습니다. 상대가 마이크를 허용했는지 확인해 주세요.'); } }
+      if (now() - (p.rbAt || p.liveAt || p.at) > 5000 && peers.get(id) === p) relay(id, true); } /* 12-19 고침(와이파이에서 안 됨): '연결됨'인데 말소리 데이터가 5초 넘게 안 들어오면 서버를 거쳐 다시 연결 */
     if (rel.size && now() - capAt < 700 && capLv > .02) mi = true; for (const r of rel.values()) if (now() - r.at < 700 && r.lv > .01) yi = true;
     if (mi !== meIn || yi !== youIn) { meIn = mi; youIn = yi; label(); }
   }
