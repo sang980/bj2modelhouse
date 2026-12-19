@@ -50,6 +50,13 @@ export function initCafe(T, D) {
     box('frame', (R0 + R1) / 2, Y0 + .06, N0, R1 - R0, .12, .08); box('frame', (R0 + R1) / 2, Y0 + RH - .03, N0, R1 - R0, .06, .08); box('frame', (R0 + R1) / 2, Y0 + FY, N0, R1 - R0, .05, .07);
     for (const x of [9, 12.6, 16.2, 19.8]) LAMP.push({ x, y: Y0 + 1.6, z: -(N0 + .2), I: .5, r: 3, c: [.92, .97, 1.05], wide: 1, face: [0, 0, -1] }); }
   quad('fab2', DU, Y0 + .012, N0 + .7, 1.3, .8, 'up');
+  /* 12-19 루프 카페 라운드 1: 통유리 앞 창가 바(밖을 보는 긴 오크 상판 + 검은 쇠 다리 + 바 의자 6개 + 컵·작은 화분) */
+  const BAR0 = 11.8, BAR1 = 20.5, BN = N0 + .33, SN = N0 + .95, STL = [12.5, 14, 15.5, 17, 18.5, 20];
+  box('oak', (BAR0 + BAR1) / 2, Y0 + 1.05, BN, BAR1 - BAR0, .045, .42); box('wal', (BAR0 + BAR1) / 2, Y0 + 1.02, BN + .2, BAR1 - BAR0, .03, .02);
+  for (let k = 0; k <= 6; k++) { const x = BAR0 + .12 + (BAR1 - BAR0 - .24) * k / 6; box('metal', x, Y0 + .51, BN + .12, .04, 1.02, .04); box('metal', x, Y0 + .98, BN, .03, .03, .38); }
+  box('metal', (BAR0 + BAR1) / 2, Y0 + .25, BN + .12, BAR1 - BAR0 - .2, .025, .025);
+  for (const x of STL) { cyl('metal', x, Y0 + .015, SN, .2, .22, .03, 16); cyl('metal', x, Y0 + .38, SN, .025, .03, .72, 8); add('brass', at(new T.TorusGeometry(.15, .012, 6, 18).rotateX(Math.PI / 2), x, Y0 + .3, SN)); cyl('wal', x, Y0 + .74, SN, .19, .17, .04, 18); cyl('fab', x, Y0 + .78, SN, .18, .18, .045, 18); }
+  for (const [x, k] of [[12.9, 0], [15.1, 1], [17.7, 0], [19.3, 2]]) { if (k === 2) { cyl('terra', x, Y0 + 1.13, BN, .07, .055, .12, 12); for (let i = 0; i < 7; i++) { const g = new T.SphereGeometry(.035, 6, 4); g.scale(1, .5, 1.6); g.rotateY(i * .9); g.translate(x + Math.sin(i * .9) * .04, Y0 + 1.22 + i * .012, BN + Math.cos(i * .9) * .04); add(i % 2 ? 'leaf' : 'leaf2', g); } } else { cyl('white', x, Y0 + 1.115, BN, .042, .034, .085, 14); if (k) cyl('white', x + .06, Y0 + 1.078, BN + .05, .075, .075, .012, 16); } }
   /* ── 유리 상점 앞(데크로 2.6m 내밈, 폭 4m): 검은 철 틀 격자 유리·나무 살 천장·매입등·자동 미닫이문(가운데 1.8m)·안쪽 나무 살 벽 ── */
   const VH = 2.7, VD = -PN;
   quad('floor', DU, Y0 + .012, PN / 2, PH * 2, VD, 'up'); quad('fab2', DU, Y0 + .02, PN + .75, 1.6, .9, 'up');
@@ -166,8 +173,8 @@ export function initCafe(T, D) {
     for (const [m, o] of [[m1, 8], [m2, 9]]) { const c = new T.Mesh(pg, m); c.position.set((R0 + R1) / 2, Y0 + .02 + (RH - .06) / 2, .03); c.renderOrder = o; c.userData.cut = 1; G.add(c); } }
   G.traverse(o => { o.userData.noWall = 1; o.castShadow = false; o.receiveShadow = false; if ((o.isMesh || o.isSprite) && !o.userData.cut && !(o.material && o.material.transparent)) o.renderOrder = 10; }); D.scene.add(G); G.updateMatrixWorld(true);
   const dw = W(DU, PN); let dOpen = 0;
-  const TBL = TB.map(t => ({ U: t.U, N: t.N, r: t.k === 4 ? .52 : .42 })).concat(PLANT.map(([U, N]) => ({ U, N, r: .3 })));
-  const RECT = [[C0 - .05, C1 + .05, CN - .45, CN + .4], [9.25, 11.95, N1 - .5, N1], [TX, R1, N1 - .62, N1]];
+  const TBL = TB.map(t => ({ U: t.U, N: t.N, r: t.k === 4 ? .52 : .42 })).concat(PLANT.map(([U, N]) => ({ U, N, r: .3 }))).concat(STL.map(U => ({ U, N: SN, r: .22 })));
+  const RECT = [[BAR0 - .05, BAR1 + .05, N0, N0 + .58], [C0 - .05, C1 + .05, CN - .45, CN + .4], [9.25, 11.95, N1 - .5, N1], [TX, R1, N1 - .62, N1]];
   const inRoom = (U, N) => U > R0 - .05 && U < R1 + .05 && N > N0 - .05 && N < N1 + .05, inPass = (U, N) => Math.abs(U - DU) < PH + .3 && N > PN - .3 && N < N0 + .05, inBed = (U, N) => Math.abs(U - 3.1 + SH) < 1.1 && Math.abs(N + 6.1) < 1.1;
   const api = {
     SEATS, TB, y: Y0,
@@ -198,6 +205,10 @@ export function initCafe(T, D) {
     const zap = (a, cnt) => { let k = 0; for (let i = 0; i < cnt; i++) if (Math.hypot(a[i * 16 + 12] - tx, a[i * 16 + 14] - tz) < .9 && a[i * 16 + 13] > Y0 - 1 && a[i * 16 + 13] < Y0 + 6) { for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) a[i * 16 + j] = 0; k++; } return k; };
     for (const L of window.__wlods || []) for (let i = 0; i < L.n; i++) if (Math.hypot(L.Q[i * 2] - tx, L.Q[i * 2 + 1] - tz) < .9) for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) L.M[i * 16 + j] = 0;
     D.scene.traverse(o => { if (!o.isInstancedMesh || o.parent === G) return; if (zap(o.instanceMatrix.array, o.count)) o.instanceMatrix.needsUpdate = true; for (const e of near) if (e[0] === o) zap(e[1], e[3]); }); }
+  { /* 앞면을 통유리로 연 뒤, 건물 위층 덩어리(바닥면이 데크 위 1.8m)가 카페 안 앞쪽에 낮은 회색 천장처럼 보이던 것 → 그 덩어리만 카페 공간 안에서는 그리지 않음(재질 복사본, 그 자리 조각만 버림) */
+    const inv = new T.Matrix4().copy(G.matrixWorld).invert(), cx = A[0] + u[0] * 14 + n[0] * 5, cz = A[1] + u[1] * 14 + n[1] * 5;
+    D.scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.noWall) return; const g = o.geometry; if (!g || !g.attributes.position || g.attributes.position.count > 200 || Array.isArray(o.material)) return; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld); if (b.min.y < Y0 + .5 || b.min.y > Y0 + RH || cx < b.min.x || cx > b.max.x || cz < b.min.z || cz > b.max.z) return;
+      const m = o.material.clone(); m.onBeforeCompile = sh => { sh.uniforms.uCafI = { value: inv }; sh.vertexShader = 'varying vec3 vCafW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vCafW = (modelMatrix * vec4(transformed, 1.0)).xyz;'); sh.fragmentShader = 'uniform mat4 uCafI; varying vec3 vCafW;\n' + sh.fragmentShader.replace('void main() {', 'void main() { { vec3 cl = (uCafI * vec4(vCafW, 1.0)).xyz; if (cl.x > ' + (R0 - .05).toFixed(2) + ' && cl.x < ' + (R1 + .05).toFixed(2) + ' && cl.z < ' + (-PN + .6).toFixed(2) + ' && cl.z > ' + (-N1 - .05).toFixed(2) + ' && cl.y < ' + (Y0 + RH + .05).toFixed(2) + ') discard; }'); }; m.customProgramCacheKey = () => 'cafeCut'; o.material = m; (window.__cafeCutM = window.__cafeCutM || []).push(o); }); }
   (window.__play = window.__play || []).push(...SEATS);
   window.__cafe = api; return api;
 }
