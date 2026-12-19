@@ -1,0 +1,94 @@
+/* 12-19 사용자: 가까이 있는 주민끼리 무료 음성 — '음성 켜기'를 누른 사람끼리, 15m 안에 들어오면 브라우저끼리 바로 연결(WebRTC)해 말소리를 주고받고,
+   멀어지면 작아지다 22m 밖에서 끊김. 소리는 서버를 거치지 않음(서버는 처음 연결 신호만 기존 배드민턴 신호 길로 전함 — 서버 고칠 것 없음).
+   녹음하지 않음. 차단한 주민과는 연결하지 않음. 마이크는 누를 때만 켬. */
+const NEAR = 15, FAR = 22, MAXP = 8, HI = 2500, HEARD = 7000;
+const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+
+export function initVoice(o) {
+  /* o: { T, all, hid, my(), send(d), camera, note(t), isTouch, label(t) } */
+  let on = false, busy = false, mic = null, ac = null, hiAt = 0, sid = 1, upAt = 0;
+  const peers = new Map(), heard = new Map(), cool = new Map(), rx = new Map();
+  const fwd = new o.T.Vector3();
+  const now = () => performance.now();
+  const tell = (id, g) => o.send({ t: 'g', to: id, g });
+  const live = () => [...peers.values()].filter(p => p.live).length;
+  const label = () => o.label(on ? '음성 끄기' + (live() ? ' · ' + live() + '명' : '') : '음성 켜기');
+
+  async function start() {
+    if (on || busy) return; busy = true; o.label('마이크 여는 중');
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => { });
+      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      on = true; hiAt = 0;
+      o.note('음성을 켰습니다. 15m 안에서 음성을 켠 주민과 말할 수 있습니다. 녹음하지 않습니다.');
+    } catch (e) { mic = null; o.note('마이크를 쓸 수 없습니다. 브라우저 주소창 옆에서 마이크를 허용해 주세요.'); }
+    busy = false; label();
+  }
+  function stop() {
+    if (!on) { label(); return; } on = false;
+    for (const id of [...peers.keys()]) { tell(id, { k: 'vb' }); close(id); }
+    if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; heard.clear(); rx.clear(); label();
+  }
+  function close(id) {
+    const p = peers.get(id); if (!p) return; peers.delete(id);
+    try { p.pc.close(); } catch (e) { }
+    try { if (p.src) p.src.disconnect(); if (p.pan) p.pan.disconnect(); } catch (e) { }
+    if (p.el) { p.el.srcObject = null; p.el.remove(); }
+    cool.set(id, now() + 6000); label();
+  }
+  function mk(id) {
+    const pc = new RTCPeerConnection({ iceServers: ICE }), p = { pc, live: false, at: now() }; peers.set(id, p);
+    if (mic) mic.getTracks().forEach(t => pc.addTrack(t, mic));
+    pc.ontrack = e => play(id, e.streams[0] || new MediaStream([e.track]));
+    pc.onconnectionstatechange = () => { const s = pc.connectionState; if (peers.get(id) !== p) return; if (s === 'connected') { p.live = true; label(); } else if (s === 'failed' || s === 'closed') close(id); };
+    return p;
+  }
+  function play(id, st) {
+    const p = peers.get(id); if (!p || p.src) return;
+    /* 크롬은 원격 소리를 오디오 요소에 한 번 붙여야 Web Audio로 흐름(요소 자체는 소리 끔) */
+    const el = document.createElement('audio'); el.muted = true; el.srcObject = st; el.play().catch(() => { }); p.el = el;
+    p.src = ac.createMediaStreamSource(st); const pan = p.pan = ac.createPanner();
+    pan.panningModel = o.isTouch ? 'equalpower' : 'HRTF'; pan.distanceModel = 'linear'; pan.refDistance = 2; pan.maxDistance = FAR; pan.rolloffFactor = 1;
+    p.src.connect(pan).connect(ac.destination);
+  }
+  const gather = pc => new Promise(r => { if (pc.iceGatheringState === 'complete') return r(); const t = setTimeout(r, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); });
+  function sendSdp(id, k, sdp) { /* 서버는 한 신호에 900자까지 — 연결 정보를 560자씩 나눠 보냄 */
+    const s = sid++, L = []; for (let i = 0; i < sdp.length; i += 560) L.push(sdp.slice(i, i + 560));
+    L.forEach((d, i) => tell(id, { k, s, i, n: L.length, d }));
+  }
+  async function call(id) {
+    const p = mk(id);
+    try { await p.pc.setLocalDescription(await p.pc.createOffer()); await gather(p.pc); if (peers.get(id) === p) sendSdp(id, 'vo', p.pc.localDescription.sdp); }
+    catch (e) { console.warn('voice call', e); close(id); }
+  }
+  async function answer(id, sdp) {
+    if (peers.has(id)) close(id);
+    const p = mk(id);
+    try { await p.pc.setRemoteDescription({ type: 'offer', sdp }); await p.pc.setLocalDescription(await p.pc.createAnswer()); await gather(p.pc); if (peers.get(id) === p) sendSdp(id, 'va', p.pc.localDescription.sdp); }
+    catch (e) { console.warn('voice answer', e); close(id); }
+  }
+  function got(d) {
+    const id = d.id, g = d.g; if (!g || o.hid.has(id)) return;
+    if (g.k === 'vh') { heard.set(id, now()); return; }
+    if (g.k === 'vb') { heard.delete(id); close(id); return; }
+    if ((g.k !== 'vo' && g.k !== 'va') || !Number.isInteger(g.i) || !Number.isInteger(g.n) || g.n < 1 || g.n > 12 || typeof g.d !== 'string') return;
+    let r = rx.get(id); if (!r || r.s !== g.s || r.k !== g.k) rx.set(id, r = { s: g.s, k: g.k, n: g.n, parts: [] });
+    r.parts[g.i] = g.d; if (r.parts.filter(x => x !== undefined).length < r.n) return; rx.delete(id); const sdp = r.parts.join('');
+    if (!on) { tell(id, { k: 'vb' }); return; }
+    if (g.k === 'vo') { const q = o.all.get(id); if (!q || q.d > FAR) { tell(id, { k: 'vb' }); return; } heard.set(id, now()); answer(id, sdp); }
+    else { const p = peers.get(id); if (p && p.pc.signalingState === 'have-local-offer') p.pc.setRemoteDescription({ type: 'answer', sdp }).catch(e => { console.warn('voice', e); close(id); }); }
+  }
+  function tick() {
+    if (!on) return; const me = o.my(); if (!me) { stop(); return; } const t = now();
+    const near = [...o.all.values()].filter(q => !o.hid.has(q.id) && q.d < FAR + 5).sort((a, b) => a.d - b.d).slice(0, MAXP);
+    if (t - hiAt > HI) { hiAt = t; for (const q of near) tell(q.id, { k: 'vh' }); }
+    for (const q of near) { if (peers.has(q.id) || !(q.d < NEAR) || !(t - (heard.get(q.id) || -1e9) < HEARD) || (cool.get(q.id) || 0) > t) continue; if (me.id < q.id && peers.size < MAXP) call(q.id); }
+    for (const [id, p] of [...peers]) { const q = o.all.get(id); if (!q || o.hid.has(id) || q.d > FAR || !(t - (heard.get(id) || -1e9) < HEARD + 3000)) { if (q) tell(id, { k: 'vb' }); close(id); continue; } if (!p.live && t - p.at > 15000) { close(id); continue; }
+      if (p.pan) { const y = (q.y || 0) + 1.5; if (p.pan.positionX) { p.pan.positionX.value = q.x; p.pan.positionY.value = y; p.pan.positionZ.value = q.z; } else p.pan.setPosition(q.x, y, q.z); } }
+    if (ac && t - upAt > 50) { upAt = t; const c = o.camera, L = ac.listener; c.getWorldDirection(fwd); const cp = c.getWorldPosition ? c.getWorldPosition(new o.T.Vector3()) : c.position;
+      if (L.positionX) { L.positionX.value = cp.x; L.positionY.value = cp.y; L.positionZ.value = cp.z; L.forwardX.value = fwd.x; L.forwardY.value = fwd.y; L.forwardZ.value = fwd.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
+      else { L.setPosition(cp.x, cp.y, cp.z); L.setOrientation(fwd.x, fwd.y, fwd.z, 0, 1, 0); } }
+  }
+  label();
+  return { toggle() { if (on) stop(); else start(); }, stop, got, tick, out(id) { heard.delete(id); close(id); }, get on() { return on; }, get n() { return live(); } };
+}

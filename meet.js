@@ -76,7 +76,14 @@ export async function initMeet(o) {
       f.onsubmit = ev => { ev.preventDefault(); const n = i1.value.replace(/\s/g, ''); if (!/^[가-힣a-zA-Z0-9]{2,8}$/.test(n)) { e.textContent = '별명은 한글·영문·숫자 2~8자로 정해 주세요.'; i1.focus(); return; } const same = n === nm; nm = n; put('mtN', n); if (i2) put('mtK', i2.value.trim()); close(); if (same && my) return; leave(); join(); }; }); }
 
   const send = d => { if (ws && ws.readyState === 1) ws.send(typeof d === 'string' ? d : JSON.stringify(d)); };
-  function wipe() { if (game) game.stop(); if (my && my.tag) my.tag.w.remove(); my = null; for (const q of all.values()) drop(q); all.clear(); dots(); }
+  /* 12-19 사용자: '소리 켜기'는 그대로 두고 '음성 켜기·끄기' 버튼 하나 — 가까이(15m) 있는 음성 켠 주민끼리 무료 음성(voice.js, 누를 때 처음 불러옴) */
+  let voice = null; const vb = el('button', '', '음성 켜기'); vb.id = 'mtVo'; vb.setAttribute('aria-label', '가까이 있는 주민과 음성으로 말하기 켜기·끄기');
+  vb.style.cssText = 'position:fixed;right:12px;top:118px;z-index:30;display:none;border:0;border-radius:10px;padding:10px 18px;background:#fff;color:#222;font:600 14px "Noto Sans KR",sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.2);cursor:pointer'; document.body.append(vb);
+  const vPlace = () => { if (isTouch) { const r = box.getBoundingClientRect(); vb.style.top = Math.max(60, r.top - 50) + 'px'; vb.style.display = on ? 'block' : 'none'; return; } /* 휴대폰: 위쪽은 안내 띠와 겹쳐 채팅 버튼 바로 위 */ let b = 0; for (const k of ['wkShot', 'wkEve', 'wkSound', 'wkExit']) { const e = document.getElementById(k); if (!e || getComputedStyle(e).display === 'none') continue; const r = e.getBoundingClientRect(); if (r.height > 0 && r.right > innerWidth - 40) b = Math.max(b, r.bottom); } vb.style.top = (b ? b + 7 : 118) + 'px'; vb.style.display = on ? 'block' : 'none'; };
+  vb.addEventListener('click', async () => { if (!my) { note('주민들과 연결된 뒤에 켤 수 있습니다.'); return; } if (!window.RTCPeerConnection || !navigator.mediaDevices) { note('이 브라우저에서는 음성을 쓸 수 없습니다.'); return; }
+    if (!voice) { vb.disabled = true; try { const m = await import('./voice.js' + V); voice = m.initVoice({ T, all, hid, my: () => my, send: d => send(d), camera: o.camera, note, isTouch, label: t => { vb.textContent = t; } }); } catch (e) { console.warn('voice', e); } vb.disabled = false; }
+    if (voice) voice.toggle(); });
+  function wipe() { if (game) game.stop(); if (voice) voice.stop(); if (my && my.tag) my.tag.w.remove(); my = null; for (const q of all.values()) drop(q); all.clear(); dots(); }
   function join() { want = true; clearTimeout(again); draw(); if (ws || !on) return; const w = o.who(); if (!w) { again = setTimeout(join, 300); return; }
     const s = ws = new WS(SERVER.replace(/^http/, 'ws') + '/ws'); let no = '';
     s.onopen = () => { const q = o.who() || w; lastC = q.c; send({ t: 'hi', u: uid, n: nm, k: get('mtK'), c: q.c, p: here(0) }); };
@@ -92,10 +99,10 @@ export async function initMeet(o) {
   function got(d) {
     if (d.t === 'ok') { my = { id: d.id, n: d.n }; tries = 0; last = null; d.list.forEach(add); logE.replaceChildren(); line(null, d.n + ' 님으로 들어왔습니다. 지금 ' + (all.size + 1) + '명이 함께 걷고 있습니다.'); line(null, '동·호수, 전화번호, 실명은 적지 마세요. 채팅은 신고 확인을 위해 하루 동안 보관합니다.'); if (fresh) { fresh = false; note(d.n + ' 이름으로 주민들과 함께 걷습니다. 별명은 채팅 창에서 바꿀 수 있습니다.'); } draw(); return; } if (!my) return;
     if (d.t === 'in') { const was = all.has(d.id); add(d); if (!was && !hid.has(d.id)) line(null, d.n + ' 님이 들어왔습니다.'); draw(); }
-    else if (d.t === 'out') { if (game) game.out(d.id); const q = all.get(d.id); if (q) { drop(q); all.delete(d.id); if (!hid.has(d.id)) line(null, q.n + ' 님이 나갔습니다.'); draw(); } }
+    else if (d.t === 'out') { if (game) game.out(d.id); if (voice) voice.out(d.id); const q = all.get(d.id); if (q) { drop(q); all.delete(d.id); if (!hid.has(d.id)) line(null, q.n + ' 님이 나갔습니다.'); draw(); } }
     else if (d.t === 'p') { const q = all.get(d.id); if (q) { const e = snap(d.p); if (!end(q).s && e.t - end(q).t > 400) q.q.push({ ...end(q), t: e.t - 200 }); q.q.push(e); if (q.q.length > 12) q.q.shift(); } }
     else if (d.t === 'c') { if (hid.has(d.id)) return; line(d, d.m); say(d.id === my.id ? my : all.get(d.id), d.m); if (game) game.chat(d, d.id === my.id); }
-    else if (d.t === 'g') { if (game && !hid.has(d.id)) game.got(d); }
+    else if (d.t === 'g') { if (hid.has(d.id)) return; if (d.g && typeof d.g.k === 'string' && d.g.k[0] === 'v') { if (voice) voice.got(d); else if (d.g.k === 'vo') send({ t: 'g', to: d.id, g: { k: 'vb' } }); } else if (game) game.got(d); }
     else if (d.t === 'tip') note(TIP[d.why]); }
 
   /* 이름표·말풍선: 벽 뒤에 있으면 감춤 */
@@ -116,7 +123,7 @@ export async function initMeet(o) {
 
   let dotAt = 0, dotN = 0, spd = 0, ox = 0, oz = 0;
   function tick(dt) {
-    now = performance.now(); if (!my) return; if (game) game.tick(dt);
+    now = performance.now(); if (now - (vb.pt || 0) > 1000) { vb.pt = now; vPlace(); } if (!my) return; if (game) game.tick(dt); if (voice) voice.tick();
     /* 내 위치 보내기: 움직일 때만 1초에 5번, 멈추면 한 번 더 */
     const mv = Math.hypot(P.x - ox, P.z - oz); ox = P.x; oz = P.z; if (mv < 1) spd += (mv / Math.max(dt, .004) - spd) * Math.min(1, dt * 10);
     if (now - sentAt > 200) { const p = here(spd < .15 ? 0 : spd), w = o.who(); if (w && w.c !== lastC) { lastC = w.c; send({ t: 'k', c: w.c }); } if (!last || Math.hypot(p[0] - last[0], p[2] - last[2]) > .03 || Math.abs(p[1] - last[1]) > .05 || Math.abs(ang(0, p[3] - last[3], 1)) > .06 || (last[4] && !p[4]) || (last[4] >= 20) !== (p[4] >= 20)) { last = p; sentAt = now; send({ t: 'p', p }); } }
@@ -145,5 +152,5 @@ export async function initMeet(o) {
   const vv = window.visualViewport, lift = () => { if (!vv || !isTouch) return; const k = innerHeight - vv.height - vv.offsetTop; box.style.bottom = document.activeElement === inp && k > 120 ? k + 8 + 'px' : ''; }; if (vv) { vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift); } inp.addEventListener('focus', () => { o.idle(); lift(); }); inp.addEventListener('blur', () => setTimeout(lift, 60));
   addEventListener('pagehide', () => { if (ws) try { ws.close(1000); } catch (e) { } });
   draw();
-  return { start() { on = true; if (!want) join(); draw(); }, stop() { on = false; const d = document.getElementById('mtDlg'); if (d) d.remove(); leave(); }, tick, all, get my() { return my; } };
+  return { start() { on = true; if (!want) join(); draw(); vPlace(); }, stop() { on = false; if (voice) voice.stop(); vPlace(); const d = document.getElementById('mtDlg'); if (d) d.remove(); leave(); }, tick, all, get my() { return my; } };
 }
