@@ -185,6 +185,15 @@ export function initCafe(T, D) {
     for (let u = u0 + .6; u < u1; u += 1.2) { const b = new T.CylinderGeometry(.178, .178, .05, 14, 1, true); b.rotateZ(Math.PI / 2); b.translate(u, dy, -dn); add('duct', b); }
     for (let u = u0 + 1.2; u < u1; u += 2.4) cyl('dark', u, (dy + Y0 + RH) / 2 + .09, dn, .008, .008, Y0 + RH - dy - .17, 4);
     for (const u of [9.5, 12.8, 16.1, 19.4]) { cyl('duct', u, dy - .2, dn, .1, .1, .1, 12); cyl('duct', u, dy - .27, dn, .15, .13, .04, 14); cyl('dark', u, dy - .29, dn, .1, .1, .005, 12); } }
+  /* 12-19 루프 카페 라운드 15: 오른쪽 벽 큰 벽시계(지름 56cm, 검은 테·크림 판·로마 숫자 대신 굵은 눈금) — 바늘이 실제 시각대로 돌아감 */
+  { const cN = 5.35, cy = Y0 + 2.15, cx = R1 - .03; const rim = new T.CylinderGeometry(.3, .3, .05, 32, 1, true); rim.rotateZ(Math.PI / 2); rim.translate(cx, cy, -cN); add('frame', rim);
+    const tC = tex(256, 256, (g, s) => { g.fillStyle = '#1f1b18'; g.beginPath(); g.arc(s / 2, s / 2, s / 2, 0, 7); g.fill(); g.fillStyle = '#f3ecdd'; g.beginPath(); g.arc(s / 2, s / 2, s / 2 - 10, 0, 7); g.fill(); g.fillStyle = '#2a2420';
+      for (let i = 0; i < 60; i++) { g.save(); g.translate(s / 2, s / 2); g.rotate(i * Math.PI / 30); if (i % 5) g.fillRect(-1, -s / 2 + 18, 2, 7); else g.fillRect(-3.5, -s / 2 + 18, 7, 20); g.restore(); }
+      g.font = 'bold 15px serif'; g.textAlign = 'center'; g.fillText('주민 카페', s / 2, s / 2 + 42); g.font = '10px sans-serif'; g.fillText('SINCE 2026', s / 2, s / 2 + 56); }, false);
+    plane(tC, .58, .58, cx - .026, cy, cN, -Math.PI / 2).material.transparent = true;
+    const hand = (len, wid, col) => { const h = new T.Group(); h.position.set(cx - .035, cy, -cN); const m = new T.Mesh(new T.PlaneGeometry(wid, len), new T.MeshBasicMaterial({ color: col, toneMapped: false })); m.position.y = len / 2 - .03; m.rotation.y = -Math.PI / 2; h.add(m); G.add(h); return h; };
+    const hH = hand(.15, .018, '#1f1b18'), hM = hand(.23, .012, '#1f1b18'), hS = hand(.24, .004, '#b8322c'); { const cap = new T.Mesh(new T.CircleGeometry(.014, 12), new T.MeshBasicMaterial({ color: '#b89455', toneMapped: false })); cap.position.set(cx - .04, cy, -cN); cap.rotation.y = -Math.PI / 2; G.add(cap); }
+    const tick = () => { const d = new Date(), sec = d.getSeconds(), mn = d.getMinutes() + sec / 60, hr = d.getHours() % 12 + mn / 60; hS.rotation.x = sec / 60 * Math.PI * 2; hM.rotation.x = mn / 60 * Math.PI * 2; hH.rotation.x = hr / 12 * Math.PI * 2; }; tick(); setInterval(tick, 1000); }
   /* 큰 화분(떡갈고무나무 느낌) */
   function tree(U, N, h) { cyl('pot', U, Y0 + .22, N, .2, .15, .44, 18); cyl('dark', U, Y0 + .43, N, .18, .18, .02, 16); cyl('wal', U, Y0 + .44 + h * .4, N, .015, .02, h * .8, 6); for (let i = 0; i < 26; i++) { const a = i * 2.4, y = .6 + (i / 26) * h * .85, r = .1 + rnd() * .22; const g = new T.SphereGeometry(.09, 7, 5); g.scale(1, .3, 1.5); g.rotateX(-.4 - rnd() * .5); g.rotateY(a); g.translate(U + Math.sin(a) * r, Y0 + y, -(N) + Math.cos(a) * r); add(i % 3 ? 'leaf' : 'leaf2', g); } BLOB.push([U, N, .28, .3]); }
   const PLANT = [[R0 + .45, N1 - .5, 1.5], [R1 - .45, N0 + .5, 1.6], [R0 + .45, N0 + .5, 1.4], [TX - .45, N1 - .5, 1.5]]; for (const [U, N, h] of PLANT) tree(U, N, h);
