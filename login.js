@@ -8,6 +8,12 @@ import { UNITS, floorsOf, hosOf, homeInfo } from './homes.js';
 const KEY = 'bjTok', two = n => String(n).padStart(2, '0');
 const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, put = (k, v) => { try { v ? localStorage.setItem(k, String(v)) : localStorage.removeItem(k); } catch (e) { } };
 const PROV = [['kakao', '카카오로 시작하기', '#FEE500', '#191600'], ['naver', '네이버로 시작하기', '#03C75A', '#fff'], ['google', '구글로 시작하기', '#fff', '#1f1f1f'], ['facebook', '페이스북으로 시작하기', '#1877F2', '#fff']];
+const LOGO = {
+  kakao: '<svg viewBox="0 0 18 18"><path fill="#191600" d="M9 1.8C4.6 1.8 1 4.6 1 8.1c0 2.2 1.5 4.2 3.7 5.3l-.9 3.4c-.1.3.3.5.5.3l4-2.7c.2 0 .5.1.7.1 4.4 0 8-2.8 8-6.3S13.4 1.8 9 1.8z"/></svg>',
+  naver: '<svg viewBox="0 0 18 18"><path fill="#fff" d="M11.4 9.6 6.4 2.5H2.5v13h4.1V8.4l5 7.1h3.9v-13h-4.1z"/></svg>',
+  google: '<svg viewBox="0 0 18 18"><path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.8H9v3.4h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z"/><path fill="#34A853" d="M9 18c2.4 0 4.5-.8 5.9-2.2L12 13.6c-.8.5-1.8.9-3 .9-2.3 0-4.3-1.6-5-3.7H1v2.3A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M4 10.7a5.4 5.4 0 0 1 0-3.4V5H1a9 9 0 0 0 0 8z"/><path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.3l2.6-2.6A9 9 0 0 0 1 5l3 2.3c.7-2.1 2.7-3.7 5-3.7z"/></svg>',
+  facebook: '<svg viewBox="0 0 18 18"><path fill="#fff" d="M18 9a9 9 0 1 0-10.4 8.9v-6.3H5.3V9h2.3V7c0-2.3 1.3-3.5 3.4-3.5 1 0 2 .2 2 .2v2.2h-1.1c-1.1 0-1.5.7-1.5 1.4V9h2.6l-.4 2.6h-2.2v6.3A9 9 0 0 0 18 9z"/></svg>'
+};
 
 let me = null, chip = null, opts = {}, cfg = null;
 const api = async (path, method = 'GET', body) => { const t = get(KEY); if (!t) return { status: 401 }; try { const r = await fetch(SERVER + path, { method, headers: { Authorization: 'Bearer ' + t, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }); let j = {}; try { j = await r.json(); } catch (e) { } return { status: r.status, j }; } catch (e) { return { status: 0 }; } };
@@ -20,7 +26,7 @@ function css() { if (document.getElementById('lgCss')) return; const s = documen
 .lgBg{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(24,28,36,.55);font-family:"Noto Sans KR",system-ui,sans-serif}
 .lgBox{width:min(420px,100%);max-height:100%;overflow:auto;background:#f7f6f2;color:#22262d;border-radius:18px;padding:22px 20px 18px;box-shadow:0 18px 60px rgba(0,0,0,.35)}
 .lgBox.wide{width:min(760px,100%)}.lgBox h2{margin:0 0 6px;font-size:20px}.lgBox p{margin:0 0 14px;font-size:13px;color:#5c626c;line-height:1.5}
-.lgP{display:block;width:100%;margin:0 0 9px;padding:12px;border-radius:10px;border:1px solid rgba(0,0,0,.12);font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}.lgP[disabled]{opacity:.45;cursor:default}
+.lgP{display:block;width:100%;margin:0 0 9px;padding:12px;border-radius:10px;border:1px solid rgba(0,0,0,.12);font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}.lgP[disabled]{opacity:.45;cursor:default}.lgP{display:flex;align-items:center;justify-content:center;gap:8px}.lgLg{display:inline-flex;width:18px;height:18px}.lgLg svg{width:18px;height:18px}
 .lgX{display:block;margin:6px auto 0;border:0;background:none;color:#5c626c;font-size:13px;font-family:inherit;cursor:pointer;text-decoration:underline}
 .lgBox input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid #c9ced6;font-size:16px;font-family:inherit;margin:0 0 6px}
 .lgErr{min-height:18px;color:#c0392b;font-size:13px;margin:0 0 8px}
@@ -38,7 +44,7 @@ function modal(html, wide) { css(); const bg = document.createElement('div'); bg
 /* 로그인 창: 회사 4개 */
 export async function openLogin() {
   const bg = modal(`<h2>로그인</h2><p>로그인하면 별명과 캐릭터가 저장돼 어느 기기에서나 같은 모습으로 단지를 걸을 수 있어요. 한 번 로그인하면 다음부터는 자동으로 로그인됩니다.</p>
-    ${PROV.map(([k, t, b, c]) => `<button class="lgP" data-p="${k}" style="background:${b};color:${c}">${t}</button>`).join('')}
+    ${PROV.map(([k, t, b, c]) => `<button class="lgP" data-p="${k}" style="background:${b};color:${c}"><i class="lgLg">${LOGO[k]}</i>${t}</button>`).join('')}
     <button class="lgX" data-x>나중에 하기</button><div class="lgSmall">이메일·실명은 받지 않고 별명과 캐릭터 번호만 저장합니다. <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>`);
   bg.querySelector('[data-x]').onclick = () => bg.remove(); bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
   if (!cfg) { try { cfg = await (await fetch(SERVER + '/auth/cfg')).json(); } catch (e) { cfg = {}; } }
