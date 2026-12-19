@@ -6,7 +6,7 @@ const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:1
 
 export function initVoice(o) {
   /* o: { T, all, hid, my(), send(d), camera, note(t), isTouch, label(t) } */
-  let on = false, busy = false, mic = null, ac = null, hiAt = 0, sid = 1, upAt = 0, turn = [];
+  const ns = new Map(); let on = false, busy = false, mic = null, ac = null, hiAt = 0, sid = 1, upAt = 0, turn = [];
   const peers = new Map(), heard = new Map(), cool = new Map(), rx = new Map();
   const fwd = new o.T.Vector3();
   /* 12-19 고침(소리 안 남): 아이폰·아이패드 사파리는 원격 말소리를 Web Audio로 돌리면 소리가 안 나는 경우가 있어 → 그냥 오디오 요소로 틀고 크기만 거리로(아이폰은 크기 조절을 무시하므로 늘 같은 크기) */
@@ -108,14 +108,19 @@ export function initVoice(o) {
     let r = rx.get(id); if (!r || r.s !== g.s || r.k !== g.k) rx.set(id, r = { s: g.s, k: g.k, n: g.n, parts: [] });
     r.parts[g.i] = g.d; if (r.parts.filter(x => x !== undefined).length < r.n) return; rx.delete(id); const sdp = r.parts.join('');
     if (!on) { tell(id, { k: 'vb' }); return; }
-    if (g.k === 'vo') { const q = o.all.get(id); if (!q || q.d > FAR) { tell(id, { k: 'vb' }); return; } heard.set(id, now()); answer(id, sdp); }
+    if (g.k === 'vo') { const q = o.all.get(id); if (!q || q.d > FAR) { tell(id, { k: 'vb' }); return; } heard.set(id, now());
+      const mine = peers.get(id), me = o.my(); if (mine && mine.pc.signalingState === 'have-local-offer' && me && me.id < id && now() - mine.at < 3000) return; /* 둘이 동시에 걸면 번호가 작은 쪽 것만 살림 */
+      answer(id, sdp); }
     else { const p = peers.get(id); if (p && p.pc.signalingState === 'have-local-offer') p.pc.setRemoteDescription({ type: 'answer', sdp }).then(() => flush(p)).catch(e => { console.warn('voice', e); close(id); }); }
   }
   function tick() {
     if (!on) return; const me = o.my(); if (!me) { stop(); return; } const t = now();
     const near = [...o.all.values()].filter(q => !o.hid.has(q.id) && q.d < FAR + 5).sort((a, b) => a.d - b.d).slice(0, MAXP);
     if (t - hiAt > HI) { hiAt = t; for (const q of near) tell(q.id, { k: 'vh' }); }
-    for (const q of near) { if (peers.has(q.id) || !(q.d < NEAR) || !(t - (heard.get(q.id) || -1e9) < HEARD) || (cool.get(q.id) || 0) > t) continue; if (me.id < q.id && peers.size < MAXP) call(q.id); }
+    /* 12-19 고침(휴대폰이 연결 안 됨): 원래 번호가 작은 쪽만 연결을 걸었는데, 그쪽이 오래된 화면이거나 걸기에 실패하면 영영 연결이 안 됐음
+       → 가까이서 서로 음성을 켠 채 6초가 지나도 연결이 없으면 번호가 큰 쪽도 직접 검 */
+    for (const q of near) { if (peers.has(q.id) || !(q.d < NEAR) || !(t - (heard.get(q.id) || -1e9) < HEARD)) { if (!peers.has(q.id)) ns.delete(q.id); continue; } if (!ns.has(q.id)) ns.set(q.id, t); if ((cool.get(q.id) || 0) > t) continue;
+      if ((me.id < q.id || t - ns.get(q.id) > 6000) && peers.size < MAXP) { if (me.id > q.id) ns.set(q.id, t); call(q.id); } }
     for (const [id, p] of [...peers]) { const q = o.all.get(id); if (!q || o.hid.has(id) || q.d > FAR || !(t - (heard.get(id) || -1e9) < HEARD + 3000)) { if (q) tell(id, { k: 'vb' }); close(id); continue; } if (!p.live && t - p.at > 20000) { close(id); continue; }
       if (p.el) p.el.volume = Math.max(.12, Math.min(.8, .8 * (1 - (q.d - 3) / (FAR - 3)))); /* 최대 80% — 하울링 줄임 */
       if (p.pan) { const y = (q.y || 0) + 1.5; if (p.pan.positionX) { p.pan.positionX.value = q.x; p.pan.positionY.value = y; p.pan.positionZ.value = q.z; } else p.pan.setPosition(q.x, y, q.z); } }
