@@ -99,26 +99,8 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);line-height:1.6}
   <footer>평면도 치수 기반의 데모입니다. 동·호수별 타입은 분양 홈페이지 동·호배치도 기준이며 실제 시공과 다를 수 있습니다.</footer>
 </main>
 <script type="module">import { initLogin } from './login.js'; initLogin();</script>
-<script>
-/* 동·호배치도(분양 홈페이지) 기준: 라인별 [최저층, 최고층, 타입], 테라스층 T{층}: 라인 목록(모두 56T). 필로티·PIT층은 세대 없음 */
-const A = '55A', B = '55B', C = '55C';
-const L4 = (lo, hi, t = A) => ({ 1: [lo, hi, t], 2: [lo, hi, t], 3: [lo, hi, t], 4: [lo, hi, t] }), L2 = (lo, hi, t = A) => ({ 1: [lo, hi, t], 2: [lo, hi, t] });
-const UNITS = {
-  101: { L: L4(1, 11) }, 102: { L: L4(1, 11) }, 103: { L: L2(1, 12) },
-  104: { L: L4(1, 10), T: { 1: [1, 2, 3, 4] } }, 105: { L: L4(1, 10), T: { 1: [1, 2, 3, 4] } },
-  106: { L: L2(1, 10) }, 107: { L: L2(1, 10) }, 108: { L: L2(1, 8), T: { 1: [1, 2] } },
-  109: { L: { 1: [1, 10, A], 2: [1, 10, A], 3: [1, 10, B], 4: [2, 10, A] }, T: { 1: [1, 2] } },
-  110: { L: { 1: [1, 9, A], 2: [1, 9, A], 3: [1, 13, B], 4: [2, 13, A] }, T: { 1: [1, 2] } },
-  111: { L: { 1: [1, 10, C], 2: [1, 10, A], 3: [1, 13, B], 4: [2, 13, A] }, T: { 1: [2] } },
-  112: { L: { 1: [1, 10, C], 2: [1, 10, A], 3: [1, 13, B], 4: [2, 13, A] }, T: { 1: [2], 2: [2] } },
-  113: { L: { 1: [1, 12, C], 2: [2, 12, B], 3: [2, 14, A], 4: [1, 14, A] }, T: { 1: [1] } },
-  114: { L: { 1: [2, 17, A], 2: [1, 17, A] } }, 115: { L: L4(1, 18) },
-  116: { L: { 1: [4, 17, A], 2: [4, 17, A], 3: [3, 16, A], 4: [3, 16, A] } },
-  117: { L: { 1: [2, 15, A], 2: [1, 15, A] } }, 118: { L: L2(1, 11) }, 119: { L: L4(1, 11) },
-  120: { L: L2(1, 15), T: { 1: [1, 2] } }, 121: { L: L4(1, 15), T: { 1: [1, 2, 3, 4], 2: [1, 2, 3, 4] } },
-  122: { L: L4(1, 10), T: { 1: [1, 2, 3, 4], 2: [1, 2, 3, 4] } },
-};
-const PAGE = { '55A': '55a.html', '55B': '55b.html', '55C': '55c.html', '56T': '56t.html' };
+<script type="module">
+import { UNITS, PAGE } from './homes.js';
 const $ = id => document.getElementById(id), dongSel = $('dong'), flSel = $('fl'), hoSel = $('ho'), go = $('goHome'), info = $('homeInfo');
 const pad = n => String(n).padStart(2, '0');
 for (const d of Object.keys(UNITS)) dongSel.add(new Option(d + '동', d));
@@ -153,6 +135,8 @@ go.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); g
 let saved = null; try { saved = localStorage.getItem('mh:home'); } catch (e) {}
 const m = saved && saved.match(/^(1\d\d)-(T?\d{3,4})$/);
 if (m && UNITS[m[1]]) { dongSel.value = m[1]; fillFl(m[2]); } else { dongSel.value = '101'; fillFl(); }
+/* 12-19 로그인한 회원의 '우리 집'을 고르면 여기 칸도 그 집으로 */
+addEventListener('bj-account', e => { const h = e.detail && e.detail.home, k = h && h.match(/^(1\d\d)-(T?\d{3,4})$/); if (k && UNITS[k[1]]) { dongSel.value = k[1]; fillFl(k[2]); } });
 </script>
 </body>
 </html>

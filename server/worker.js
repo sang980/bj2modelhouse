@@ -48,7 +48,7 @@ async function auth(req, env, url) {
   if (url.pathname === '/logout' && req.method === 'POST') { await users.logout(h); return Response.json({ ok: true }, { headers: cors(o) }); }
   if (req.method === 'GET') { const m = await users.me(h); return m ? Response.json(m, { headers: cors(o) }) : Response.json({ err: 'login' }, { status: 401, headers: cors(o) }); }
   if (req.method === 'PUT') { let d = {}; try { const t = await req.text(); if (t.length > 2000) throw 0; d = JSON.parse(t) || {}; } catch (e) { return Response.json({ err: 'bad' }, { status: 400, headers: cors(o) }); }
-    const r = await users.save(h, { nick: d.nick, av: d.av }); return Response.json(r, { status: r.err === 'login' ? 401 : 200, headers: cors(o) }); }
+    const r = await users.save(h, { nick: d.nick, av: d.av, home: d.home }); return Response.json(r, { status: r.err === 'login' ? 401 : 200, headers: cors(o) }); }
   if (req.method === 'DELETE') { const ok = await users.del(h); return Response.json({ ok }, { status: ok ? 200 : 401, headers: cors(o) }); }
   return new Response('not found', { status: 404, headers: cors(o) });
 }

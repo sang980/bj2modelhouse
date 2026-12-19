@@ -14,6 +14,7 @@ export class Users extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.sql = ctx.storage.sql;
     for (const q of ['CREATE TABLE IF NOT EXISTS users(uid TEXT PRIMARY KEY, pk TEXT UNIQUE, nick TEXT, nk TEXT UNIQUE, av INTEGER, ct INTEGER, seen INTEGER)', 'CREATE TABLE IF NOT EXISTS sess(h TEXT PRIMARY KEY, uid TEXT, exp INTEGER)', 'CREATE INDEX IF NOT EXISTS sess_uid ON sess(uid)', 'CREATE TABLE IF NOT EXISTS st(s TEXT PRIMARY KEY, p TEXT, r TEXT, exp INTEGER)']) this.sql.exec(q);
+    try { this.sql.exec('ALTER TABLE users ADD COLUMN home TEXT'); } catch (e) { /* 이미 있음 */ }
   }
   one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
   /* 로그인 시작: 10분짜리 확인값(state) */
@@ -28,13 +29,15 @@ export class Users extends DurableObject {
   }
   who(h) { const s = this.one('SELECT uid, exp FROM sess WHERE h = ?', h), now = Date.now(); if (!s || s.exp < now) return null;
     if (s.exp - now < SESS - DAY) this.sql.exec('UPDATE sess SET exp = ? WHERE h = ?', now + SESS, h); return s.uid; }
-  me(h) { const uid = this.who(h); if (!uid) return null; this.sql.exec('UPDATE users SET seen = ? WHERE uid = ?', Date.now(), uid); const u = this.one('SELECT nick, av, ct FROM users WHERE uid = ?', uid); return u ? { nick: u.nick || '', av: u.av || 0, since: u.ct } : null; }
+  me(h) { const uid = this.who(h); if (!uid) return null; this.sql.exec('UPDATE users SET seen = ? WHERE uid = ?', Date.now(), uid); const u = this.one('SELECT nick, av, home, ct FROM users WHERE uid = ?', uid); return u ? { nick: u.nick || '', av: u.av || 0, home: u.home || '', since: u.ct } : null; }
   save(h, d) {
     const uid = this.who(h); if (!uid) return { err: 'login' };
     if (d.nick !== undefined) { const n = cleanName(d.nick); if (!n) return { err: '별명은 한글·영문·숫자 2~8자로 지어 주세요(욕설·동호수·관리자 같은 말은 안 됩니다).' };
       const k = n.toLowerCase(), o = this.one('SELECT uid FROM users WHERE nk = ?', k); if (o && o.uid !== uid) return { err: '이미 쓰는 별명입니다. 다른 별명을 지어 주세요.' };
       this.sql.exec('UPDATE users SET nick = ?, nk = ? WHERE uid = ?', n, k, uid); }
     if (d.av !== undefined) { const a = Math.round(+d.av); if (!(a >= 1 && a <= AVN)) return { err: '캐릭터를 골라 주세요.' }; this.sql.exec('UPDATE users SET av = ? WHERE uid = ?', a, uid); }
+    /* 12-19 우리 집 동·호('101-301', 테라스 '104-T101'). 빈 값이면 지움 */
+    if (d.home !== undefined) { const v = String(d.home || ''); if (v && !/^1(0[1-9]|1\d|2[0-2])-T?\d{3,4}$/.test(v)) return { err: '동·호수를 다시 골라 주세요.' }; this.sql.exec('UPDATE users SET home = ? WHERE uid = ?', v || null, uid); }
     return { ok: true, ...this.me(h) };
   }
   logout(h) { this.sql.exec('DELETE FROM sess WHERE h = ?', h); return true; }
