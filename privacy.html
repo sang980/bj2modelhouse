@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>개인정보 처리방침 · 웹 모델하우스</title>
+<style>
+body{margin:0;background:#f4f2ee;color:#23272e;font:15px/1.7 "Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 6px}
+.d{color:#6a707a;font-size:13px;margin:0 0 20px}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}td,th{border:1px solid #dcdfe4;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef1f4;width:32%}
+a{color:#2f5fb8}
+</style>
+</head>
+<body>
+<main>
+<h1>개인정보 처리방침</h1>
+<p class="d">웹 모델하우스(성남복정2 A-1블록 단지 둘러보기) · 시행일 2026년 12월 19일</p>
+
+<p>이 사이트는 로그인한 주민이 어느 기기에서나 같은 별명과 캐릭터로 단지를 걸을 수 있도록, 꼭 필요한 정보만 저장합니다. 로그인하지 않아도 모든 둘러보기 기능을 쓸 수 있습니다.</p>
+
+<h2>1. 저장하는 정보</h2>
+<table>
+<tr><th>로그인 회사의 회원 번호</th><td>구글·카카오·네이버·페이스북이 알려 주는 회원 번호를 그대로 저장하지 않고, 되돌릴 수 없게 섞은 값(SHA-256)만 저장합니다. 다음에 같은 사람인지 알아보는 데만 씁니다.</td></tr>
+<tr><th>별명</th><td>직접 지은 2~8자 별명. 단지에서 다른 주민에게 보입니다.</td></tr>
+<tr><th>캐릭터 번호</th><td>고른 캐릭터(아바타)의 번호.</td></tr>
+<tr><th>가입·마지막 접속 날짜</th><td>오래 쓰지 않는 계정을 정리하는 데 씁니다.</td></tr>
+<tr><th>자동 로그인 열쇠</th><td>브라우저에 저장되는 무작위 열쇠. 서버에는 그 열쇠를 섞은 값만 저장하며, 마지막 접속 후 400일이 지나면 저절로 없어집니다.</td></tr>
+</table>
+<p><b>받지 않는 정보:</b> 이메일, 실명, 전화번호, 프로필 사진, 친구 목록, 생일, 성별, 동·호수. 로그인할 때 로그인 회사에 이런 정보를 요청하지 않습니다.</p>
+
+<h2>2. 쓰는 곳</h2>
+<p>별명과 캐릭터를 저장하고 불러오는 데만 씁니다. 광고, 판매, 다른 사람에게 주는 일은 없습니다.</p>
+
+<h2>3. 맡기는 곳</h2>
+<table>
+<tr><th>Cloudflare, Inc.</th><td>서버와 저장 공간(위 정보를 저장)</td></tr>
+<tr><th>Google, Kakao, NAVER, Meta</th><td>로그인 확인(고른 회사 한 곳만)</td></tr>
+<tr><th>GitHub, Inc.</th><td>웹사이트 화면 제공(개인정보 저장 없음)</td></tr>
+</table>
+
+<h2>4. 보관 기간과 지우기</h2>
+<p>회원 탈퇴하면 바로 지웁니다. 로그인한 뒤 오른쪽 위 내 이름 → <b>회원 탈퇴</b>를 누르면 저장된 정보(회원 번호를 섞은 값, 별명, 캐릭터 번호, 날짜)와 모든 기기의 자동 로그인이 서버에서 바로 지워집니다. 로그인 회사(구글·카카오·네이버·페이스북) 쪽 연결은 각 회사의 계정 설정에서 끊을 수 있습니다.</p>
+<p>주민 채팅 내용은 하루, 신고 기록은 30일이 지나면 지웁니다(로그인과 상관없음).</p>
+
+<h2>5. 브라우저에 저장하는 것</h2>
+<p>자동 로그인 열쇠, 별명, 캐릭터 번호, 화면 설정을 이 브라우저의 저장 공간(localStorage)에 둡니다. 브라우저의 사이트 데이터를 지우면 함께 지워집니다. 광고·추적 쿠키는 쓰지 않습니다.</p>
+
+<h2>6. 문의</h2>
+<p>개인정보에 관한 문의나 삭제 요청은 <a href="https://github.com/sang980/bj2modelhouse/issues" target="_blank" rel="noopener">GitHub 저장소의 Issues</a>에 남겨 주세요.</p>
+
+<p class="d" style="margin-top:30px"><a href="index.html">← 웹 모델하우스로 돌아가기</a></p>
+</main>
+</body>
+</html>

@@ -10,6 +10,15 @@ ORIGINS = "https://sang980.github.io"
 name = "TOWN"
 class_name = "Town"
 
+[[durable_objects.bindings]]
+name = "USERS"
+class_name = "Users"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Town"]
+
+# 12-19 로그인 회원 저장(무료 SQLite Durable Object)
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Users"]

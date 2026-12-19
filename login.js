@@ -1,0 +1,83 @@
+/* 12-19 사용자: 구글·카카오·네이버·페이스북 로그인. 처음 가입하면 별명과 캐릭터(아바타)를 고르고, 서버(Cloudflare 무료)에 저장했다가 다음부터 불러옴.
+   자동 로그인: 로그인하면 받은 열쇠(토큰)를 이 브라우저에 두고, 들어올 때마다 서버가 400일씩 늘려 줌(로그아웃·탈퇴 전까지 계속 로그인).
+   저장하는 것은 별명·캐릭터 번호뿐(이메일·실명·사진은 받지 않음). 로그인하면 별명은 채팅 이름(mtN), 캐릭터는 걷기 캐릭터(wkMe)로 씀 */
+import { SERVER } from './meet-config.js';
+import { PEOPLE } from './pick.js';
+
+const KEY = 'bjTok', two = n => String(n).padStart(2, '0');
+const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, put = (k, v) => { try { v ? localStorage.setItem(k, String(v)) : localStorage.removeItem(k); } catch (e) { } };
+const PROV = [['kakao', '카카오로 시작하기', '#FEE500', '#191600'], ['naver', '네이버로 시작하기', '#03C75A', '#fff'], ['google', '구글로 시작하기', '#fff', '#1f1f1f'], ['facebook', '페이스북으로 시작하기', '#1877F2', '#fff']];
+
+let me = null, chip = null, opts = {}, cfg = null;
+const api = async (path, method = 'GET', body) => { const t = get(KEY); if (!t) return { status: 401 }; try { const r = await fetch(SERVER + path, { method, headers: { Authorization: 'Bearer ' + t, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }); let j = {}; try { j = await r.json(); } catch (e) { } return { status: r.status, j }; } catch (e) { return { status: 0 }; } };
+const apply = m => { me = m; if (m && m.nick) put('mtN', m.nick); if (m && m.av) put('wkMe', m.av); paint(); window.dispatchEvent(new CustomEvent('bj-account', { detail: m })); };
+
+function css() { if (document.getElementById('lgCss')) return; const s = document.createElement('style'); s.id = 'lgCss'; s.textContent = `
+#lgChip{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:40;display:flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:6px 14px 6px 6px;background:rgba(255,255,255,.95);color:#223;font:600 13px "Noto Sans KR",system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer}
+#lgChip.out{padding:8px 16px}#lgChip img{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#dfe6ec}
+.lgBg{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(24,28,36,.55);font-family:"Noto Sans KR",system-ui,sans-serif}
+.lgBox{width:min(420px,100%);max-height:100%;overflow:auto;background:#f7f6f2;color:#22262d;border-radius:18px;padding:22px 20px 18px;box-shadow:0 18px 60px rgba(0,0,0,.35)}
+.lgBox.wide{width:min(760px,100%)}.lgBox h2{margin:0 0 6px;font-size:20px}.lgBox p{margin:0 0 14px;font-size:13px;color:#5c626c;line-height:1.5}
+.lgP{display:block;width:100%;margin:0 0 9px;padding:12px;border-radius:10px;border:1px solid rgba(0,0,0,.12);font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}.lgP[disabled]{opacity:.45;cursor:default}
+.lgX{display:block;margin:6px auto 0;border:0;background:none;color:#5c626c;font-size:13px;font-family:inherit;cursor:pointer;text-decoration:underline}
+.lgBox input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid #c9ced6;font-size:16px;font-family:inherit;margin:0 0 6px}
+.lgErr{min-height:18px;color:#c0392b;font-size:13px;margin:0 0 8px}
+.lgG{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:7px;max-height:42vh;overflow:auto;margin:0 0 12px}
+.lgG button{display:flex;flex-direction:column;align-items:center;padding:4px 2px 6px;border:2px solid transparent;border-radius:12px;background:#e6ebef;cursor:pointer;font-family:inherit}
+.lgG button[aria-pressed=true]{border-color:#2f6fdb;background:#dfeaff}.lgG img{width:100%;aspect-ratio:9/14;object-fit:contain}.lgG span{font-size:11px;line-height:1.25;text-align:center;word-break:keep-all;min-height:2.5em}
+.lgOk{display:block;width:100%;padding:12px;border:0;border-radius:10px;background:#2f6fdb;color:#fff;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}.lgOk[disabled]{opacity:.5}
+.lgM{position:fixed;right:12px;z-index:41;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.2);overflow:hidden;font:14px "Noto Sans KR",system-ui,sans-serif}
+.lgM button{display:block;width:100%;padding:11px 18px;border:0;background:none;text-align:left;font:inherit;cursor:pointer;color:#223}.lgM button:hover{background:#f0f3f7}
+.lgSmall{font-size:12px;color:#7a808a;text-align:center;margin-top:10px}.lgSmall a{color:#5c626c}`; document.head.append(s); }
+
+function modal(html, wide) { css(); const bg = document.createElement('div'); bg.className = 'lgBg'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.innerHTML = `<div class="lgBox${wide ? ' wide' : ''}">${html}</div>`; document.body.append(bg); const stop = e => e.stopPropagation(); for (const t of ['keydown', 'keyup', 'pointerdown', 'wheel']) bg.addEventListener(t, stop); return bg; }
+
+/* 로그인 창: 회사 4개 */
+export async function openLogin() {
+  const bg = modal(`<h2>로그인</h2><p>로그인하면 별명과 캐릭터가 저장돼 어느 기기에서나 같은 모습으로 단지를 걸을 수 있어요. 한 번 로그인하면 다음부터는 자동으로 로그인됩니다.</p>
+    ${PROV.map(([k, t, b, c]) => `<button class="lgP" data-p="${k}" style="background:${b};color:${c}">${t}</button>`).join('')}
+    <button class="lgX" data-x>나중에 하기</button><div class="lgSmall">이메일·실명은 받지 않고 별명과 캐릭터 번호만 저장합니다. <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>`);
+  bg.querySelector('[data-x]').onclick = () => bg.remove(); bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
+  if (!cfg) { try { cfg = await (await fetch(SERVER + '/auth/cfg')).json(); } catch (e) { cfg = {}; } }
+  for (const b of bg.querySelectorAll('[data-p]')) { const p = b.dataset.p; if (!cfg[p]) { b.disabled = true; b.textContent += ' (준비 중)'; } b.onclick = () => { if (b.disabled) return; const back = location.href.split('#')[0]; location.href = SERVER + '/auth/' + p + '?r=' + encodeURIComponent(back); }; }
+}
+
+/* 가입·고치기 창: 별명 + 캐릭터 */
+export function openProfile(first) {
+  let av = (me && me.av) || +get('wkMe') || 0;
+  const bg = modal(`<h2>${first ? '환영합니다! 별명과 캐릭터를 골라 주세요' : '별명·캐릭터 바꾸기'}</h2><p>별명은 단지에서 다른 주민에게 보이는 이름이에요. 한글·영문·숫자 2~8자.</p>
+    <input id="lgNick" maxlength="8" autocomplete="off" placeholder="예) 산책왕" value="${((me && me.nick) || '').replace(/"/g, '')}"><div class="lgErr" id="lgErr"></div>
+    <div class="lgG" role="listbox" aria-label="캐릭터">${PEOPLE.map((t, i) => `<button type="button" data-n="${i + 1}" aria-pressed="${av === i + 1}"><img src="danji/people/${two(i + 1)}.webp" alt="" loading="lazy"><span>${t}</span></button>`).join('')}</div>
+    <button class="lgOk" id="lgOk">저장하고 시작하기</button>${first ? '' : '<button class="lgX" data-x>닫기</button>'}`, true);
+  const nk = bg.querySelector('#lgNick'), er = bg.querySelector('#lgErr'), ok = bg.querySelector('#lgOk');
+  for (const b of bg.querySelectorAll('[data-n]')) b.onclick = () => { av = +b.dataset.n; for (const c of bg.querySelectorAll('[data-n]')) c.setAttribute('aria-pressed', c === b); };
+  const x = bg.querySelector('[data-x]'); if (x) x.onclick = () => bg.remove();
+  ok.onclick = async () => { const n = nk.value.trim(); if (n.length < 2) { er.textContent = '별명을 2자 이상 지어 주세요.'; nk.focus(); return; } if (!av) { er.textContent = '캐릭터를 하나 골라 주세요.'; return; }
+    ok.disabled = true; er.textContent = ''; const r = await api('/me', 'PUT', { nick: n, av }); ok.disabled = false;
+    if (r.status === 401) { er.textContent = '로그인이 풀렸어요. 다시 로그인해 주세요.'; put(KEY, ''); apply(null); return; }
+    if (!r.j || r.j.err) { er.textContent = (r.j && r.j.err) || '저장하지 못했어요. 잠시 뒤 다시 해 주세요.'; return; }
+    apply({ nick: r.j.nick, av: r.j.av }); bg.remove(); };
+  setTimeout(() => nk.focus(), 50);
+}
+
+function menu() { const old = document.querySelector('.lgM'); if (old) { old.remove(); return; } css(); const m = document.createElement('div'); m.className = 'lgM'; const r = chip.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px';
+  m.innerHTML = '<button data-a="p">별명·캐릭터 바꾸기</button><button data-a="o">로그아웃</button><button data-a="d" style="color:#c0392b">회원 탈퇴</button>'; document.body.append(m);
+  const close = e => { if (!m.contains(e.target) && e.target !== chip && !chip.contains(e.target)) { m.remove(); removeEventListener('pointerdown', close, true); } }; addEventListener('pointerdown', close, true);
+  m.onclick = async e => { const a = e.target.dataset && e.target.dataset.a; if (!a) return; m.remove();
+    if (a === 'p') openProfile(false);
+    else if (a === 'o') { await api('/logout', 'POST'); put(KEY, ''); apply(null); }
+    else if (a === 'd' && confirm('회원 탈퇴하면 별명과 캐릭터 정보가 서버에서 지워지고, 모든 기기에서 로그아웃됩니다. 탈퇴할까요?')) { await api('/me', 'DELETE'); put(KEY, ''); apply(null); } }; }
+
+function paint() { if (!chip) return; if (me && me.nick) { chip.className = ''; chip.innerHTML = `<img src="danji/people/${two(me.av || 1)}.webp" alt="">${me.nick.replace(/[<>&]/g, '')}`; chip.setAttribute('aria-label', me.nick + ' — 내 계정 메뉴'); } else { chip.className = 'out'; chip.textContent = '로그인'; chip.setAttribute('aria-label', '로그인'); } }
+
+/* 시작: 로그인에서 돌아왔으면 열쇠를 받아 두고, 자동 로그인 */
+export async function initLogin(o = {}) {
+  if (window.__acct) return window.__acct; opts = o; if (!SERVER) return null;
+  const m = location.hash.match(/bjl=([0-9a-f]{64}|cancel)/); if (m) { if (m[1] !== 'cancel') put(KEY, m[1]); history.replaceState(null, '', location.href.split('#')[0] + location.hash.replace(/[#&]?bjl=[0-9a-z]+/, '').replace(/^#?$/, '')); }
+  if (o.chip !== false) { css(); chip = document.createElement('button'); chip.type = 'button'; chip.id = 'lgChip'; if (o.chipStyle) chip.style.cssText = o.chipStyle; document.body.append(chip); chip.onclick = () => me && me.nick ? menu() : me ? openProfile(true) : openLogin(); paint(); }
+  const acct = window.__acct = { get on() { return !!(me && me.nick); }, get me() { return me; }, openLogin, openProfile,
+    nick: async n => { if (!me) return null; const r = await api('/me', 'PUT', { nick: n }); if (r.j && !r.j.err) apply({ nick: r.j.nick, av: r.j.av }); return r.j && r.j.err || null; },
+    avatar: async n => { if (!me) return; const r = await api('/me', 'PUT', { av: n }); if (r.j && !r.j.err) apply({ nick: r.j.nick, av: r.j.av }); } };
+  if (get(KEY)) { const r = await api('/me'); if (r.status === 401) { put(KEY, ''); apply(null); } else if (r.status === 200) { apply(r.j); if (!r.j.nick || !r.j.av) openProfile(true); } else paint(); }
+  return acct;
+}
