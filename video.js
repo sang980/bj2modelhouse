@@ -3,7 +3,7 @@
    작은 사진(112px, 초당 5장)을 채팅 서버로 주고받음. 녹화·저장하지 않음. 일어나면 카메라를 끔 */
 const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
 export function initVideo(o) {
-  /* o: { T, all, hid, my(), send(d), camera, note(t), isTouch, seat(), me(), turn(), voiceOn() } */
+  /* o: { T, all, hid, my(), send(d), camera, note(t), isTouch, seat(), me(), turn(), want() 화상 켜기 버튼 상태, voiceOn() } */
   const peers = new Map(), heard = new Map(), first = new Map(), rx = new Map(), cool = new Map(), dots = new Map();
   let on = false, busy = false, cam = null, tbl = -1, hiAt = 0, sid = 1, frAt = 0, cv = null, cx = null, selfV = null;
   const now = () => performance.now(), tell = (id, g) => o.send({ t: 'g', to: id, g });
@@ -65,7 +65,7 @@ export function initVideo(o) {
   let nDock = 0; /* 화면 밖(옆자리·1인칭의 나)은 오른쪽 아래에 나란히 */
   function place(d, x, y, z, me) { const cp = o.camera.position, far = Math.hypot(x - cp.x, y - cp.y, z - cp.z); v3.set(x, y, z).project(o.camera); if (v3.z > 1 || v3.z < -1 || Math.abs(v3.x) > .92 || Math.abs(v3.y) > .9 || (me && far < 1.3)) { const k = nDock++; d.w.style.display = 'block'; d.w.style.transform = `translate(${(innerWidth - SZ / 2 - 14 - k * (SZ + 10)) | 0}px,${(innerHeight - SZ / 2 - (o.isTouch ? 150 : 96)) | 0}px)`; return; } d.w.style.display = 'block'; d.w.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth) | 0}px,${((1 - v3.y) / 2 * innerHeight) | 0}px)`; }
   function tick() {
-    const s = o.seat ? o.seat() : null; if (s && (!on || s.cafe.t !== tbl)) { if (on) stop(); start(s.cafe.t); } else if (!s && on) stop(); if (!on || busy) return;
+    const s = o.seat ? o.seat() : null, want = o.want ? o.want() : true; if (s && want && (!on || s.cafe.t !== tbl)) { if (on) stop(); start(s.cafe.t); } else if ((!s || !want) && on) stop(); if (!on || busy) return;
     const t = now(), me = o.my(), M = mates(); if (!me) return;
     if (t - hiAt > 2000) { hiAt = t; for (const q of M) tell(q.id, { k: 'xh' }); }
     for (const q of M) { if (peers.has(q.id) || !(t - (heard.get(q.id) || -1e9) < 6000)) { if (!peers.has(q.id)) first.delete(q.id); continue; } if (!first.has(q.id)) first.set(q.id, t); if ((cool.get(q.id) || 0) > t) continue; if (me.id < q.id || t - first.get(q.id) > 6000) { if (me.id > q.id) first.set(q.id, t); call(q.id); } }
