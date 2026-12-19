@@ -205,6 +205,7 @@ body{margin:0;background:var(--stage);color:var(--ink);font-family:var(--body);o
     </div>
     <div class="seg" role="group" aria-label="보기 방식">
       <button id="m-first" data-mode="first" aria-pressed="true">1인칭</button>
+      <button id="m-third" data-mode="third" aria-pressed="false">3인칭</button>
       <button id="m-doll" data-mode="doll" aria-pressed="false">전체 보기</button>
     </div>
     <div class="seg seg-time" id="timeSeg" role="group" aria-label="시간대">
@@ -3787,13 +3788,23 @@ function collide(p, r = .22) {
 
 /* ───────── modes ───────── */
 const hint = document.getElementById('hint');
+/* 3인칭: 단지 걷기 캐릭터(wkMe, 손님에게 보이는 나와 같은 사람)를 불러와 기본 인형 대신 씀 */
+const tpTag = document.createElement('div'); tpTag.id = 'tpTag'; tpTag.hidden = true; tpTag.textContent = '3인칭';
+tpTag.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:6;background:rgba(20,24,32,.72);color:#fff;font:700 14px "Noto Sans KR",system-ui,sans-serif;padding:6px 14px;border-radius:16px;pointer-events:none;letter-spacing:.5px';
+document.body.append(tpTag);
+let myChar = null, myCharNo = 0;
+function loadMyChar() { let no = 0; try { no = +localStorage.getItem('wkMe') || 0; } catch (e) { } if (!(no >= 1 && no <= 22)) no = 5; if (myChar && myCharNo === no) return; myCharNo = no;
+  import('./person.js' + MODV).then(m => m.makePerson(THREE, 'danji/people/' + String(no).padStart(2, '0') + (matchMedia('(pointer: coarse)').matches ? 's' : '') + '.bin?v=1', {})).then(p => {
+    if (myCharNo !== no) { p.dispose(); return; } if (myChar) { avatar.remove(myChar.group); myChar.dispose(); } myChar = p; hip.visible = false;
+    p.group.scale.setScalar(1 / avatar.scale.x); p.group.traverse(o => { if (o.isMesh) o.castShadow = true; }); avatar.add(p.group); }).catch(e => console.warn('myChar', e)); }
 function setMode(m) {
   mode = m;
   document.querySelectorAll('.seg button[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
   const doll = m === 'doll';
   ceilingGroup.visible = !doll;
   orbit.enabled = doll;
-  avatar.visible = false; // 캐릭터 없이 1인칭으로만 둘러봄
+  avatar.visible = m === 'third'; /* 12-19 사용자: 기본은 1인칭, '3인칭'을 누르면 내 캐릭터(단지 걷기에서 고른 사람)가 집 안을 걸어 다님 */
+  if (m === 'third') loadMyChar(); tpTag.hidden = m !== 'third';
   tool.hidden = !doll;
   hint.hidden = doll;
   sky.visible = skyFloor.visible = !doll;
@@ -4589,6 +4600,7 @@ function step() { if (window.__lobbyOn) { if (!manualFrame) requestAnimationFram
   const sw = Math.sin(walkPhase) * .55 * moveAmt;
   legs[0].rotation.x = sw; legs[1].rotation.x = -sw; arms[0].rotation.x = -sw * .8; arms[1].rotation.x = sw * .8;
   hip.position.y = .9 + Math.abs(Math.cos(walkPhase)) * .025 * moveAmt;
+  if (myChar && mode === 'third') myChar.update(dt, moveAmt * 1.5);
 
   if (mode === 'first') {
     camera.position.set(player.x, EYE_H + Math.sin(walkPhase * 2) * .012 * moveAmt, player.z);
