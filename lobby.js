@@ -251,20 +251,22 @@ export function initLobby(o) {
       plane(.9, .12, keep(new T.MeshBasicMaterial({ map: labelTex('우편함', 256, 64, { bg: '#2f3237', fg: '#ffffff', size: .7 }) })), 0, 2.08, .01, 0, g); }
     /* 동 표시 + 게시판(오른쪽 벽) */
     { const g = new T.Group(); g.position.set(HW - .005, 0, -3.4); g.rotation.y = -Math.PI / 2; lobbyG.add(g); span(-.7, .7, 1.0, 1.9, 0, .03, M.wood, g);
-      plane(1.3, .8, keep(new T.MeshStandardMaterial({ map: (() => { /* 12-19 사용자: 관리자 페이지(입주민 게시판)에서 올린 공지가 한 장씩 붙음 — 최근 6개, 없으면 기본 안내 4장 */
-        const c = cnv(1024, 640), q = c.getContext('2d'), t = tex(c), COL = ['#ffffff', '#fff6c8', '#e7f1ff', '#fde8e8', '#e6f5e1', '#efe6fb'];
+      plane(1.3, .8, keep(new T.MeshStandardMaterial({ map: (() => { /* 12-19 사용자: 관리자 페이지(입주민 게시판)에서 올린 공지가 한 장씩 붙음 — 최근 8개, 없으면 기본 안내 4장 */
+        const W = 1664, H = 1024, c = cnv(W, H), q = c.getContext('2d'), t = tex(c), COL = ['#ffffff', '#fff6c8', '#e7f1ff', '#fde8e8', '#e6f5e1', '#efe6fb'], ACC = ['#5b6472', '#c99a1c', '#3d6fa8', '#c0564f', '#4f8a43', '#7a5aa8'];
+        /* 12-20 사용자: 공지는 A4 세로 전단지(1:1.414)로 최대 8장(4×2) */
         const wrap = (s, w, max) => { const out = []; for (const para of String(s || '').split('\n')) { let line = ''; for (const ch of para) { if (q.measureText(line + ch).width > w) { out.push(line); line = ch.trim() ? ch : ''; } else line += ch; } out.push(line); } if (out.length > max) { const L = out.slice(0, max); let k = L[max - 1]; while (k && q.measureText(k + '…').width > w) k = k.slice(0, -1); L[max - 1] = k + '…'; return L; } return out; };
-        const draw = L => { q.fillStyle = '#efe9dc'; q.fillRect(0, 0, 1024, 640); for (let k = 0; k < 900; k++) { q.fillStyle = `rgba(${150 + Math.random() * 60 | 0},${120 + Math.random() * 40 | 0},${80 + Math.random() * 30 | 0},.07)`; q.fillRect(Math.random() * 1024, Math.random() * 640, 3, 3); }
-          q.fillStyle = '#2a2b2e'; q.font = 'bold 58px system-ui'; q.textAlign = 'center'; q.fillText('입주민 게시판', 512, 76);
-          const notes = L && L.length ? L.slice(0, 6) : [{ t: '관리사무소 안내', c: 0 }, { t: '분리수거 요일', c: 1 }, { t: '엘리베이터 점검', c: 2 }, { t: '주차 안내', c: 3 }], n = notes.length, cols = n > 4 ? 3 : n > 1 ? 2 : 1, rows = n > cols ? 2 : 1;
-          const W0 = 1024 - 60, H0 = 640 - 120, cw = W0 / cols, ch = H0 / rows;
-          notes.forEach((m, k) => { const cx = 30 + (k % cols) * cw + cw / 2, cy = 110 + Math.floor(k / cols) * ch + ch / 2, w = cw - 40, h = ch - 34, a = (((k * 7919) % 11) - 5) * .006;
-            q.save(); q.translate(cx, cy); q.rotate(a); q.fillStyle = 'rgba(0,0,0,.16)'; q.fillRect(-w / 2 + 6, -h / 2 + 8, w, h); q.fillStyle = COL[m.c] || '#fff'; q.fillRect(-w / 2, -h / 2, w, h);
-            q.fillStyle = '#c0392b'; q.beginPath(); q.arc(0, -h / 2 + 14, 9, 0, 7); q.fill(); q.fillStyle = 'rgba(255,255,255,.6)'; q.beginPath(); q.arc(-3, -h / 2 + 11, 3, 0, 7); q.fill();
-            q.textAlign = 'center'; q.fillStyle = '#26282c'; let fs = cols > 2 ? 30 : 36; q.font = `bold ${fs}px system-ui`; while (fs > 18 && q.measureText(m.t).width > w - 24) { fs -= 2; q.font = `bold ${fs}px system-ui`; } q.fillText(wrap(m.t, w - 24, 1)[0] || '', 0, -h / 2 + 62);
-            if (m.b) { q.font = `${cols > 2 ? 22 : 26}px system-ui`; q.textAlign = 'left'; q.fillStyle = '#3b3e44'; const lh = cols > 2 ? 29 : 33, mx = Math.max(1, Math.floor((h - 118) / lh)); wrap(m.b, w - 36, mx).forEach((ln, r) => q.fillText(ln, -w / 2 + 18, -h / 2 + 100 + r * lh)); }
-            else { q.fillStyle = '#9a9a9a'; for (let r = 0; r < 3; r++) q.fillRect(-w / 2 + 30, -h / 2 + 92 + r * 26, w - 60 - r * 50, 8); }
-            if (m.p || m.at) { q.textAlign = 'right'; q.fillStyle = '#80838a'; q.font = '20px system-ui'; q.fillText(new Date(m.p || m.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }), w / 2 - 14, h / 2 - 14); }
+        const draw = L => { q.fillStyle = '#efe9dc'; q.fillRect(0, 0, W, H); for (let k = 0; k < 1500; k++) { q.fillStyle = `rgba(${150 + Math.random() * 60 | 0},${120 + Math.random() * 40 | 0},${80 + Math.random() * 30 | 0},.07)`; q.fillRect(Math.random() * W, Math.random() * H, 3, 3); }
+          q.fillStyle = '#2a2b2e'; q.font = 'bold 70px system-ui'; q.textAlign = 'center'; q.fillText('입주민 게시판', W / 2, 84);
+          const notes = L && L.length ? L.slice(0, 8) : [{ t: '관리사무소 안내', c: 0 }, { t: '분리수거 요일', c: 1 }, { t: '엘리베이터 점검', c: 2 }, { t: '주차 안내', c: 3 }];
+          const sh = 404, sw = Math.round(sh / 1.414), gx = 64, gy = 36, top = 122, n = notes.length, cols = Math.min(4, n), rows = Math.ceil(n / 4);
+          notes.forEach((m, k) => { const r = Math.floor(k / 4), inRow = r < rows - 1 ? 4 : n - 4 * r, cc = k % 4, rowW = inRow * sw + (inRow - 1) * gx, x0 = (W - rowW) / 2, cx = x0 + cc * (sw + gx) + sw / 2, cy = top + (rows === 1 ? (H - top - sh) / 2 - 20 : 0) + r * (sh + gy) + sh / 2, a = (((k * 7919) % 11) - 5) * .005, w = sw, h = sh, ac = ACC[m.c] || ACC[0];
+            q.save(); q.translate(cx, cy); q.rotate(a); q.fillStyle = 'rgba(0,0,0,.18)'; q.fillRect(-w / 2 + 6, -h / 2 + 9, w, h); q.fillStyle = COL[m.c] || '#fff'; q.fillRect(-w / 2, -h / 2, w, h);
+            q.fillStyle = ac; q.fillRect(-w / 2, -h / 2, w, 14); q.fillStyle = 'rgba(255,255,255,.55)'; q.fillRect(-w / 2 + 18, -h / 2 - 10, 70, 24); q.fillRect(w / 2 - 88, -h / 2 - 10, 70, 24);
+            q.textAlign = 'center'; q.fillStyle = '#23252a'; let fs = 32; q.font = `bold ${fs}px system-ui`; const tw = w - 30; let TL = wrap(m.t, tw, 2); while (fs > 22 && TL.some(x => q.measureText(x).width > tw)) { fs -= 2; q.font = `bold ${fs}px system-ui`; TL = wrap(m.t, tw, 2); }
+            TL.forEach((ln, i) => q.fillText(ln, 0, -h / 2 + 58 + i * (fs + 6))); const ty = -h / 2 + 58 + (TL.length - 1) * (fs + 6) + 20; q.fillStyle = ac; q.fillRect(-w / 2 + 22, ty, w - 44, 3);
+            if (m.b) { q.font = '21px system-ui'; q.textAlign = 'left'; q.fillStyle = '#3b3e44'; const lh = 28, mx = Math.max(1, Math.floor((h / 2 - 44 - (ty + 22)) / lh)); wrap(m.b, w - 40, mx).forEach((ln, r2) => q.fillText(ln, -w / 2 + 20, ty + 34 + r2 * lh)); }
+            else { q.fillStyle = '#a3a3a3'; for (let r2 = 0; r2 < 6; r2++) q.fillRect(-w / 2 + 24, ty + 26 + r2 * 26, w - 48 - (r2 % 3) * 40, 7); }
+            if (m.p || m.at) { q.textAlign = 'right'; q.fillStyle = '#80838a'; q.font = '19px system-ui'; q.fillText(new Date(m.p || m.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }) + ' 관리사무소', w / 2 - 16, h / 2 - 16); }
             q.restore(); }); t.needsUpdate = true; };
         draw(null);
         import('./meet-config.js').then(m => m.SERVER && fetch(m.SERVER + '/notes').then(r => r.json())).then(L => { if (Array.isArray(L) && L.length) draw(L); }).catch(() => { });

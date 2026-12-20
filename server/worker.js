@@ -13,7 +13,7 @@ export class Town extends DurableObject {
     const path = new URL(req.url).pathname, ip = req.headers.get('CF-Connecting-IP') || '0';
     if (path === '/ws') { const [a, b] = Object.values(new WebSocketPair()); await this.room.connect(b, ip); return new Response(null, { status: 101, webSocket: a }); }
     if (path === '/info') return Response.json(await this.room.info());
-    if (path === '/notes') return Response.json(await this.room.notes(6));
+    if (path === '/notes') return Response.json(await this.room.notes(8));
     if (path === '/admin/api') { let d = {}; try { d = await req.json(); } catch (e) { } return Response.json(await this.room.admin(safe(req.headers.get('X-Key')), d || {}, ip)); }
     return new Response('not found', { status: 404 });
   }

@@ -76,7 +76,7 @@ textarea{resize:vertical;min-height:110px}
           <label>종이 색</label><div class="cols" id="cols"></div>
           <div class="acts"><button class="p" id="save">게시판에 붙이기</button><button type="button" id="new">새로 쓰기</button><button type="button" class="x" id="del" hidden>떼기</button></div>
           <div id="msg" role="status"></div>
-          <p class="hint">게시 시간이 되면 각 동 1층(엘리베이터 홀) 입주민 게시판에 한 장씩 붙어요. 게시판에는 최근 6장이 보여요.</p>
+          <p class="hint">게시 시간이 되면 각 동 1층(엘리베이터 홀) 입주민 게시판에 한 장씩 붙어요. 게시판에는 최근 8장(A4 전단지)이 보여요.</p>
         </form>
       </section>
     </div>
@@ -146,7 +146,7 @@ function draw() { cal(); const L = $('list'); L.replaceChildren(); const now = D
   if (!notes.length) { L.append(el('p', '아직 공지가 없어요. 게시판에는 기본 안내 그림이 보여요.', 'hint')); return; }
   const row = (q, b, bc) => { const d = el('div', null, 'note'); d.style.background = COL[q.c] || '#fff'; const t = el('div', null, 't'), h = el('b'); h.append(el('span', b, 'badge ' + bc), q.t); t.append(h, el('small', when(q.p) + ' ~ ' + (endOf(q) ? when(q.e) : '계속'))); if (q.b) t.append(el('p', q.b));
     const ed = el('button', '고치기'); ed.type = 'button'; ed.onclick = () => { load(q); scrollTo({ top: 0, behavior: 'smooth' }); }; d.append(t, ed); L.append(d); };
-  wait.forEach(q => row(q, '예약', 'b-wait')); on.forEach((q, i) => row(q, i < 6 ? '게시 중' : '내려감', i < 6 ? 'b-on' : 'b-old')); old.forEach(q => row(q, '종료', 'b-end')); }
+  wait.forEach(q => row(q, '예약', 'b-wait')); on.forEach((q, i) => row(q, i < 8 ? '게시 중' : '내려감', i < 8 ? 'b-on' : 'b-old')); old.forEach(q => row(q, '종료', 'b-end')); }
 
 /* 들어가기 */
 function lock() { key = ''; sessionStorage.removeItem('bjAdm'); $('app').hidden = true; $('login').hidden = false; $('lk').focus(); }
