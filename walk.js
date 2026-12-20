@@ -363,7 +363,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
     { /* 나오는 장면: 문 앞에서 걸어 나오는 모습을 앞에서 보다가 뒤로 돌아가 따라감. 아무 키나 화면을 건드리면 바로 조종 */ C3.cur = 1.2; spd = 0; const out = { x: e.x - e.fx * 1.9, z: e.z - e.fz * 1.9 }; collide(out); intro = C3.on && Math.abs(gy(out.x, out.z) - (P.y - EYE)) < .4 ? { t0: performance.now() + 60000, w: 0, dx: -e.fx, dz: -e.fz, off: Math.atan2(e.fx, e.fz) - P.yaw + Math.PI } : null; if (C3.on) P.pitch = -.12; if (intro) { P.x = out.x; P.z = out.z; } }
     controls.enabled = false; camera.near = .25; camera.far = 9000; camera.fov = isTouch && innerWidth < innerHeight ? 76 : 68; camera.rotation.order = 'YXZ'; camera.updateProjectionMatrix(); if (D.sky) D.sky.scale.setScalar(.3);
     $('#wkTop b').textContent = d + '동 공동현관 앞'; $('#wkTop span').textContent = '단지를 걸어 보세요. 동 사이 길·놀이터·상가까지 갈 수 있습니다.';
-    $('#wkHome').hidden = !home; nearCols(); meetOn(); bikeMod(); carMod(); return true; }
+    $('#wkHome').hidden = false; $('#wkHome').textContent = home ? '우리 집으로 돌아가기' : '🏠 우리 집 가기'; /* 12-20 사용자: 걷기 화면에 우리 집 가기 버튼 항상 — 집에서 나온 게 아니면 로그인·등록한 우리 집(조감도 '우리 집 가기'와 같은 곳)으로 */ nearCols(); meetOn(); bikeMod(); carMod(); return true; }
   function startMid(pick) { /* 12-17 사용자: 조감도 '1인칭으로 보기' — 단지 가운데(102·121동 사이 보행로)에서 나옴 */
     if (!start(102, null, pick)) return false; intro = null; const b = D.BLD[102].pieces[0], x = 6.8, z = -7.1; P.x = x; P.z = z; P.y = gy(x, z) + EYE; P.yaw = Math.atan2(b.ux, b.uz); P.pitch = C3.on ? -.12 : -.04; C3.cur = C3.on ? .9 : C3.cur;
     $('#wkTop b').textContent = '단지 가운데'; nearCols(); return true; }
@@ -372,7 +372,7 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
     controls.enabled = true; const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); D.goTo([P.x - fx * 160, P.y + 110, P.z - fz * 160], [P.x, P.y, P.z], 1.8);
     try { history.replaceState(null, '', location.pathname); } catch (er) {} }
   $('#wkExit').addEventListener('click', exit);
-  $('#wkHome').addEventListener('click', () => { if (home && type && D.TYPE_PAGE[type]) location.href = D.TYPE_PAGE[type] + '?home=' + encodeURIComponent(home) + '&from=out'; });
+  $('#wkHome').addEventListener('click', () => { if (home && type && D.TYPE_PAGE[type]) location.href = D.TYPE_PAGE[type] + '?home=' + encodeURIComponent(home) + '&from=out'; else { const g = document.getElementById('goMyHome'); if (g) g.click(); else location.href = 'index.html?my=1'; } });
   document.querySelectorAll('#bar [data-v]').forEach(b => b.addEventListener('click', exit, true));
 
   /* 입력 */
