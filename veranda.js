@@ -42,19 +42,46 @@ export function initVeranda(o) {
   /* 나무 결 그림 */
   const cvT = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
   const R0 = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(4242);
-  const tWood = cvT(512, 64, (g, w, h) => { g.fillStyle = '#a07a52'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(${90 + R0() * 40 | 0},${60 + R0() * 25 | 0},${35 + R0() * 15 | 0},${.25 + R0() * .3})`; g.lineWidth = .6 + R0() * 1.6; g.beginPath(); const y = R0() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + (R0() - .5) * 10, w * .7, y + (R0() - .5) * 10, w, y + (R0() - .5) * 6); g.stroke(); } });
-  const tPot = cvT(256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#c9774c'); gr.addColorStop(1, '#a95b37'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 1600; i++) { const v = R0(); g.fillStyle = v > .5 ? `rgba(240,190,150,${R0() * .18})` : `rgba(90,40,20,${R0() * .16})`; g.fillRect(R0() * w, R0() * h, 1 + R0() * 2, 1 + R0() * 2); } g.fillStyle = 'rgba(255,255,255,.05)'; for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 1); g.fillStyle = 'rgba(230,220,200,.25)'; g.fillRect(0, h - 14, w, 14); });
-  tPot.wrapS = T.RepeatWrapping; tPot.repeat.x = 2;
-  const tSoil = cvT(128, 128, (g, w, h) => { g.fillStyle = '#3a281b'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = 30 + R0() * 50 | 0; g.fillStyle = `rgb(${v + 20},${v + 8},${v})`; g.beginPath(); g.arc(R0() * w, R0() * h, .6 + R0() * 1.8, 0, 7); g.fill(); } for (let i = 0; i < 14; i++) { g.fillStyle = `rgb(${150 + R0() * 60 | 0},${140 + R0() * 50 | 0},${130 + R0() * 40 | 0})`; g.beginPath(); g.ellipse(R0() * w, R0() * h, 2 + R0() * 3, 1.5 + R0() * 2, R0() * 3, 0, 7); g.fill(); } });
-  const mWood = new T.MeshStandardMaterial({ map: tWood, roughness: .7 }), mLeg = new T.MeshStandardMaterial({ color: 0x6f5236, roughness: .8 }), mPot = new T.MeshStandardMaterial({ map: tPot, roughness: .88 }), mPotIn = new T.MeshStandardMaterial({ color: 0x7e3f24, roughness: 1, side: T.BackSide }), mSoil = new T.MeshStandardMaterial({ map: tSoil, roughness: 1 }), mTray = new T.MeshStandardMaterial({ color: 0xb36541, roughness: .8 });
-  /* 화분: 테두리 있는 테라코타(안쪽 벽·물받침·흙 표면) */
-  const potProf = [[.105, 0], [.11, .005], [.14, .2], [.142, .205], [.158, .21], [.16, .245], [.152, .25]].map(([r, y]) => new T.Vector2(r, y));
-  const potG = new T.LatheGeometry(potProf, 28), potIn = new T.CylinderGeometry(.145, .11, .23, 28, 1, true), soilG = new T.CircleGeometry(.145, 28), trayG = new T.CylinderGeometry(.14, .125, .025, 28);
-  potIn.translate(0, .125, 0); soilG.rotateX(-Math.PI / 2);
+  /* 12-20 사용자: 화분·흙 PBR — 색(map)·높이→노멀(normalMap)·거칠기(roughnessMap)를 그림으로 만들어 씀. 휴대폰은 그림 크기 절반 */
+  const LITE = matchMedia('(pointer: coarse)').matches, TS = LITE ? 512 : 1024;
+  const cnv2 = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const asTex = (c, srgb, rx = 1, ry = 1) => { const t = new T.CanvasTexture(c); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
+  /* 높이 그림(밝을수록 높음) → 노멀 그림 */
+  const toNormal = (hc, k = 2) => { const w = hc.width, h = hc.height, src = hc.getContext('2d').getImageData(0, 0, w, h).data, o = cnv2(w, h), og = o.getContext('2d'), out = og.createImageData(w, h), d = out.data, H = (x, y) => src[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = (H(x + 1, y) - H(x - 1, y)) * k, dy = (H(x, y + 1) - H(x, y - 1)) * k, l = Math.hypot(dx, dy, 1), n = (y * w + x) * 4; d[n] = (-dx / l * .5 + .5) * 255; d[n + 1] = (dy / l * .5 + .5) * 255; d[n + 2] = (1 / l * .5 + .5) * 255; d[n + 3] = 255; }
+    og.putImageData(out, 0, 0); return o; };
+  const blob = (g, x, y, r, rgb, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  /* 12-20 사용자: 화분은 심플하고 고상한 흙(토분) — 얼룩·소금기 없이 고른 매트 표면, 고운 흙 입자(색·노멀)만, 아래로 아주 살짝 짙게 */
+  const terra = (W, Hh, dark) => { const c = cnv2(W, Hh), g = c.getContext('2d'), hc = cnv2(W, Hh), hg = hc.getContext('2d'), rc = cnv2(W, Hh), rg = rc.getContext('2d'), R = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(dark ? 77 : 31);
+    const base = dark ? [150, 104, 62] : [192, 138, 84]; /* 황토색 단색 */ g.fillStyle = `rgb(${base})`; g.fillRect(0, 0, W, Hh); hg.fillStyle = '#808080'; hg.fillRect(0, 0, W, Hh); rg.fillStyle = 'rgb(232,232,232)'; rg.fillRect(0, 0, W, Hh);
+    for (let n = 0; n < W * Hh / 14; n++) { const x = R() * W, y = R() * Hh, v = R(); g.fillStyle = v > .5 ? `rgba(220,172,120,${R() * .12})` : `rgba(130,88,48,${R() * .1})`; g.fillRect(x, y, 1, 1); hg.fillStyle = `rgba(${v > .5 ? '255,255,255' : '0,0,0'},${.08 + R() * .16})`; hg.fillRect(x, y, 1 + (R() > .8), 1); }
+    return { map: asTex(c, true, 2, 1), normalMap: asTex(toNormal(hc, 1.6), false, 2, 1), roughnessMap: asTex(rc, false, 2, 1) }; };
+  /* 흙: 덩어리·나무껍질 조각·펄라이트(흰 알갱이)·작은 돌 */
+  const soilTex = (() => { const W = TS / 2, c = cnv2(W, W), g = c.getContext('2d'), hc = cnv2(W, W), hg = hc.getContext('2d'), R = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(911);
+    g.fillStyle = 'rgb(62,42,28)'; g.fillRect(0, 0, W, W); hg.fillStyle = '#707070'; hg.fillRect(0, 0, W, W);
+    for (let n = 0; n < W * W / 90; n++) { const x = R() * W, y = R() * W, r = .8 + R() * 2.6, v = R(); g.fillStyle = `rgb(${40 + v * 45 | 0},${27 + v * 30 | 0},${18 + v * 20 | 0})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); hg.fillStyle = `rgba(255,255,255,${.2 + v * .5})`; hg.beginPath(); hg.arc(x, y, r, 0, 7); hg.fill(); }
+    for (let n = 0; n < 40; n++) { const x = R() * W, y = R() * W, a = R() * 3.14, l = 6 + R() * 12, w2 = 2 + R() * 3; for (const G2 of [g, hg]) { G2.save(); G2.translate(x, y); G2.rotate(a); G2.fillStyle = G2 === g ? `rgb(${95 + R() * 40 | 0},${58 + R() * 20 | 0},${34 + R() * 12 | 0})` : 'rgba(255,255,255,.8)'; G2.fillRect(-l / 2, -w2 / 2, l, w2); G2.restore(); } }
+    for (let n = 0; n < 70; n++) { const x = R() * W, y = R() * W, r = 1.2 + R() * 2.2; g.fillStyle = `rgb(${225 + R() * 25 | 0},${222 + R() * 25 | 0},${210 + R() * 25 | 0})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); hg.fillStyle = '#fff'; hg.beginPath(); hg.arc(x, y, r, 0, 7); hg.fill(); }
+    return { map: asTex(c, true), normalMap: asTex(toNormal(hc, 4), false) }; })();
+  const PT = terra(TS, TS / 2, false), PI = terra(TS / 2, TS / 4, true);
+  const PM = LITE ? T.MeshStandardMaterial : T.MeshPhysicalMaterial;
+  const mPot = new T.MeshStandardMaterial({ ...PT, roughness: 1, normalScale: new T.Vector2(.5, .5) }), mPotIn = new T.MeshStandardMaterial({ ...PI, roughness: 1, side: T.BackSide, color: 0xb0a8a0 }), mTray = new T.MeshStandardMaterial({ ...terra(TS / 2, TS / 8, false), roughness: 1, color: 0xeee6dc });
+  const mSoil0 = { ...soilTex, roughness: .95, normalScale: new T.Vector2(1.2, 1.2) }, mStone = new T.MeshStandardMaterial({ color: 0x8d8a84, roughness: .8 });
+  /* 화분: 굽(바닥 받침 테)·몸통·말린 테두리를 가진 선반 모양을 돌려 만듦 */
+  const potProf = [[0, .006], [.096, .006], [.1, .002], [.106, 0], [.112, .004], [.114, .014], [.139, .194], [.142, .2], [.156, .202], [.162, .209], [.165, .23], [.163, .244], [.157, .25], [.149, .249], [.146, .242]].map(([r, y]) => new T.Vector2(r, y));
+  const potG = new T.LatheGeometry(potProf, LITE ? 40 : 72), potIn = new T.CylinderGeometry(.146, .111, .236, LITE ? 40 : 72, 1, true);
+  const trayG = new T.LatheGeometry([[0, 0], [.122, 0], [.128, .003], [.143, .021], [.148, .027], [.145, .03], [.139, .028], [.128, .009], [0, .009]].map(([r, y]) => new T.Vector2(r, y)), LITE ? 40 : 72);
+  const soilG = new T.LatheGeometry([[0, .014], [.05, .013], [.1, .009], [.13, .004], [.146, 0]].map(([r, y]) => new T.Vector2(r, y)), LITE ? 40 : 72); { const P2 = soilG.attributes.position, U = soilG.attributes.uv; for (let k = 0; k < P2.count; k++) U.setXY(k, P2.getX(k) / .3 + .5, P2.getZ(k) / .3 + .5); }
+  const pebG = new T.IcosahedronGeometry(.0065, 1); { const P2 = pebG.attributes.position; for (let k = 0; k < P2.count; k++) { const f = .75 + ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1 * .4; P2.setXYZ(k, P2.getX(k) * f, P2.getY(k) * f * .6, P2.getZ(k) * f); } pebG.computeVertexNormals(); }
+  potIn.translate(0, .126, 0);
+  /* 돌림 모양 UV를 실제 길이 비율로(점 개수대로 나누면 긴 몸통이 그림의 얇은 띠만 써서 세로 줄무늬가 생기던 것) */
+  const lenUV = (geo, prof) => { const L = [0]; for (let k = 1; k < prof.length; k++) L.push(L[k - 1] + prof[k].distanceTo(prof[k - 1])); const tot = L[L.length - 1], U = geo.attributes.uv, n = prof.length; for (let q = 0; q < U.count; q++) { const j = q % n; U.setY(q, L[j] / tot); } U.needsUpdate = true; };
+  lenUV(potG, potProf);
   const pots = []; for (let i = 0; i < SLOTS; i++) { const g = new T.Group(); g.userData.slot = i; G.add(g);
-    const tr = new T.Mesh(trayG, mTray); tr.position.y = .195; tr.receiveShadow = true; g.add(tr); const pb = new T.Group(); pb.position.y = .205; g.add(pb);
-    const p = new T.Mesh(potG, mPot); p.castShadow = p.receiveShadow = true; pb.add(p); const pi = new T.Mesh(potIn, mPotIn); pb.add(pi); const so = new T.Mesh(soilG, mSoil); so.position.y = .215; so.receiveShadow = true; pb.add(so);
-    const hit = new T.Mesh(new T.CylinderGeometry(.2, .2, 1, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = .6; hit.userData.slot = i; g.add(hit); pots.push({ g, hit, plant: null }); }
+    const tr = new T.Mesh(trayG, mTray); tr.position.y = .186; tr.receiveShadow = tr.castShadow = true; g.add(tr); const pb = new T.Group(); pb.position.y = .195; g.add(pb);
+    const p = new T.Mesh(potG, mPot); p.castShadow = p.receiveShadow = true; pb.add(p); const pi = new T.Mesh(potIn, mPotIn); pb.add(pi); const sm = new PM({ ...mSoil0 }), so = new T.Mesh(soilG, sm); so.position.y = .205; so.receiveShadow = true; pb.add(so);
+    { const pr = (s0 => () => (s0 = (s0 * 16807) % 2147483647) / 2147483647)(i * 131 + 5), pe = new T.InstancedMesh(pebG, mStone, 16), M4 = new T.Matrix4(), Q4 = new T.Quaternion(), E4 = new T.Euler(); for (let k = 0; k < 16; k++) { const a = pr() * 6.283, rr2 = .03 + pr() * .1, sc2 = .6 + pr() * .9; E4.set(pr() * 3, pr() * 3, pr() * 3); M4.compose(new T.Vector3(Math.cos(a) * rr2, .205 + .014 - rr2 * .07, Math.sin(a) * rr2), Q4.setFromEuler(E4), new T.Vector3(sc2, sc2, sc2)); pe.setMatrixAt(k, M4); } pe.castShadow = pe.receiveShadow = true; pb.add(pe); }
+    const hit = new T.Mesh(new T.CylinderGeometry(.2, .2, 1, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = .6; hit.userData.slot = i; g.add(hit); pots.push({ g, hit, plant: null, sm }); }
   /* 화분 테이블(인테리어 소품 'plantTable')에 화분 3개를 올림 — 테이블을 옮기면 같이, 치우면 화분도 안 보임(식물 기록은 남음)
      S.tbl: 처음(없음) → 기본 자리에 한 번 놓음, 1 놓여 있음, 0 사용자가 치움(다시 놓지 않음) */
   let table = null; const tables = () => { const a = window.__interior; return a ? a.added.filter(g => g.userData.cat === 'plantTable') : []; };
@@ -67,7 +94,7 @@ export function initVeranda(o) {
   { let n = 0; const w = setInterval(() => { if (window.__interior || ++n > 40) { clearInterval(w); attach(); setInterval(attach, 1000); } }, 250); }
 
   /* ───── 잎 그림(흑백 결 — 재질 색이 곱해져 건강 색이 그대로 먹음) ───── */
-  const LT = {}, leafTex = (k) => LT[k] || (LT[k] = cvT(256, 512, (g, W, H) => { const r = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(k.length * 977 + 7); g.clearRect(0, 0, W, H);
+  const LQ = LITE ? 1 : 2, LT = {}, leafTex = (k) => LT[k] || (LT[k] = cvT(256 * LQ, 512 * LQ, (g, W, H) => { g.scale(LQ, LQ); W /= LQ; H /= LQ; const r = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(k.length * 977 + 7); g.clearRect(0, 0, W, H);
     const cx = W / 2, path = () => { g.beginPath(); if (k === 'blade') { g.moveTo(cx, H); g.bezierCurveTo(cx + W * .32, H * .8, cx + W * .3, H * .2, cx, 4); g.bezierCurveTo(cx - W * .3, H * .2, cx - W * .32, H * .8, cx, H); }
         else if (k === 'heart' || k === 'mon') { g.moveTo(cx, H * .97); g.bezierCurveTo(cx + W * .62, H * .78, cx + W * .56, H * .08, cx, H * .02); g.bezierCurveTo(cx - W * .56, H * .08, cx - W * .62, H * .78, cx, H * .97); }
         else if (k === 'narrow') { g.moveTo(cx, H); g.bezierCurveTo(cx + W * .2, H * .7, cx + W * .16, H * .2, cx, 2); g.bezierCurveTo(cx - W * .16, H * .2, cx - W * .2, H * .7, cx, H); }
@@ -83,24 +110,31 @@ export function initVeranda(o) {
       const nv = k === 'mon' ? 7 : k === 'frill' ? 9 : k === 'narrow' ? 0 : 8; for (let i = 1; i <= nv; i++) { const y = H * (1 - i / (nv + 1.5)); for (const s of [-1, 1]) { g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(cx, y); g.quadraticCurveTo(cx + s * W * .2, y - H * .03, cx + s * W * .44, y - H * .1); g.stroke(); g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + s * 4, y + 4); g.quadraticCurveTo(cx + s * W * .2, y - H * .03 + 4, cx + s * W * .44, y - H * .1 + 4); g.stroke(); } }
       if (k === 'round') { g.strokeStyle = 'rgba(60,40,30,.35)'; g.lineWidth = 16; g.beginPath(); g.ellipse(cx, H * .5, W * .28, W * .29, 0, 0, 7); g.stroke(); }
       if (k === 'frill') for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${r() * .25})`; g.beginPath(); g.arc(r() * W, r() * H, 6 + r() * 14, 0, 7); g.fill(); } }
+    /* 12-20 사용자: 잎 퀄리티 — 잎맥 사이 가는 그물맥(3차 맥)·잎 살 얼룩·가운데 맥 굵기 변화 */
+    if (k !== 'blade') { for (let i = 0; i < 260; i++) { const x = cx + (r() - .5) * W * .9, y = r() * H, a = r() * 6.28, l = 4 + r() * 10; g.strokeStyle = `rgba(255,255,255,${.06 + r() * .1})`; g.lineWidth = .5 + r() * .5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.lineTo(x + Math.cos(a + 1.2) * l * 1.6, y + Math.sin(a + 1.2) * l * 1.6); g.stroke(); }
+      for (let i = 0; i < 90; i++) { const x = cx + (r() - .5) * W * .8, y = r() * H, rd = 6 + r() * 18; const gr2 = g.createRadialGradient(x, y, 0, x, y, rd), lt = r() > .5 ? '255,255,255' : '40,40,40'; gr2.addColorStop(0, `rgba(${lt},${.04 + r() * .05})`); gr2.addColorStop(1, `rgba(${lt},0)`); g.fillStyle = gr2; g.fillRect(x - rd, y - rd, rd * 2, rd * 2); }
+      const mg = g.createLinearGradient(0, H, 0, 0); mg.addColorStop(0, 'rgba(255,255,235,.55)'); mg.addColorStop(1, 'rgba(255,255,235,0)'); g.strokeStyle = mg; g.lineWidth = k === 'narrow' ? 3 : 9; g.beginPath(); g.moveTo(cx, H); g.lineTo(cx, H * .1); g.stroke(); }
     const eg = g.createRadialGradient(cx, H * .5, W * .2, cx, H * .5, W * .75); eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = eg; g.fillRect(0, 0, W, H);
     for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${r() > .5 ? '255,255,255' : '0,0,0'},${r() * .05})`; g.fillRect(r() * W, r() * H, 2, 2); }
     g.restore();
     /* 몬스테라: 가장자리 갈라짐 + 구멍 */
     if (k === 'mon') { g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 6; i++) { const y = H * (.2 + i * .12); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * W * .6, y - 10); g.lineTo(cx + s * W * .17, y + 6); g.lineTo(cx + s * W * .6, y + 14); g.fill(); if (i > 0 && i < 5) { g.beginPath(); g.ellipse(cx + s * W * .12, y + 22, 7, 15, s * .5, 0, 7); g.fill(); } } } g.globalCompositeOperation = 'source-over'; }
   }));
+  const LN = {}, leafNrm = k => LN[k] || (LN[k] = (() => { const t = asTex(toNormal(leafTex(k).image, 1.6), false); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.repeat.set(1, 1); return t; })());
   /* 휘어진 잎 판: 폭 w, 길이 l, 가로로 오목(cup), 끝으로 갈수록 아래로 휨(arch) */
-  const LGc = new Map(), leafGeo = (w, l, cup = .25, arch = .2) => { const key = [w, l, cup, arch].join(); if (LGc.has(key)) return LGc.get(key); const g = new T.PlaneGeometry(w, l, 4, 10); g.translate(0, l / 2, 0); const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), u = x / (w / 2), v = y / l; p.setZ(i, Math.pow(u, 2) * w * cup - v * v * l * arch); } g.computeVertexNormals(); LGc.set(key, g); return g; };
+  const LGc = new Map(), leafGeo = (w, l, cup = .25, arch = .2) => { const key = [w, l, cup, arch].join(); if (LGc.has(key)) return LGc.get(key); const g = new T.PlaneGeometry(w, l, LITE ? 4 : 8, LITE ? 10 : 18); g.translate(0, l / 2, 0); const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), u = x / (w / 2), v = y / l; p.setZ(i, Math.pow(u, 2) * w * cup + Math.abs(u) * w * .07 * Math.sin(v * Math.PI) - v * v * l * arch + Math.sin(v * 19 + w * 97) * w * .025 * u * u * Math.sin(v * Math.PI)); } g.computeVertexNormals(); LGc.set(key, g); return g; };
   const tube = (pts, r0, r1, mat) => { const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), n = 14, g = new T.TubeGeometry(c, n, r0, 6, false); const p = g.attributes.position; for (let i = 0; i <= n; i++) { const t = i / n, s = (r1 + (r0 - r1) * (1 - t)) / r0, cp = c.getPointAt(t); for (let j = 0; j <= 6; j++) { const k = i * 7 + j; p.setXYZ(k, cp.x + (p.getX(k) - cp.x) * s, cp.y + (p.getY(k) - cp.y) * s, cp.z + (p.getZ(k) - cp.z) * s); } } g.computeVertexNormals(); const m = new T.Mesh(g, mat); m.castShadow = true; m.userData.curve = c; return m; };
   const rr = (s => () => (s = (s * 16807) % 2147483647) / 2147483647);
   function build(k, seed) {
     const r = rr(seed * 7919 + 13), P = new T.Group(), leaves = [], extra = { fl: [], fr: [] };
     const tk = { monstera: 'mon', sansevieria: 'blade', rubber: 'oval', olive: 'narrow', tomato: 'serr', lettuce: 'frill', basil: 'oval', geranium: 'round', sunflower: 'serr' }[k];
-    const mat = new T.MeshStandardMaterial({ map: tk ? leafTex(tk) : null, alphaTest: .45, side: T.DoubleSide, roughness: k === 'rubber' ? .35 : k === 'olive' ? .75 : .55, metalness: 0 });
-    const stemM = new T.MeshStandardMaterial({ color: 0x55723a, roughness: .7 });
+    const r0 = { rubber: .32, monstera: .42, sansevieria: .4, olive: .7, tomato: .62, lettuce: .45, basil: .4, geranium: .7, sunflower: .6 }[k] || .55, cc = { rubber: .3, monstera: .18, sansevieria: .15, basil: .12, lettuce: .1 }[k] || 0, sh = { tomato: .6, geranium: .6, olive: .5, sunflower: .45 }[k] || 0;
+    const mat = new PM(Object.assign({ map: tk ? leafTex(tk) : null, normalMap: tk ? leafNrm(tk) : null, normalScale: new T.Vector2(.7, .7), alphaTest: .45, side: T.DoubleSide, roughness: r0, metalness: 0 }, LITE ? {} : { clearcoat: cc, clearcoatRoughness: .4, sheen: sh, sheenRoughness: .6, sheenColor: new T.Color(k === 'olive' ? 0x8f9a88 : 0x6f8a5e) }));
+    const mats = [mat, mat.clone(), mat.clone()]; mats[0].userData.v = new T.Color(1, 1, 1); mats[1].userData.v = new T.Color(.86, .92, .84); mats[2].userData.v = new T.Color(1.08, 1.06, .94);
+    const stemM = new PM(Object.assign({ color: 0x55723a, roughness: .6 }, LITE ? {} : { sheen: .5, sheenRoughness: .6, sheenColor: new T.Color(0xc8dcb4) }));
     /* 잎: 잎자루 끝 축(pv: 방향) → 기울기 축(t: 마르면 처짐) → 잎 판 */
-    const leaf = (geo, parent, pos, yaw, tilt, sc = 1, roll = 0) => { const pv = new T.Group(); pv.position.set(...pos); pv.rotation.y = yaw; parent.add(pv); const t = new T.Group(); t.rotation.x = tilt; pv.add(t); const m = new T.Mesh(geo, mat); m.scale.setScalar(sc); m.rotation.y = roll; m.castShadow = true; m.receiveShadow = true; t.add(m); leaves.push({ t, a0: tilt }); return pv; };
+    const leaf = (geo, parent, pos, yaw, tilt, sc = 1, roll = 0) => { const pv = new T.Group(); pv.position.set(...pos); pv.rotation.y = yaw; parent.add(pv); const t = new T.Group(); t.rotation.x = tilt; pv.add(t); const m = new T.Mesh(geo, mats[(r() * 3) | 0]); m.scale.setScalar(sc); m.rotation.y = roll; m.castShadow = true; m.receiveShadow = true; t.add(m); leaves.push({ t, a0: tilt }); return pv; };
     const base = new T.Color({ monstera: 0x2c6a2b, sansevieria: 0x3f6e3a, stuckyi: 0x38603b, rubber: 0x1d4824, olive: 0x8aa284, tomato: 0x4c8b36, lettuce: 0x9ccb5e, basil: 0x4aa034, geranium: 0x52833a, sunflower: 0x4d8c2f }[k]);
     const fwd = (a, tilt, len) => [Math.sin(a) * Math.sin(tilt) * len, Math.cos(tilt) * len, Math.cos(a) * Math.sin(tilt) * len];
     if (k === 'monstera') for (let i = 0; i < 8; i++) { const a = i * 2.39 + r() * .4, tl = .35 + r() * .45, L = .26 + r() * .18, e = fwd(a, tl, L), m = fwd(a, tl * .6, L * .5);
@@ -134,15 +168,16 @@ export function initVeranda(o) {
       const tP = cvT(64, 192, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, '#e0a010'); gr.addColorStop(1, '#ffd23a'); g.fillStyle = gr; g.beginPath(); g.moveTo(w / 2, h); g.bezierCurveTo(w, h * .7, w * .9, h * .15, w / 2, 0); g.bezierCurveTo(w * .1, h * .15, 0, h * .7, w / 2, h); g.fill(); g.strokeStyle = 'rgba(160,90,0,.35)'; g.lineWidth = 2; for (let x = 18; x < w - 12; x += 9) { g.beginPath(); g.moveTo(w / 2, h); g.lineTo(x, 20); g.stroke(); } });
       const pm = new T.MeshStandardMaterial({ map: tP, alphaTest: .4, side: T.DoubleSide, roughness: .6 }), pg = leafGeo(.04, .1, .15, -.1); for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 18; i++) { const pt = new T.Mesh(pg, pm); const a = (i + ring * .5) / 18 * Math.PI * 2; pt.position.set(Math.cos(a) * .06, Math.sin(a) * .06, .016 - ring * .006); pt.rotation.z = a - Math.PI / 2; pt.rotation.x = -.15 - ring * .15; hd.add(pt); }
       const bud = new T.Mesh(new T.SphereGeometry(.04, 14, 10), new T.MeshStandardMaterial({ color: 0x4f7f2b, roughness: .7 })); bud.position.copy(top); bud.scale.set(1, .8, 1); P.add(bud); extra.fl.push(hd); extra.bud = bud; }
-    P.position.y = .205 + .215; return { P, leaves, mat, base, extra, k };
+    P.position.y = .195 + .214; return { P, leaves, mat, mats, base, extra, k };
   }
   const YEL = new T.Color(0xc8b24a), BRN = new T.Color(0x7d5a30), DED = new T.Color(0x5e4a33), cT = new T.Color();
-  function paint(i) { const pt = pots[i], q = S.p[i]; if (pt.plant && (!q || pt.plant.k !== q.k || pt.plant.seed !== q.t0)) { pt.g.remove(pt.plant.P); pt.plant.P.traverse(m => { if (m.geometry && ![...LGc.values()].includes(m.geometry)) m.geometry.dispose(); }); pt.plant = null; }
+  const WET = new T.Color(0x9a8f88), DRY = new T.Color(0xffffff);
+  function paint(i) { const pt = pots[i], q = S.p[i]; { const d = q ? Math.max(0, day() - q.w) : 9, wt = q && !q.dead ? (d === 0 ? 1 : d === 1 ? .55 : d === 2 ? .2 : 0) : 0; pt.sm.color.copy(DRY).lerp(WET, wt); pt.sm.roughness = .95 - wt * .45; if (pt.sm.clearcoat !== undefined) { pt.sm.clearcoat = wt * .35; pt.sm.clearcoatRoughness = .5; } } if (pt.plant && (!q || pt.plant.k !== q.k || pt.plant.seed !== q.t0)) { pt.g.remove(pt.plant.P); pt.plant.P.traverse(m => { if (m.geometry && ![...LGc.values()].includes(m.geometry)) m.geometry.dispose(); }); pt.plant = null; }
     if (!q) return; if (!pt.plant) { pt.plant = build(q.k, q.t0 + i); pt.plant.seed = q.t0; pt.g.add(pt.plant.P); }
     const s = st(q), p = pt.plant, gr = grow(q), sc = (.35 + .95 * gr) * (s.dead ? .92 : 1) * ({ sunflower: .85, olive: 1.1, rubber: 1.1, stuckyi: 1.05 }[p.k] || 1.15); p.P.scale.setScalar(sc);
     /* 색: 건강 1 초록 → .6 노랑 섞임 → 0 갈색 */
     if (s.dead) cT.copy(DED); else if (s.h > .6) cT.copy(p.base).lerp(YEL, (1 - s.h) / .4 * .35); else cT.copy(p.base).lerp(YEL, .35 + (.6 - s.h) / .6 * .3).lerp(BRN, (.6 - s.h) / .6 * .8);
-    p.mat.color.copy(cT); p.mat.roughness = (p.k === 'rubber' ? .35 : .55) + (1 - s.h) * .35; if (p.extra.tint) p.extra.tint.color.copy(cT);
+    if (p.r0 === undefined) { p.r0 = p.mat.roughness; p.cc0 = p.mat.clearcoat || 0; } for (const m of p.mats) { m.color.copy(cT).multiply(m.userData.v); m.roughness = Math.min(1, p.r0 + (1 - s.h) * .35); if (m.clearcoat !== undefined) m.clearcoat = p.cc0 * s.h; } if (p.extra.tint) p.extra.tint.color.copy(cT);
     const droop = s.dead ? 1.15 : (1 - s.h) * .9; for (const L of p.leaves) L.t.rotation.x = L.a0 + droop * (Math.PI / 2 - L.a0 * .5) * .75;
     const bloom = s.s >= 4 && s.h > .5 && !s.dead; for (const f of p.extra.fl) f.visible = bloom; for (const f of p.extra.fr) f.visible = bloom; if (p.extra.bud) p.extra.bud.visible = !bloom && s.s >= 3 && !s.dead; }
   const paintAll = () => { for (let i = 0; i < SLOTS; i++) paint(i); if (window.__kickRender) window.__kickRender(); }; paintAll();

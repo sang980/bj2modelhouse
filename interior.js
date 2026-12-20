@@ -66,6 +66,34 @@ export function initInterior(o) {
     g.computeVertexNormals(); return g; };
 
   /* ───── 제품 목록(사용자 제공 사양) ───── */
+
+  /* 12-20 사용자: 화분 테이블 PBR — 원목(오일 마감) 나뭇결 색·노멀·거칠기 그림, 모서리 둥근 판재 7장, 가늘어지는 다리, 나사 */
+  let PTW = null; const plantTableBuild = () => { const LITE = matchMedia('(pointer: coarse)').matches;
+    if (!PTW) { const W = LITE ? 512 : 1024, H = W / 4, mkc = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, c = mkc(), g = c.getContext('2d'), hc = mkc(), hg = hc.getContext('2d'), rc = mkc(), rg = rc.getContext('2d'), R = (s0 => () => (s0 = (s0 * 16807) % 2147483647) / 2147483647)(5150);
+      g.fillStyle = 'rgb(152,104,64)'; g.fillRect(0, 0, W, H); hg.fillStyle = '#808080'; hg.fillRect(0, 0, W, H); rg.fillStyle = 'rgb(150,150,150)'; rg.fillRect(0, 0, W, H);
+      for (let k = 0; k < 9; k++) { const y = R() * H, hh = H * (.08 + R() * .18), l = R() > .5; g.fillStyle = l ? 'rgba(196,146,98,.4)' : 'rgba(112,72,40,.4)'; g.fillRect(0, y, W, hh); }
+      for (let k = 0; k < 140; k++) { const y0 = R() * H, ph = R() * 6.28, am = 1 + R() * 4, fq = .004 + R() * .01, dk = R(); g.strokeStyle = `rgba(${70 + dk * 40 | 0},${42 + dk * 24 | 0},${22 + dk * 14 | 0},${.3 + R() * .45})`; g.lineWidth = .5 + R() * 1.6; hg.strokeStyle = `rgba(0,0,0,${.25 + R() * .3})`; hg.lineWidth = g.lineWidth;
+        for (const G2 of [g, hg]) { G2.beginPath(); for (let x = 0; x <= W; x += 8) { const y = y0 + Math.sin(x * fq + ph) * am + Math.sin(x * fq * 3.7 + ph) * am * .3; x ? G2.lineTo(x, y) : G2.moveTo(x, y); } G2.stroke(); } }
+      for (let k = 0; k < 3; k++) { const x = R() * W, y = R() * H, r = 4 + R() * 6; for (let q = 5; q > 0; q--) { g.strokeStyle = `rgba(90,58,34,${.12 + q * .06})`; g.lineWidth = 1.4; g.beginPath(); g.ellipse(x, y, r * q * .5 + 3, r * q * .22 + 1.5, 0, 0, 7); g.stroke(); } g.fillStyle = 'rgba(70,44,26,.8)'; g.beginPath(); g.ellipse(x, y, r * .5, r * .3, 0, 0, 7); g.fill(); hg.fillStyle = 'rgba(0,0,0,.5)'; hg.beginPath(); hg.ellipse(x, y, r * .6, r * .35, 0, 0, 7); hg.fill(); }
+      for (let n = 0; n < W * H / 30; n++) { const x = R() * W, y = R() * H; hg.fillStyle = `rgba(0,0,0,${R() * .25})`; hg.fillRect(x, y, 2 + R() * 6, 1); rg.fillStyle = `rgba(${R() > .5 ? '255,255,255' : '0,0,0'},${R() * .12})`; rg.fillRect(x, y, 3, 2); }
+      const src = hg.getImageData(0, 0, W, H).data, nc = mkc(), ng = nc.getContext('2d'), out = ng.createImageData(W, H), d = out.data, Hf = (x, y) => src[(((y + H) % H) * W + ((x + W) % W)) * 4] / 255;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = (Hf(x + 1, y) - Hf(x - 1, y)) * 2.2, dy = (Hf(x, y + 1) - Hf(x, y - 1)) * 2.2, l = Math.hypot(dx, dy, 1), n = (y * W + x) * 4; d[n] = (-dx / l * .5 + .5) * 255; d[n + 1] = (dy / l * .5 + .5) * 255; d[n + 2] = (1 / l * .5 + .5) * 255; d[n + 3] = 255; } ng.putImageData(out, 0, 0);
+      const tx = (cv, srgb) => { const t = new T.CanvasTexture(cv); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(.8, 3.2); t.anisotropy = 8; return t; };
+      const M = LITE ? T.MeshStandardMaterial : T.MeshPhysicalMaterial, o = { map: tx(c, true), normalMap: tx(nc, false), roughnessMap: tx(rc, false), roughness: 1, normalScale: new T.Vector2(.8, .8) };
+      PTW = { top: new M(Object.assign({}, o, LITE ? {} : { clearcoat: .22, clearcoatRoughness: .35 })), dark: new M(Object.assign({}, o, { color: 0xb59a86 }, LITE ? {} : { clearcoat: .12, clearcoatRoughness: .45 })), screw: new T.MeshStandardMaterial({ color: 0x8d8a84, metalness: 1, roughness: .35 }), felt: new T.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 1 }) }; }
+    const g = new T.Group(), L = 1.26, D = .34, N = 7, gap = .008, sw = (D - gap * (N - 1)) / N, th = .022, top = .185;
+    /* 모서리 둥근 판재: 위에서 본 사각형을 두께만큼 밀어 올림(윗면 테 둥글게) */
+    const slatShape = new T.Shape(), r = .004, hw = L / 2 - r, hd = sw / 2 - r; slatShape.moveTo(-hw, -hd - r); slatShape.lineTo(hw, -hd - r); slatShape.quadraticCurveTo(hw + r, -hd - r, hw + r, -hd); slatShape.lineTo(hw + r, hd); slatShape.quadraticCurveTo(hw + r, hd + r, hw, hd + r); slatShape.lineTo(-hw, hd + r); slatShape.quadraticCurveTo(-hw - r, hd + r, -hw - r, hd); slatShape.lineTo(-hw - r, -hd); slatShape.quadraticCurveTo(-hw - r, -hd - r, -hw, -hd - r);
+    const bev = .003, sg = new T.ExtrudeGeometry(slatShape, { depth: th - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bev * .8, bevelSegments: LITE ? 2 : 4, curveSegments: 4 }); sg.rotateX(-Math.PI / 2); sg.translate(0, bev, 0);
+    for (let k = 0; k < N; k++) { const geo = sg.clone(), uv = geo.attributes.uv, ox = Math.random() * 3, oy = Math.random() * 3; for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) + ox, uv.getY(q) + oy); const m = new T.Mesh(geo, PTW.top); m.position.set(0, top - th, -D / 2 + sw / 2 + k * (sw + gap)); m.castShadow = m.receiveShadow = true; g.add(m); }
+    /* 밑 틀(앞뒤 긴 판·양옆 짧은 판)·다리(아래로 가늘어짐)·발 펠트·아래 가로대 */
+    const ap = .045, ay = top - th - ap; for (const z of [-D / 2 + .03, D / 2 - .03]) bx(g, L - .14, ap, .018, 0, ay, z, PTW.dark); for (const sx of [-1, 1]) bx(g, .018, ap, D - .06, sx * (L / 2 - .07), ay, 0, PTW.dark);
+    const lh = top - th, lg = new T.CylinderGeometry(.019, .0145, lh, 4, 1); lg.rotateY(Math.PI / 4); lg.translate(0, lh / 2, 0); { const U = lg.attributes.uv; for (let q = 0; q < U.count; q++) U.setXY(q, U.getY(q) * .2, U.getX(q) * .05); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * (L / 2 - .07), z = sz * (D / 2 - .03); mk(g, lg, PTW.dark, x, 0, z); mk(g, new T.CylinderGeometry(.013, .013, .004, 12), PTW.felt, x, .002, z); }
+    for (const sx of [-1, 1]) bx(g, .016, .022, D - .07, sx * (L / 2 - .07), .045, 0, PTW.dark); bx(g, L - .16, .022, .016, 0, .045, 0, PTW.dark);
+    /* 나사: 판재마다 양 끝 틀 위 2개 */
+    { const sgeo = new T.CylinderGeometry(.0032, .0032, .0012, 12), im = new T.InstancedMesh(sgeo, PTW.screw, N * 2), M4 = new T.Matrix4(); let n = 0; for (let k = 0; k < N; k++) for (const sx of [-1, 1]) { M4.makeTranslation(sx * (L / 2 - .07), top + .0002, -D / 2 + sw / 2 + k * (sw + gap)); im.setMatrixAt(n++, M4); } g.add(im); }
+    return g; };
   const CAT = [
     { k: 'round1000', g: '식탁', name: '원형 식탁', model: '한샘 미나 내추럴 원형 4인 1000', size: '지름 998 · 높이 744 · 다리 간격 555', note: '상판 코튼화이트 · 고무나무 원목 다리 · 의자 미포함', put: 'free', room: ['식당', '주방'], clear: .45,
       build: () => { /* 11-22 루프 퀄리티업: 상판 가장자리 둥글게 깎은 단면(선반) · 상판 밑 원목 테두리 · 아래로 가늘어지며 살짝 벌어진 원목 다리 4(바닥 간격 555 그대로) + 펠트 받침 */
@@ -375,8 +403,7 @@ export function initInterior(o) {
           for (const [k, w, h, d, col, ry] of [[0, .2, .028, .27, 0x5b6f86, .12], [1, .17, .022, .23, 0xd8c7a6, -.08]]) { const b = new T.Group(); b.position.set(.1, y0 + (k ? .028 : 0), .08); b.rotation.y = ry; g.add(b); const cm = std(col, .8); bx(b, w, .003, d, 0, 0, 0, cm); bx(b, w, .003, d, 0, h - .003, 0, cm); bx(b, .004, h - .006, d, -w / 2 + .002, .003, 0, cm); bx(b, w - .012, h - .006, d - .01, .002, .003, 0, std(0xf3efe4, .9)); } /* 표지 위·아래 판 + 책등, 종이 묶음은 안쪽으로 들여 단면이 보이게 */ }
         return g; } },
     { k: 'plantTable', g: '거실', name: '화분 테이블', model: '원목 화분 받침대 (화분 3개)', size: '1260 × 340 × 185 (폭×깊이×높이)', note: '베란다 꾸미기 화분 3개가 올라감 · 치우면 화분도 함께 치워짐(식물 기록은 남음)', put: 'wall', room: ['거실'],
-      build: () => { const g = new T.Group(), L = 1.26, wood = std(0xa07a52, .7), leg = std(0x6f5236, .8); bx(g, L, .035, .34, 0, .15, 0, wood); for (let i = 0; i < 9; i++) bx(g, L - .01, .002, .004, 0, .185, -.16 + i * .04, std(0x8a6644, .8));
-        for (const sx of [-1, 1]) for (const dz of [-.13, .13]) bx(g, .03, .15, .03, sx * (L / 2 - .06), 0, dz, leg); bx(g, L - .1, .02, .03, 0, .04, 0, leg); return g; } },
+      build: () => plantTableBuild() },
   ];
   const BY = Object.fromEntries(CAT.map(c => [c.k, c]));
 
