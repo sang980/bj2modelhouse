@@ -189,7 +189,16 @@ export function initCafe(T, D) {
     for (const sd of [-1, 1]) { const g = new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0, 0, 0), new T.Vector3(.02 * sd, -.02, -.04), new T.Vector3(.03 * sd, -.12, -.06), new T.Vector3(.032 * sd, -.2, -.065)]), 12, .005, 6); add('chrome', at(g, x + sd * .3, y + .33, fz)); }
     box('metal', x, y + .02, CN - .22, .66, .03, .2); for (let q = 0; q < 12; q++) box('chrome', x - .3 + q * .055, y + .037, CN - .22, .012, .004, .18);
     for (let i = 0; i < 6; i++) cyl('white', x - .25 + i * .1, y + .48, CN + .05, .035, .03, .06, 12); }
-  { const x = 18.15, y = Y0 + 1.085; cyl('metal', x, y + .17, CN + .05, .08, .09, .34, 16); cyl('amber', x, y + .45, CN + .05, .09, .05, .22, 16); box('metal', x, y + .12, CN - .07, .1, .05, .12); }
+  /* 12-20 루프 34(카페): 그라인더 — 원통 + 호박색 원뿔 → 넓은 받침 + 위로 좁아지는 검은 몸통(크롬 띠), 크롬 분쇄 목, 반투명 호박색 원뿔 원두 통 + 안에 원두 + 검은 뚜껑·꼭지, 앞 크롬 토출구와 포터필터 걸이 포크, 옆 놋쇠 조절 다이얼 */
+  { const x = 18.15, y = Y0 + 1.085, zn = CN + .05, V = q => q.map(([a2, b2]) => new T.Vector2(a2, b2));
+    add('metal', at(new T.LatheGeometry(V([[0, 0], [.1, 0], [.105, .008], [.1, .02], [.085, .03], [.078, .12], [.07, .27], [.066, .3], [0, .3]]), 28), x, y, zn)); cyl('chrome', x, y + .2, zn, .0745, .0745, .012, 28);
+    add('chrome', at(new T.LatheGeometry(V([[0, .3], [.066, .3], [.075, .31], [.075, .335], [.06, .345], [0, .345]]), 28), x, y, zn));
+    add('amber', at(new T.LatheGeometry(V([[0, .345], [.028, .345], [.03, .36], [.09, .52], [.094, .54], [0, .54]]), 28), x, y, zn));
+    for (let q = 0; q < 22; q++) { const a2 = q * 2.4, rr = .015 + (q % 6) * .011, g = new T.SphereGeometry(.007, 6, 4); g.scale(1, .65, 1.35); g.rotateY(a2); add('choc', at(g, x + Math.cos(a2) * rr, y + .44 + (q % 6) * .012, zn + Math.sin(a2) * rr)); }
+    cyl('metal', x, y + .55, zn, .096, .092, .02, 28); cyl('metal', x, y + .57, zn, .015, .02, .02, 12);
+    { const g = new T.BoxGeometry(.05, .03, .06); g.translate(x, y + .2, -(zn - .09)); add('chrome', g); const g2 = new T.CylinderGeometry(.012, .016, .03, 10); add('chrome', at(g2, x, y + .175, zn - .115)); }
+    for (const sd of [-1, 1]) box('chrome', x + sd * .028, y + .1, zn - .1, .006, .006, .07); box('metal', x, y + .034, zn - .08, .12, .006, .09);
+    { const g = new T.CylinderGeometry(.022, .022, .012, 18); g.rotateZ(Math.PI / 2); add('brass', at(g, x + .074, y + .25, zn)); } }
   { const x = 19.05, y = Y0 + 1.085; box('metal', x, y + .03, CN, .3, .06, .22); const g = new T.BoxGeometry(.26, .18, .02); g.rotateX(-.5); g.translate(x, y + .16, -CN); add('dark', g); }
   { const x = 20.15, y = Y0 + 1.085; box('wal', x, y + .03, CN, .75, .06, .5); box('glass', x, y + .26, CN, .74, .42, .48); for (const [yy, d] of [[.07, 0], [.25, 0]]) { box('glass', x, y + yy, CN, .7, .008, .44); for (let i = 0; i < 4; i++) { const cx = x - .25 + i * .17 + d; cyl(i % 2 ? 'choc' : 'pink', cx, y + yy + .045, CN, .06, .06, .08, 16); cyl('cream', cx, y + yy + .09, CN, .06, .06, .012, 16); } } }
   for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) cyl('white', 16.62 + i * .12, Y0 + 1.11 + j * .055, CN + .25, .04, .035, .055, 12);
