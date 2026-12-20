@@ -87,12 +87,16 @@ export function initCafe(T, D) {
   /* ── 테이블·의자(앉는 자리 = 화상 채팅 자리) ── */
   const TB = [{ U: 12.1, N: 4.6, k: 4 }, { U: 16.9, N: 4.6, k: 4 }, { U: 12.1, N: 8.3, k: 4 }, { U: 8.55, N: 3.4, k: 2 }, { U: 8.55, N: 6.6, k: 2 }, { U: 20.45, N: 3.4, k: 2 }, { U: 20.45, N: 6.6, k: 2 }];
   const SEATS = [], seatY = Y0 + .46;
+  /* 12-20 사용자 '카페 의자가 많이 이상하다': 곧은 기둥 위에 반원 고리가 떠 있던 의자 → 벤트우드 의자 — 뒷다리가 한 줄로 휘어 올라가 등받이 고리가 되고(가는 관, 끝이 가늘어짐), 안쪽 작은 등 고리, 살짝 벌어진 앞다리, 둥근 테 받친 도톰한 방석(가장자리 둥글게), 다리 사이 둥근 발받침 고리 */
+  const bend = (pts, r0, r1, n = 40) => { const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p)), false, 'centripetal'), g = new T.TubeGeometry(c, n, r0, 8, false); if (r1 !== r0) { const pa = g.attributes.position; for (let a = 0; a <= n; a++) { const t = a / n, cp = c.getPointAt(t), k = (r0 + (r1 - r0) * Math.abs(t * 2 - 1)) / r0; for (let b = 0; b <= 8; b++) { const q = a * 9 + b; pa.setXYZ(q, cp.x + (pa.getX(q) - cp.x) * k, cp.y + (pa.getY(q) - cp.y) * k, cp.z + (pa.getZ(q) - cp.z) * k); } } g.computeVertexNormals(); } return g; };
+  const seatProf = [[0, .468], [.17, .468], [.196, .474], [.207, .49], [.205, .506], [.192, .518], [.16, .524], [0, .526]].map(([x, y]) => new T.Vector2(x, y));
   function chair(U, N, ry, k) { const g0 = []; const P = (kk, g) => g0.push([kk, g]);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) { const g = new T.CylinderGeometry(.016, .013, .45, 8); g.rotateZ(a * .05); g.rotateX(-b * .05); g.translate(a * .165, .225, b * .165); P('wal', g); }
-    P('wal', new T.CylinderGeometry(.215, .215, .035, 24).translate(0, .45, 0)); P(k, new T.CylinderGeometry(.2, .205, .045, 24).translate(0, .49, 0));
-    for (const a of [-1, 1]) P('wal', new T.CylinderGeometry(.014, .014, .38, 8).translate(a * .16, .64, .17));
-    for (const [y, t] of [[.82, .022], [.68, .012]]) { const g = new T.TorusGeometry(.17, t, 6, 18, Math.PI); g.rotateX(Math.PI / 2); g.translate(0, y, .01); P('wal', g); }
-    { const g = new T.TorusGeometry(.17, .008, 5, 18, Math.PI * 2); g.rotateX(Math.PI / 2); g.translate(0, .16, 0); P('wal', g); }
+    P('wal', bend([[-.15, 0, .215], [-.158, .24, .19], [-.163, .46, .172], [-.168, .66, .19], [-.14, .84, .21], [-.07, .905, .22], [0, .918, .222], [.07, .905, .22], [.14, .84, .21], [.168, .66, .19], [.163, .46, .172], [.158, .24, .19], [.15, 0, .215]], .0125, .016, 72));
+    P('wal', bend([[-.163, .5, .174], [-.13, .66, .19], [-.06, .74, .2], [0, .752, .201], [.06, .74, .2], [.13, .66, .19], [.163, .5, .174]], .008, .009, 32));
+    for (const a of [-1, 1]) P('wal', bend([[a * .16, .462, -.15], [a * .166, .23, -.17], [a * .175, 0, -.195]], .015, .015, 8));
+    { const g = new T.TorusGeometry(.206, .017, 8, 40); g.rotateX(Math.PI / 2); g.translate(0, .46, 0); P('wal', g); }
+    P(k, new T.LatheGeometry(seatProf, 36));
+    { const g = new T.TorusGeometry(.2, .0085, 6, 40); g.rotateX(Math.PI / 2); g.scale(1, 1, 1.02); g.translate(0, .19, .01); P('wal', g); }
     for (const [kk, g] of g0) { g.rotateY(ry); g.translate(U, Y0, -N); add(kk, g); } BLOB.push([U, N, .3, .22]); }
   /* 12-19 루프 카페 라운드 15: 라떼 아트(하트·로제타) 커피 표면, 컵 손잡이·티스푼, 4인 테이블엔 케이크 조각 접시와 포크 */
   const tLat = [0, 1].map(v => tex(128, 128, (g, s) => { g.fillStyle = '#8a5a35'; g.fillRect(0, 0, s, s); const rg = g.createRadialGradient(s / 2, s / 2, 10, s / 2, s / 2, s / 2); rg.addColorStop(0, 'rgba(160,110,70,0)'); rg.addColorStop(1, 'rgba(70,40,20,.6)'); g.fillStyle = rg; g.fillRect(0, 0, s, s); g.fillStyle = '#f4e8d6';
@@ -284,15 +288,22 @@ export function initCafe(T, D) {
     const rgh = (t) => { const im = t.image, w = im.width, h = im.height, sd = im.getContext('2d').getImageData(0, 0, w, h).data, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), o = g.createImageData(w, h), d = o.data;
       for (let i = 0; i < w * h; i++) { const x = i % w, y = (i / w) | 0, l = (sd[i * 4] * .3 + sd[i * 4 + 1] * .59 + sd[i * 4 + 2] * .11) / 255, wear = .5 + .5 * Math.sin(x * 6.283 / w * 2 + Math.sin(y * 6.283 / h * 3) * 1.7), v = Math.min(1, Math.max(.35, .95 - l * .55 + wear * .18)) * 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
       g.putImageData(o, 0, 0); const rt2 = new T.CanvasTexture(c); rt2.wrapS = rt2.wrapT = T.RepeatWrapping; rt2.anisotropy = 4; return rt2; };
-    const RG = { floor: .62, oak: .7, wal: .62, flute: .65 };
-    const rd = D.renderer, rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType }), cc = new T.CubeCamera(.05, 80, rt), cp = new T.Vector3(14.5, Y0 + 1.45, -5.8).applyMatrix4(G.matrixWorld); cc.position.copy(cp); cc.update(rd, D.scene);
+    const RG = { floor: .28, oak: .7, wal: .62, flute: .65 };
+    const rd = D.renderer, rt = new T.WebGLCubeRenderTarget(512, { type: T.HalfFloatType }), cc = new T.CubeCamera(.05, 80, rt), cp = new T.Vector3(14.5, Y0 + 1.45, -5.8).applyMatrix4(G.matrixWorld); cc.position.copy(cp); cc.update(rd, D.scene);
     const pm = new T.PMREMGenerator(rd), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose();
-    const PB = { floor: [.42, 0, 4], oak: [.5, 0, 3], wal: [.4, 0, 3], flute: [.45, 0, 2], marble: [.1, 0, 1.5], tile: [.12, 0, 6], bead: [.5, 0, 4], plaster: [.92, 0], ceil: [.95, 0], white: [.3, 0], pot: [.35, 0], frame: [.45, 0], dark: [.55, 0], metal: [.38, 1], brass: [.3, 1], chrome: [.08, 1], duct: [.45, .2], shade: [.32, .5], leaf: [.32, 0], leaf2: [.36, 0], terra: [.85, 0], cream: [.5, 0], book: [.7, 0], fab: [.92, 0, 3.2], fab2: [.92, 0, 3.2], choc: [.35, 0], pink: [.4, 0], xmas: [.7, 0], red: [.25, 0], lav: [.7, 0] };
+    const PB = { floor: [.32, 0, 4], oak: [.5, 0, 3], wal: [.4, 0, 3], flute: [.45, 0, 2], marble: [.1, 0, 1.5], tile: [.12, 0, 6], bead: [.5, 0, 4], plaster: [.92, 0], ceil: [.95, 0], white: [.3, 0], pot: [.35, 0], frame: [.45, 0], dark: [.55, 0], metal: [.38, 1], brass: [.3, 1], chrome: [.08, 1], duct: [.45, .2], shade: [.32, .5], leaf: [.32, 0], leaf2: [.36, 0], terra: [.85, 0], cream: [.5, 0], book: [.7, 0], fab: [.92, 0, 3.2], fab2: [.92, 0, 3.2], choc: [.35, 0], pink: [.4, 0], xmas: [.7, 0], red: [.25, 0], lav: [.7, 0] };
     const inj = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = material.diffuseColor + min(reflectedLight.indirectSpecular, vec3(1.6)) * clamp(dot(vColor, vec3(.3, .59, .11)) * 1.35, .28, 1.25);\n#include <opaque_fragment>'); };
+    /* 12-20 사용자 '카페 바닥이 주변을 살짝 비추게, 은은하게(너무 반짝이면 눈부심)': 바닥 반사를 방 상자에 맞춰 보정(박스 투영 큐브맵) — 벽·창·의자가 바닥의 제자리에 흐릿하게 비침. 거칠기 0.16~0.48(니스 마루), 세기 0.9 */
+    const BOXP = (() => { const ch = T.ShaderChunk.envmap_physical_pars_fragment, key = 'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );'; if (!ch || ch.indexOf(key) < 0) return null;
+      const R3 = new T.Matrix3().setFromMatrix4(G.matrixWorld).transpose(), BC = new T.Vector3((R0 + R1) / 2, Y0 + RH / 2, -(N0 + N1) / 2).applyMatrix4(G.matrixWorld), BH = new T.Vector3((R1 - R0) / 2, RH / 2, (N1 - N0) / 2);
+      const chunk = ch.replace(key, key + '\n\t\t{ vec3 lp = uBR * (vWP - uBC), ld = uBR * reflectVec, t1 = (uBH - lp) / ld, t2 = (-uBH - lp) / ld, tm = max(t1, t2); float tt = min(min(tm.x, tm.y), tm.z); vec3 hit = lp + ld * tt, lc = uBR * (uCP - uBC); reflectVec = normalize(transpose(uBR) * (hit - lc)); }');
+      return sh => { Object.assign(sh.uniforms, { uBR: { value: R3 }, uBC: { value: BC }, uBH: { value: BH }, uCP: { value: cp.clone() } });
+        sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = 'uniform mat3 uBR; uniform vec3 uBC; uniform vec3 uBH; uniform vec3 uCP; varying vec3 vWP;\n' + sh.fragmentShader.replace('#include <envmap_physical_pars_fragment>', chunk); }; })();
     let n = 0; for (const k in PB) { const o = K[k]; if (!o || !o.me || o.m.transparent) continue; const [r, mt, nk] = PB[k], b = o.m;
       const m = new T.MeshStandardMaterial({ map: b.map, color: b.color, vertexColors: true, roughness: r, metalness: mt, envMap: env, envMapIntensity: mt ? 1 : 1.15, toneMapped: false, side: b.side });
       if (nk && b.map && b.map.image && b.map.image.getContext) { m.normalMap = nrm(b.map, nk); m.normalScale.set(.6, .6); } if (RG[k] && b.map && b.map.image && b.map.image.getContext) { m.roughnessMap = rgh(b.map); m.roughness = RG[k]; }
-      m.onBeforeCompile = inj; m.customProgramCacheKey = () => 'cafePBR'; o.me.material = m; b.dispose(); n++; }
+      if (k === 'floor' && BOXP) { m.envMapIntensity = .9; m.onBeforeCompile = sh => { inj(sh); BOXP(sh); }; m.customProgramCacheKey = () => 'cafePBRfloor'; } else { m.onBeforeCompile = inj; m.customProgramCacheKey = () => 'cafePBR'; } o.me.material = m; b.dispose(); n++; }
     window.__cafePBR = n; } catch (e) { console.warn('cafe pbr', e); } }, 1200);
   const dw = W(DU, PN); let dOpen = 0;
   const TBL = [{ U: XT[0], N: XT[1], r: .55 }].concat(TB.map(t => ({ U: t.U, N: t.N, r: t.k === 4 ? .52 : .42 })).concat(PLANT.map(([U, N]) => ({ U, N, r: .3 }))).concat(STL.map(U => ({ U, N: SN, r: .22 }))));
