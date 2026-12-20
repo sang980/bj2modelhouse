@@ -145,7 +145,11 @@ export function initCafe(T, D) {
         const vg = new T.LatheGeometry(pr, 20), vp = vg.attributes.position; for (let k = 0; k < vp.count; k++) { const x = vp.getX(k), z = vp.getZ(k), a2 = Math.atan2(z, x), f = 1 + .06 * Math.cos(a2 * 10); vp.setX(k, x * f); vp.setZ(k, z * f); } vg.computeVertexNormals(); add('amber', at(vg, vx, 0, vn));
         cyl('amber', vx, yt + .006, vn, .021, .022, .009, 16); cyl('cream', vx, yt + .023, vn, .018, .018, .03, 14); cyl('dark', vx, yt + .042, vn, .0012, .0012, .008, 4);
         { const fg = new T.SphereGeometry(.0045, 8, 6); fg.scale(1, 2.4, 1); const fm = new T.Mesh(fg, new T.MeshBasicMaterial({ color: '#ffd27a', toneMapped: false })); fm.position.set(vx, yt + .052, -vn); G.add(fm); } }
-      box('metal', t.U - (four ? .25 : .16), yt + .045, t.N + (four ? .18 : .06), .1, .09, .035); box('white', t.U - (four ? .25 : .16), yt + .04, t.N + (four ? .18 : .06), .085, .075, .025);
+      /* 12-20 루프 24(카페): 냅킨 꽂이 — 검은 상자 + 흰 상자 → 호두 받침대(모서리 둥근 빗면) 위 아치형 놋쇠 철사 고리 2개, 사이에 한 장씩 겹친 흰 냅킨 묶음(살짝 엇갈림, 위 끝 접힘) */
+      { const nx = t.U - (four ? .25 : .16), nn = t.N + (four ? .18 : .06); box('wal', nx, yt + .007, nn, .11, .014, .045); box('wal', nx, yt + .0155, nn, .102, .003, .037);
+        for (const sd of [-1, 1]) { const g = new T.TorusGeometry(.04, .0022, 5, 20, Math.PI); g.scale(1.2, 1.3, 1); g.translate(nx, yt + .017, -(nn + sd * .016)); add('brass', g); }
+        for (let q = 0; q < 9; q++) { const g = new T.BoxGeometry(.088, .07, .0024); g.translate(0, .035, 0); g.rotateZ((q % 3 - 1) * .012); g.translate(nx + (q % 2 - .5) * .002, yt + .017, -(nn - .011 + q * .0026)); add('white', g); }
+        { const g = new T.CylinderGeometry(.0026, .0026, .088, 6, 1, false, 0, Math.PI); g.rotateZ(Math.PI / 2); g.translate(nx, yt + .087, -nn); add('white', g); } }
       if (four) box('linen', t.U, yt + .002, t.N, .3, .004, .92); LAMP.push({ x: t.U + (four ? .22 : .12), y: yt + .08, z: -(t.N + (four ? .2 : .1)), I: .12, r: .35, c: [1, .7, .4] }); }
     /* 12-20 루프 4(카페): 펜던트 — 곧은 원뿔 통 → 법랑 종 모양(어깨 둥글고 아래로 벌어짐, 겉 짙은 초록·안 흰 법랑), 말린 놋쇠 테, 놋쇠 소켓 2단, 굵은 천 전선·천장 받침 */
     cyl('dark', t.U, Y0 + (RH + 2.3) / 2, t.N, .006, .006, RH - 2.3, 6); cyl('brass', t.U, Y0 + RH - .015, t.N, .055, .06, .03, 18);
