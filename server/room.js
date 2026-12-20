@@ -183,7 +183,13 @@ export class Room {
       chat: [...(await this.st.list({ prefix: 'chat:', reverse: true, limit: 100 })).values()], notes: await this.notes(60, true) };
   }
   /* 게시 시각(p)이 된 공지만 게시판에, 최근 것부터 */
-  async notes(n = 6, all = false) { const now = Date.now(); return [...(await this.st.list({ prefix: 'note:' })).values()].map(q => ({ ...q, p: q.p || q.at })).filter(q => all || (q.p <= now && !(q.e > 0 && q.e <= now))).sort((a, b) => b.p - a.p).slice(0, n);
+  /* 12-20 사용자: 시험 공지 8장을 한 번만 붙임(2027-01-31 23:59 KST까지) — 관리자가 떼면 다시 생기지 않음 */
+  async seed() { if (this.seeded || await this.st.get('seed:n1')) { this.seeded = true; return; } this.seeded = true;
+    const L = [['12월 승강기 정기 점검', '12월 23일(화) 오전 10시~12시 108동 승강기 2대를 차례로 점검합니다.\n점검 중에는 계단을 이용해 주세요.'], ['분리수거 요일 변경 안내', '1월부터 분리수거는 매주 화·금 저녁 6시~10시입니다.'], ['겨울철 동파 예방', '외출 시 보일러를 외출 모드로 두고, 실외기실 수도꼭지를 조금 열어 두세요.'], ['방문 차량 주차 안내', '방문 차량은 관리사무소에 등록해 주세요.'], ['주민 카페 개장', '118동 앞 주민 카페가 문을 열었습니다.'], ['크리스마스 트리 점등식', '24일 저녁 6시 중앙 광장'], ['택배 보관함 이용 안내', ''], ['층간소음 줄이기 캠페인', '밤 10시 이후에는 세탁기·청소기 사용을 삼가 주세요.']];
+    const p0 = Date.parse('2026-12-20T08:00:00+09:00'), e = Date.parse('2027-01-31T23:59:00+09:00'), now = Date.now();
+    for (let i = 0; i < L.length; i++) { const id = stamp(p0 - i * DAY); await this.st.put('note:' + id, { id, t: L[i][0], b: L[i][1], c: i % 6, p: p0 - i * DAY, e, at: now }); }
+    await this.st.put('seed:n1', { at: now }); }
+  async notes(n = 6, all = false) { const now = Date.now(); await this.seed(); return [...(await this.st.list({ prefix: 'note:' })).values()].map(q => ({ ...q, p: q.p || q.at })).filter(q => all || (q.p <= now && !(q.e > 0 && q.e <= now))).sort((a, b) => b.p - a.p).slice(0, n);
   }
 }
 const plainCode = s => String(s || '').trim().slice(0, 20);
