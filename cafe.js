@@ -56,9 +56,14 @@ export function initCafe(T, D) {
   quad('fab2', DU, Y0 + .012, N0 + .7, 1.3, .8, 'up');
   /* 12-19 루프 카페 라운드 1: 통유리 앞 창가 바(밖을 보는 긴 오크 상판 + 검은 쇠 다리 + 바 의자 6개 + 컵·작은 화분) */
   const BAR0 = 11.8, BAR1 = 20.5, BN = N0 + .33, SN = N0 + .95, STL = [12.5, 14, 15.5, 17, 18.5, 20];
-  box('oak', (BAR0 + BAR1) / 2, Y0 + 1.05, BN, BAR1 - BAR0, .045, .42); box('wal', (BAR0 + BAR1) / 2, Y0 + 1.02, BN + .2, BAR1 - BAR0, .03, .02);
-  for (let k = 0; k <= 6; k++) { const x = BAR0 + .12 + (BAR1 - BAR0 - .24) * k / 6; box('metal', x, Y0 + .51, BN + .12, .04, 1.02, .04); box('metal', x, Y0 + .98, BN, .03, .03, .38); }
-  box('metal', (BAR0 + BAR1) / 2, Y0 + .25, BN + .12, BAR1 - BAR0 - .2, .025, .025);
+  /* 12-20 루프 18(카페): 창가 바 선반 — 각진 판·네모 다리 → 앞쪽 가장자리 둥근 원목 상판(판 이음 줄), 둥근 철 다리 + 고무 발, 상판 받침 까치발, 앞에 둥근 놋쇠 발걸이 봉(받침쇠 7개) */
+  { const L = BAR1 - BAR0, cx = (BAR0 + BAR1) / 2; box('oak', cx, Y0 + 1.05, BN - .015, L, .045, .39);
+    { const g = new T.CylinderGeometry(.0225, .0225, L, 16, 1, false, 0, Math.PI); g.rotateZ(Math.PI / 2); g.rotateX(Math.PI / 2); add('oak', at(g, cx, Y0 + 1.05, BN + .18)); }
+    for (let q = 1; q < Math.round(L / .9); q++) box('wal', BAR0 + q * L / Math.round(L / .9), Y0 + 1.0735, BN, .003, .002, .4);
+    box('wal', cx, Y0 + 1.017, BN + .15, L - .02, .022, .02);
+    for (let k = 0; k <= 6; k++) { const x = BAR0 + .12 + (L - .24) * k / 6; cyl('metal', x, Y0 + .51, BN + .1, .016, .02, 1.0, 12); cyl('dark', x, Y0 + .006, BN + .1, .024, .024, .012, 12); box('metal', x, Y0 + 1.015, BN, .02, .02, .36); { const g = new T.CylinderGeometry(.006, .006, .3, 6); g.rotateX(-.72); add('metal', at(g, x, Y0 + .9, BN + .02)); }
+      { const g = new T.CylinderGeometry(.006, .006, .09, 6); g.rotateX(Math.PI / 2); add('brass', at(g, x, Y0 + .25, BN + .145)); } }
+    { const g = new T.CylinderGeometry(.018, .018, L - .1, 16); g.rotateZ(Math.PI / 2); add('brass', at(g, cx, Y0 + .25, BN + .19)); for (const e of [-1, 1]) cyl('brass', cx + e * (L - .1) / 2, Y0 + .25, BN + .19, .02, .02, .012, 12); } }
   /* 12-20 루프 16(카페): 창가 바 스툴 — 원판·원통 쌓기 → 돔처럼 둥근 받침(가장자리 고무 테), 가는 기둥 + 회전 이음 고리, 놋쇠 발받침 고리를 받치는 살 3개, 호두 받침판 위 도톰하고 가장자리 둥근 방석 + 테두리 파이핑 */
   const SPB = [[0, .003], [.2, .003], [.212, .012], [.205, .024], [.15, .04], [.06, .06], [.032, .085], [0, .085]].map(([x, y]) => new T.Vector2(x, y)), SPS = [[0, .762], [.165, .762], [.183, .768], [.19, .782], [.187, .8], [.172, .81], [.12, .814], [0, .815]].map(([x, y]) => new T.Vector2(x, y));
   for (const x of STL) { add('metal', at(new T.LatheGeometry(SPB, 28), x, Y0, SN)); add('dark', at(new T.TorusGeometry(.207, .006, 5, 28).rotateX(Math.PI / 2), x, Y0 + .008, SN)); cyl('metal', x, Y0 + .42, SN, .022, .026, .68, 12);
