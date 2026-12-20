@@ -85,7 +85,8 @@ export function initCafe(T, D) {
   box('frame', DU, Y0 + 2.28, PN, DOORW * 2, .1, .1); box('glass', DU, Y0 + 2.48, PN, DOORW * 2, .3, .025); box('frame', DU, Y0 + 2.65, PN, PH * 2, .07, .07);
   /* 12-20 루프 54(카페): 현관 안 오른쪽 구석 — 루프 52 우산꽂이는 안쪽 문 옆 우산꽂이(라운드 17)와 겹쳐 빼고, 키 큰 산세베리아 화분(무광 짙은 원통 화분 + 놋쇠 밑 띠, 칼잎 9장이 곧게 서서 살짝 벌어짐) */
   { const u = DU + PH - .24, n = PN + .3; cyl('dark', u, Y0 + .23, n, .14, .12, .46, 20); cyl('brass', u, Y0 + .03, n, .125, .125, .03, 20); cyl('choc', u, Y0 + .45, n, .13, .13, .01, 16);
-    for (let q = 0; q < 9; q++) { const a = q * 2.4, h = .45 + (q % 3) * .12 + rnd() * .08, g = new T.ConeGeometry(.032, h, 4, 1); g.scale(1, 1, .22); g.translate(0, h / 2, 0); g.rotateY(a); g.rotateX(.08 + (q % 3 === 0 ? .1 : 0)); g.rotateY(a * .3); g.translate(u + Math.cos(a) * .045, Y0 + .45, -n + Math.sin(a) * .045); add(q % 2 ? 'leaf' : 'leaf2', g); } }
+    /* 12-20 루프 56(카페): 현관 산세베리아 — 가는 잎 9장(성김) → 넓은 칼잎 13장(가운데 높고 바깥 낮게 벌어짐) */
+    for (let q = 0; q < 13; q++) { const a = q * 2.4, out = q / 12, h = .62 - out * .26 + rnd() * .08; for (const [k, sc] of [[q % 2 ? 'leaf' : 'leaf2', 1]]) { const g = new T.ConeGeometry(.05 * sc, h * (sc > 1 ? 1.01 : 1), 4, 1); g.scale(1, 1, .2); g.translate(0, h / 2, k === 'cream' ? -.002 : 0); g.rotateY(a); g.rotateX(.05 + out * .22); g.rotateY(a * .3); g.translate(u + Math.cos(a) * .05 * out, Y0 + .45, -n + Math.sin(a) * .05 * out); add(k, g); } } }
   /* 현관 안쪽은 곧 통유리 앞면 */
   box('frame', DU, Y0 + VH + .56, PN - .12, 3.42, .83, .08); for (const s of [-1, 1]) cyl('brass', DU + s * 1.3, Y0 + VH + 1.05, PN - .3, .012, .012, .18, 6);
   for (const [U, N] of [[DU - .9, PN / 2], [DU + .9, PN / 2]]) { cyl('white', U, Y0 + VH - .01, N, .07, .07, .015, 14); LAMP.push({ x: U, y: Y0 + VH - .05, z: -N, I: .8, r: 1.5, c: [1, .84, .62], down: 1 }); }
