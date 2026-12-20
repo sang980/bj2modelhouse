@@ -178,6 +178,8 @@ export function initCafe(T, D) {
   /* ── 카운터: 세로 홈 나무 앞판·대리석 상판·에스프레소 머신·그라인더·케이크 진열장·컵 ── */
   const C0 = 16.4, C1 = 20.8, CN = 10.55;
   box('flute', (C0 + C1) / 2, Y0 + .53, CN, C1 - C0, 1.02, .7, 0, 1); box('marble', (C0 + C1) / 2, Y0 + 1.06, CN - .03, C1 - C0 + .08, .05, .82); box('wal', (C0 + C1) / 2, Y0 + .04, CN - .33, C1 - C0, .08, .06); BLOB.push([(C0 + C1) / 2, CN, C1 - C0, .35, 1]);
+  /* 12-20 루프 36(카페): 카운터 나무 앞판 — 대리석 상판 아래·걸레받이 위에 가는 놋쇠 띠(앞면·양 옆면)로 마감선 */
+  for (const [y, h] of [[Y0 + 1.018, .016], [Y0 + .092, .012]]) { box('brass', (C0 + C1) / 2, y, CN - .353, C1 - C0 + .012, h, .006); for (const x of [C0 - .003, C1 + .003]) box('brass', x, y, CN, .006, h, .7); }
   /* 12-20 루프 32(카페): 에스프레소 머신 — 상자 몸체 → 모서리 둥근 크롬 몸체 + 짙은 초록 옆판, 압력계 2개(흰 눈금판·놋쇠 테·바늘), 그룹헤드 2개(크롬 원통 + 호두 손잡이 포터필터), 양쪽 스팀봉(꺾인 가는 관), 위 컵 데우는 난간, 받침 그릴 살 */
   { const x = 17.25, y = Y0 + 1.085, fz = CN - .2;
     { const sh = new T.Shape(), w = .37, h = .21, rr = .05; sh.moveTo(-w + rr, -h); sh.lineTo(w - rr, -h); sh.quadraticCurveTo(w, -h, w, -h + rr); sh.lineTo(w, h - rr); sh.quadraticCurveTo(w, h, w - rr, h); sh.lineTo(-w + rr, h); sh.quadraticCurveTo(-w, h, -w, h - rr); sh.lineTo(-w, -h + rr); sh.quadraticCurveTo(-w, -h, -w + rr, -h);
