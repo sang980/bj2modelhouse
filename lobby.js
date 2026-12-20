@@ -304,7 +304,7 @@ export function initLobby(o) {
     const stepF = (f, d) => { let i = FLOORS.indexOf(f) + d; i = Math.max(0, Math.min(FLOORS.length - 1, i)); return FLOORS[i]; };
     let goingOut = false, goingHome = false;
     function goHome() { if (goingHome) return; goingHome = true; fade.style.opacity = 1; setTimeout(() => close(), 480); }
-    async function goOutside() { if (goingOut) return; goingOut = true; for (const k in keys) keys[k] = false; let no = 0; /* 12-14 사용자: 나갈 때 캐릭터 20명 가운데 한 명을 고름(그만두면 로비 안으로 한 걸음 물러남) */ try { const m = await import('./pick.js' + new URL(import.meta.url).search); no = await m.pickPerson(); if (!no) { for (const k in keys) keys[k] = false; player.z = -LOBBY_D + .9; goingOut = false; return; } } catch (e) { console.warn('pick', e); } fade.style.background = '#fff'; fade.style.opacity = 1; const h = o.home || HOME; setTimeout(() => { location.href = 'danji.html?walk=' + encodeURIComponent(h) + '&type=' + TYPE + (no ? '&me=' + no : ''); }, 520); }
+    async function goOutside() { if (goingOut) return; goingOut = true; for (const k in keys) keys[k] = false; let no = 0; /* 12-20 사용자: 나갈 때 캐릭터 고르기 창 없앰 — 회원 캐릭터나 전에 쓰던 캐릭터로 바로(없으면 걷기 화면이 정함) */ try { no = +localStorage.getItem('wkMe') || 0; } catch (e) { } fade.style.background = '#fff'; fade.style.opacity = 1; const h = o.home || HOME; setTimeout(() => { location.href = 'danji.html?walk=' + encodeURIComponent(h) + '&type=' + TYPE + (no ? '&me=' + no : ''); }, 520); }
     $('#lbHome').addEventListener('click', goHome);
 
     /* 우리 집 문: 열린 채로 시작해서 도어클로저처럼 천천히 닫힘 */

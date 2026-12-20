@@ -1087,6 +1087,10 @@ async function buildRoads() {
     const path = /^(footway|path|steps|cycleway|pedestrian|track)$/.test(r.k);
     if (path && !LOW && r.t === 2 && r.p.some(q => Math.hypot(q[0] - 940, q[1] - 495) < 60)) continue; /* 11-22: 희망대공원 앞 육교·나선 경사로는 아래에서 3D로(데스크톱) */
     if (path && r.p.length > 2 && Math.hypot(r.p[0][0] + 219.8, r.p[0][1] + 5.6) < 1 && Math.hypot(r.p[1][0] + 223.5, r.p[1][1] + 15.4) < 1) r.p = [[-222.37, -12.41], ...r.p.slice(1)]; /* 12-06 루프(조감도): 현충탑 기념공원 입구 OSM 산책로 첫 토막이 찻길 위로 6m 건너가 베이지 띠가 차로에 떠 보이던 것 → 보도 경계(입구 문) 앞에서 끝냄 */
+    if (path && !CAPQ && !CAP_MODE && (() => { /* 12-20 사용자: 영장산 정상 가는 길의 돌길(OSM 등산로를 보도블록 띠로 그린 것) 치움 — 등산로 흙길(trail.js)만 남김. 촬영(?cap)은 그대로 */
+      const TR = [[-174, -40], [-190, -50], [-215, -58], [-244, -64], [-247, -90], [-250, -120], [-255, -150], [-258, -180], [-259, -210], [-260, -240], [-262, -266], [-276, -262], [-290, -258], [-314, -259], [-337, -259], [-353, -248], [-378, -236], [-389, -235], [-404, -236], [-420, -232], [-434, -225]];
+      const dS = (x, z) => { let m = 1e9; for (let i = 1; i < TR.length; i++) { const [ax, az] = TR[i - 1], [bx, bz] = TR[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return m; };
+      let n = 0; for (const q of r.p) if (dS(q[0], q[1]) < 14) n++; return n >= Math.max(2, r.p.length * .5); })()) continue;
     if (path) { const EDp = DESK && !CAPQ && !CAP_MODE; ribbon(r.p, Math.max(1.6, r.w) + (EDp ? 1 : 0), 'walk', .32, false, -1, EDp); continue; } /* 걷기 화면: 지형 그림에 칠한 길 색이 0.6m 칸이라 띠 둘레로 물결치듯 번져 보이던 것 → 띠를 양쪽 0.5m 넓혀 덮음(곧은 테두리) */
     const main = CUT.M.length && r.w >= 14 && [r.p[0], r.p[r.p.length - 1]].some(q => Math.hypot(q[0] - CUT.M[0][0], q[1] - CUT.M[0][1]) < 25);
     if (r.k === 'secondary_link' && CUT.M.length && r.p.some(q => Math.hypot(q[0] + 157, q[1] - 1) < 3 || Math.hypot(q[0] + 166, q[1] - 41) < 3)) continue; /* 서쪽 연결로도 따로 그린 서쪽 2차로로 대신 */ /* 11-16 사용자 지적(터널 쪽 실선 끊김): 단지 쪽 연결로(OSM 7m)가 따로 그린 진입 차로·북서쪽 차로와 1~2m 비껴 겹쳐 선이 두 벌로 엇갈림 → 그리지 않음 */

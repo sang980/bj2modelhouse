@@ -24,7 +24,7 @@ export function initCatCare(T, D) {
   let pushT = 0; const save = () => { st.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} clearTimeout(pushT); pushT = setTimeout(() => { if (!tok() || !SERVER) return; fetch(SERVER + '/hd', { method: 'PUT', headers: { Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' }, body: JSON.stringify({ k: SK, v: JSON.stringify(st), at: st.at }) }).catch(() => {}); }, 1500); };
   /* 회원 계정 것과 맞추기: 더 새것을 씀 */
   if (tok() && SERVER) fetch(SERVER + '/hd?k=' + SK, { headers: { Authorization: 'Bearer ' + tok() } }).then(r => r.status === 200 ? r.json() : null).then(j => { const s = j && j[SK]; if (!s || !s.v) { if (st.at) save(); return; }
-    if (s.at > (st.at || 0)) { try { const n = JSON.parse(s.v); if (n && n.c) { st = n; decay(); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} paint(true); } } catch (e) {} } else if (st.at > s.at) save(); }).catch(() => {});
+    if (s.at > (st.at || 0)) { try { const n = JSON.parse(s.v); if (n && n.c) { const M = new Map(); for (const e of [...(st.log || []), ...(n.log || [])]) if (Array.isArray(e)) M.set(e[0] + ':' + e[1], e); n.log = [...M.values()].sort((a, b) => a[1] - b[1]).slice(-3000); st = n; decay(); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} paint(true); } } catch (e) {} } else if (st.at > s.at) { try { const n = JSON.parse(s.v), M = new Map(); for (const e of [...(n.log || []), ...(st.log || [])]) if (Array.isArray(e)) M.set(e[0] + ':' + e[1], e); st.log = [...M.values()].sort((a, b) => a[1] - b[1]).slice(-3000); } catch (e) {} save(); } }).catch(() => {});
 
   const lv = h => LV.find(([m]) => h >= m)[1];
   const hearts = h => { const n = Math.round(h / 20); return '♥'.repeat(n) + '♡'.repeat(5 - n); };
@@ -58,7 +58,7 @@ export function initCatCare(T, D) {
   let near = null, follow = null, trail = [];
 
   function feed(k) { const r = rec(k.i), t = day(); if (r.fd === t) { toast(k.name + '는 오늘 벌써 먹었어요. 내일 또 와 주세요!'); return; }
-    const yest = day(Date.now() - DAYMS); r.sk = r.fd === yest ? (r.sk || 0) + 1 : 1; r.fd = t; r.dc = 0; const add = 8 + Math.min(4, r.sk - 1); r.h = Math.min(100, r.h + add); save();
+    const yest = day(Date.now() - DAYMS); r.sk = r.fd === yest ? (r.sk || 0) + 1 : 1; r.fd = t; r.dc = 0; const add = 8 + Math.min(4, r.sk - 1); r.h = Math.min(100, r.h + add); /* 12-20 사용자: 밥 준 기록도 모두 서버에(회원 계정 mh:cat) — 최근 3000번까지 */ (st.log = st.log || []).push([k.i, Date.now()]); if (st.log.length > 3000) st.log.splice(0, st.log.length - 3000); save();
     const c = k.c.C, f = c.rotation.y; if (k.bowl) { k.bowl.parent.remove(k.bowl); } const b = new T.Group(); b.add(new T.Mesh(bowlGeo, bowlMat)); const kb = new T.Mesh(kibGeo, kibMat); kb.scale.set(1, .35, 1); kb.position.y = .012; b.add(kb); b.position.set(c.position.x + Math.sin(f) * .3, c.position.y + .02, c.position.z + Math.cos(f) * .3); c.parent.add(b); k.bowl = b; k.bowlT = 25; k.eat = 6;
     heartsUp(c.position.x, c.position.y, c.position.z); const L0 = lv(r.h - add), L1 = lv(r.h);
     toast(L1 !== L0 ? '🐱 ' + k.name + '와(과) ' + L1 + ' 사이가 됐어요!' + (L1 === '단짝' ? ' 이제 같이 산책할 수 있어요' : '') : '🐱 ' + k.name + ' 냠냠! ♥+' + add + (r.sk > 1 ? ' (' + r.sk + '일 연속)' : '')); paint(true); }
@@ -72,8 +72,10 @@ export function initCatCare(T, D) {
     const sig = [k.i, r.h, fedNow, follow === k, fedToday()].join(); if (!force && sig === last && !card.hidden) return; last = sig;
     if (!card.parentNode) host().append(card); card.hidden = false;
     card.innerHTML = `<b>🐱 ${k.name}</b> · ${l}<div class="h">${hearts(r.h)} <span style="color:#7a716a;font-size:12px">${r.h}/100</span></div><div class="s">${fedNow ? '오늘 밥 먹었어요' + (r.sk > 1 ? ' · ' + r.sk + '일 연속' : '') : '배고파요! 밥을 주세요'} · 오늘 밥 준 고양이 ${fedToday()}/${cats.length}</div>
-      <div class="r"><button type="button" data-a="f"${fedNow ? ' disabled' : ''}>밥 주기${matchMedia('(pointer: coarse)').matches ? '' : ' (G)'}</button>${can || follow === k ? `<button type="button" class="g" data-a="w">${follow === k ? '집에 데려다 주기' : '같이 산책'}</button>` : `<button type="button" class="g" disabled title="단짝(♥70)이 되면 같이 산책할 수 있어요">산책은 단짝부터</button>`}</div>`;
-    card.querySelector('[data-a=f]').onclick = () => feed(k); const w = card.querySelector('[data-a=w]'); if (w && !w.disabled) w.onclick = () => walkWith(k); }
+      <div class="r"><button type="button" data-a="f"${fedNow ? ' disabled' : ''}>밥 주기${matchMedia('(pointer: coarse)').matches ? '' : ' (G)'}</button>${can || follow === k ? `<button type="button" class="g" data-a="w">${follow === k ? '집에 데려다 주기' : '같이 산책'}</button>` : `<button type="button" class="g" disabled title="단짝(♥70)이 되면 같이 산책할 수 있어요">산책은 단짝부터</button>`}<button type="button" class="g" data-a="l">밥 준 기록</button></div><div class="lg" hidden style="margin-top:6px;max-height:120px;overflow:auto;font-size:12px;color:#5d554e"></div>`;
+    card.querySelector('[data-a=f]').onclick = () => feed(k); card.querySelector('[data-a=l]').onclick = () => { const box = card.querySelector('.lg'); box.hidden = !box.hidden; if (box.hidden) return; const L = (st.log || []).filter(e => e[0] === k.i).slice(-30).reverse();
+      box.textContent = ''; const h = document.createElement('div'); h.style.fontWeight = '700'; h.textContent = k.name + '에게 밥 준 횟수 ' + (st.log || []).filter(e => e[0] === k.i).length + '번' + (tok() ? ' · 회원 계정에 저장됨' : ' · 로그인하면 회원 계정에 저장돼요'); box.append(h);
+      if (!L.length) { const d = document.createElement('div'); d.textContent = '아직 기록이 없어요'; box.append(d); } for (const e of L) { const d = document.createElement('div'); d.textContent = '🍚 ' + new Date(e[1]).toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }); box.append(d); } }; const w = card.querySelector('[data-a=w]'); if (w && !w.disabled) w.onclick = () => walkWith(k); }
 
   addEventListener('keydown', e => { if (e.code === 'KeyG' && near && window.__walkOn && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) feed(near); });
 

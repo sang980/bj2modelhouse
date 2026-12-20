@@ -36,6 +36,7 @@ textarea{resize:vertical;min-height:110px}
 .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.acts .p{flex:1}
 #msg{min-height:20px;font-size:13px;margin-top:8px;color:var(--blue)}#msg.e{color:var(--red)}
 .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.pick button{padding:7px 11px;font-size:13px}.pick button.on2{background:var(--blue);color:#fff}.day.rng{background:#f1f5fb}.chip.cont{opacity:.6}.b-end{background:#f3e3e1;color:#8a3a2f}
 .list{margin-top:16px}
 .note{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin:8px 0}
 .note .t{flex:1;min-width:0}.note b{display:block}.note small{color:var(--muted)}.note p{margin:4px 0 0;white-space:pre-wrap;font-size:14px;color:#3b3e44}
@@ -59,7 +60,7 @@ textarea{resize:vertical;min-height:110px}
         <div class="cal-h"><button type="button" id="pm" aria-label="이전 달">◀</button><b id="ym"></b><button type="button" id="nm" aria-label="다음 달">▶</button><button type="button" id="td">오늘</button></div>
         <div class="grid" id="dows"></div>
         <div class="grid" id="days" style="margin-top:4px"></div>
-        <p class="hint">날짜를 누르면 그날로 게시 날짜가 정해져요. 칸 안의 공지를 누르면 고칠 수 있어요. 점선 = 예약(아직 안 붙음)</p>
+        <p class="hint">날짜를 누르면 그날로 게시 시작(또는 종료) 날짜가 정해져요. 칸 안의 공지를 누르면 고칠 수 있어요. 점선 = 예약(아직 안 붙음)</p>
       </section>
       <section class="c">
         <h2 id="fh">새 공지 쓰기</h2>
@@ -68,7 +69,9 @@ textarea{resize:vertical;min-height:110px}
           <input id="t" maxlength="24" placeholder="예: 12월 승강기 정기 점검" required>
           <label for="b">내용 <small id="bn" style="font-weight:400;color:var(--muted)">0/300</small></label>
           <textarea id="b" maxlength="300" placeholder="게시판 종이에 적힐 내용"></textarea>
-          <div class="row"><div><label for="d">게시 날짜</label><input id="d" type="date" required></div><div><label for="h">게시 시간</label><input id="h" type="time" required></div></div>
+          <div class="row"><div><label for="d">게시 시작 날짜</label><input id="d" type="date" required></div><div><label for="h">시작 시간</label><input id="h" type="time" required></div></div>
+          <div class="row"><div><label for="ed">게시 종료 날짜 <small style="font-weight:400;color:var(--muted)">(비우면 계속)</small></label><input id="ed" type="date"></div><div><label for="eh">종료 시간</label><input id="eh" type="time"></div></div>
+          <div class="pick" style="display:flex;gap:6px;margin-top:8px;font-size:13px" role="group" aria-label="달력에서 고를 날짜"><span style="align-self:center;color:var(--muted)">달력을 누르면:</span><button type="button" id="ps" class="on2">시작 날짜</button><button type="button" id="pe">종료 날짜</button></div>
           <label>종이 색</label><div class="cols" id="cols"></div>
           <div class="acts"><button class="p" id="save">게시판에 붙이기</button><button type="button" id="new">새로 쓰기</button><button type="button" class="x" id="del" hidden>떼기</button></div>
           <div id="msg" role="status"></div>
@@ -87,7 +90,10 @@ const COL = ['#ffffff', '#fff6c8', '#e7f1ff', '#fde8e8', '#e6f5e1', '#efe6fb'], 
 const ERR = { off: '서버에 관리자 비밀번호(ADMIN_KEY)가 아직 없어요.', key: '비밀번호가 맞지 않아요.', wait: '여러 번 틀려 1시간 동안 잠겼어요.' };
 const pad = n => String(n).padStart(2, '0'), ymd = t => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }, hm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const when = t => new Date(t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
-let key = sessionStorage.getItem('bjAdm') || '', notes = [], col = 0, edit = null, view = new Date(), sel = ymd(Date.now());
+let key = sessionStorage.getItem('bjAdm') || '', notes = [], col = 0, edit = null, view = new Date(), sel = ymd(Date.now()), pickEnd = false;
+const setPick = v => { pickEnd = v; $('ps').classList.toggle('on2', !v); $('pe').classList.toggle('on2', v); };
+$('ps').onclick = () => setPick(false); $('pe').onclick = () => setPick(true);
+const endOf = q => q.e > 0 ? q.e : 0;
 view.setDate(1);
 
 async function api(d) {
@@ -105,8 +111,9 @@ function cal() {
   for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const k = ymd(d), c = el('div', null, 'day');
     if (d.getMonth() !== view.getMonth()) c.classList.add('out'); if (k === today) c.classList.add('today'); if (k === sel) c.classList.add('sel'); if (d.getDay() === 0) c.classList.add('sun'); if (d.getDay() === 6) c.classList.add('sat');
     c.append(el('span', d.getDate(), 'n'));
-    notes.filter(q => ymd(q.p) === k).sort((a, b) => a.p - b.p).forEach(q => { const ch = el('span', hm(q.p) + ' ' + q.t, 'chip' + (q.p > now ? ' wait' : '')); ch.style.background = COL[q.c] || '#fff'; ch.title = q.t; ch.onclick = e => { e.stopPropagation(); load(q); }; c.append(ch); });
-    c.onclick = () => { sel = k; $('d').value = k; if (!$('h').value) $('h').value = '09:00'; cal(); };
+    const ds = new Date(d).setHours(0, 0, 0, 0), de = ds + 864e5; if ($('d').value && k >= $('d').value && k <= ($('ed').value || $('d').value)) c.classList.add('rng');
+    notes.filter(q => q.p < de && (endOf(q) ? endOf(q) > ds : ymd(q.p) === k)).sort((a, b) => a.p - b.p).slice(0, 3).forEach(q => { const first = ymd(q.p) === k, ch = el('span', (first ? hm(q.p) + ' ' : '… ') + q.t, 'chip' + (q.p > now ? ' wait' : '') + (first ? '' : ' cont')); ch.style.background = COL[q.c] || '#fff'; ch.title = q.t; ch.onclick = e => { e.stopPropagation(); load(q); }; c.append(ch); });
+    c.onclick = () => { if (pickEnd) { if (k < $('d').value) { msg('종료 날짜는 시작 날짜보다 뒤여야 해요.', 1); return; } $('ed').value = k; if (!$('eh').value) $('eh').value = '23:59'; msg(''); } else { sel = k; $('d').value = k; if (!$('h').value) $('h').value = '09:00'; if ($('ed').value && $('ed').value < k) $('ed').value = ''; setPick(true); } cal(); };
     box.append(c); }
 }
 $('pm').onclick = () => { view.setMonth(view.getMonth() - 1); cal(); };
@@ -119,25 +126,26 @@ const paintCols = () => [...$('cols').children].forEach((b, i) => b.classList.to
 
 /* 쓰기·고치기 */
 const cnt = () => { $('tn').textContent = $('t').value.length + '/24'; $('bn').textContent = $('b').value.length + '/300'; };
-$('t').oninput = cnt; $('b').oninput = cnt;
+$('t').oninput = cnt; $('b').oninput = cnt; $('d').onchange = () => { sel = $('d').value; cal(); }; $('ed').onchange = () => cal();
 function fresh() { edit = null; $('fh').textContent = '새 공지 쓰기'; $('save').textContent = '게시판에 붙이기'; $('del').hidden = true; $('t').value = ''; $('b').value = ''; col = 0; paintCols();
-  const n = new Date(); n.setMinutes(Math.ceil(n.getMinutes() / 10) * 10, 0, 0); $('d').value = sel; $('h').value = hm(n); cnt(); }
-function load(q) { edit = q; sel = ymd(q.p); $('fh').textContent = '공지 고치기'; $('save').textContent = '고친 내용 저장'; $('del').hidden = false; $('t').value = q.t; $('b').value = q.b || ''; col = q.c || 0; paintCols(); $('d').value = ymd(q.p); $('h').value = hm(q.p); cnt(); cal(); msg(''); $('t').focus(); }
+  const n = new Date(); n.setMinutes(Math.ceil(n.getMinutes() / 10) * 10, 0, 0); $('d').value = sel; $('h').value = hm(n); $('ed').value = ''; $('eh').value = ''; setPick(false); cnt(); }
+function load(q) { edit = q; sel = ymd(q.p); $('fh').textContent = '공지 고치기'; $('save').textContent = '고친 내용 저장'; $('del').hidden = false; $('t').value = q.t; $('b').value = q.b || ''; col = q.c || 0; paintCols(); $('d').value = ymd(q.p); $('h').value = hm(q.p); $('ed').value = endOf(q) ? ymd(q.e) : ''; $('eh').value = endOf(q) ? hm(q.e) : ''; setPick(false); cnt(); cal(); msg(''); $('t').focus(); }
 $('new').onclick = () => { fresh(); msg(''); };
 $('f').onsubmit = async e => { e.preventDefault(); const t = $('t').value.trim(); if (!t) return msg('제목을 적어 주세요.', 1);
-  const p = new Date($('d').value + 'T' + ($('h').value || '09:00')).getTime(); if (!Number.isFinite(p)) return msg('게시 날짜와 시간을 골라 주세요.', 1);
+  const p = new Date($('d').value + 'T' + ($('h').value || '09:00')).getTime(); if (!Number.isFinite(p)) return msg('게시 시작 날짜와 시간을 골라 주세요.', 1);
+  const en = $('ed').value ? new Date($('ed').value + 'T' + ($('eh').value || '23:59')).getTime() : 0; if (en && !(en > p)) return msg('종료 시각은 시작 시각보다 뒤여야 해요.', 1);
   $('save').disabled = true; msg('저장하는 중…');
-  try { await api({ op: 'note', t, b: $('b').value, c: col, p, nid: edit ? edit.id : undefined }); msg(p > Date.now() ? when(p) + '에 게시판에 붙어요.' : '게시판에 붙였어요. (단지에서는 1분 안에 보여요)'); fresh(); draw(); }
+  try { await api({ op: 'note', t, b: $('b').value, c: col, p, e: en, nid: edit ? edit.id : undefined }); msg((p > Date.now() ? when(p) + '에 게시판에 붙어요' : '게시판에 붙였어요 (단지에서는 1분 안에 보여요)') + (en ? ' · ' + when(en) + '에 떨어져요.' : '.')); fresh(); draw(); }
   catch (er) { msg(er.message, 1); if (er.code === 'key') lock(); } finally { $('save').disabled = false; } };
 $('del').onclick = async () => { if (!edit || !confirm('“' + edit.t + '” 공지를 게시판에서 뗄까요?')) return;
   try { await api({ op: 'unnote', nid: edit.id }); msg('공지를 뗐어요.'); fresh(); draw(); } catch (er) { msg(er.message, 1); } };
 
 /* 목록 */
-function draw() { cal(); const L = $('list'); L.replaceChildren(); const now = Date.now(), on = notes.filter(q => q.p <= now).sort((a, b) => b.p - a.p), wait = notes.filter(q => q.p > now).sort((a, b) => a.p - b.p);
+function draw() { cal(); const L = $('list'); L.replaceChildren(); const now = Date.now(), ended = q => endOf(q) && endOf(q) <= now, on = notes.filter(q => q.p <= now && !ended(q)).sort((a, b) => b.p - a.p), wait = notes.filter(q => q.p > now).sort((a, b) => a.p - b.p), old = notes.filter(q => q.p <= now && ended(q)).sort((a, b) => b.e - a.e);
   if (!notes.length) { L.append(el('p', '아직 공지가 없어요. 게시판에는 기본 안내 그림이 보여요.', 'hint')); return; }
-  const row = (q, b, bc) => { const d = el('div', null, 'note'); d.style.background = COL[q.c] || '#fff'; const t = el('div', null, 't'), h = el('b'); h.append(el('span', b, 'badge ' + bc), q.t); t.append(h, el('small', when(q.p))); if (q.b) t.append(el('p', q.b));
+  const row = (q, b, bc) => { const d = el('div', null, 'note'); d.style.background = COL[q.c] || '#fff'; const t = el('div', null, 't'), h = el('b'); h.append(el('span', b, 'badge ' + bc), q.t); t.append(h, el('small', when(q.p) + ' ~ ' + (endOf(q) ? when(q.e) : '계속'))); if (q.b) t.append(el('p', q.b));
     const ed = el('button', '고치기'); ed.type = 'button'; ed.onclick = () => { load(q); scrollTo({ top: 0, behavior: 'smooth' }); }; d.append(t, ed); L.append(d); };
-  wait.forEach(q => row(q, '예약', 'b-wait')); on.forEach((q, i) => row(q, i < 6 ? '게시 중' : '내려감', i < 6 ? 'b-on' : 'b-old')); }
+  wait.forEach(q => row(q, '예약', 'b-wait')); on.forEach((q, i) => row(q, i < 6 ? '게시 중' : '내려감', i < 6 ? 'b-on' : 'b-old')); old.forEach(q => row(q, '종료', 'b-end')); }
 
 /* 들어가기 */
 function lock() { key = ''; sessionStorage.removeItem('bjAdm'); $('app').hidden = true; $('login').hidden = false; $('lk').focus(); }
