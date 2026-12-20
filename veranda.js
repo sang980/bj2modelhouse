@@ -73,7 +73,9 @@ export function initVeranda(o) {
   const potProf = [[0, .006], [.096, .006], [.1, .002], [.106, 0], [.112, .004], [.114, .014], [.139, .194], [.142, .2], [.156, .202], [.162, .209], [.165, .23], [.163, .244], [.157, .25], [.149, .249], [.146, .242]].map(([r, y]) => new T.Vector2(r, y));
   const potG = new T.LatheGeometry(potProf, LITE ? 40 : 72), potIn = new T.CylinderGeometry(.146, .111, .236, LITE ? 40 : 72, 1, true);
   const trayG = new T.LatheGeometry([[0, 0], [.122, 0], [.128, .003], [.143, .021], [.148, .027], [.145, .03], [.139, .028], [.128, .009], [0, .009]].map(([r, y]) => new T.Vector2(r, y)), LITE ? 40 : 72);
-  const soilG = new T.LatheGeometry([[0, .014], [.05, .013], [.1, .009], [.13, .004], [.146, 0]].map(([r, y]) => new T.Vector2(r, y)), LITE ? 40 : 72); { const P2 = soilG.attributes.position, U = soilG.attributes.uv; for (let k = 0; k < P2.count; k++) U.setXY(k, P2.getX(k) / .3 + .5, P2.getZ(k) / .3 + .5); }
+  /* 12-20 루프 21(화분 식물): 흙 표면 — 매끈한 둔덕(고리 5개) → 고리 14개에 울퉁불퉁한 흙덩이 높낮이(가운데 살짝 볼록·벽 쪽은 화분 벽 따라 살짝 올라붙음), 그늘 쪽 법선 다시 계산 */
+  const soilG = new T.LatheGeometry(Array.from({ length: LITE ? 8 : 15 }, (_, q, A) => { const t = q / ((LITE ? 8 : 15) - 1), rr = .146 * t; return new T.Vector2(rr, .014 * (1 - t * t) + (t > .9 ? (t - .9) * .05 : 0)); }), LITE ? 40 : 72);
+  { const P2 = soilG.attributes.position, U = soilG.attributes.uv; for (let k = 0; k < P2.count; k++) { const x = P2.getX(k), z = P2.getZ(k), rr = Math.hypot(x, z); U.setXY(k, x / .3 + .5, z / .3 + .5); if (rr > .005 && rr < .14) P2.setY(k, P2.getY(k) + (Math.sin(x * 210 + 1.3) * Math.sin(z * 190 + .7) * .0024 + Math.sin(x * 470 + z * 380) * .0011) * Math.min(1, (.14 - rr) / .02)); } soilG.computeVertexNormals(); }
   const pebG = new T.IcosahedronGeometry(.0065, 1); { const P2 = pebG.attributes.position; for (let k = 0; k < P2.count; k++) { const f = .75 + ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1 * .4; P2.setXYZ(k, P2.getX(k) * f, P2.getY(k) * f * .6, P2.getZ(k) * f); } pebG.computeVertexNormals(); }
   potIn.translate(0, .126, 0);
   /* 돌림 모양 UV를 실제 길이 비율로(점 개수대로 나누면 긴 몸통이 그림의 얇은 띠만 써서 세로 줄무늬가 생기던 것) */
