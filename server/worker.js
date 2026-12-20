@@ -45,8 +45,6 @@ async function auth(req, env, url) {
   /* /me, /logout: 브라우저가 Authorization: Bearer 열쇠로 부름 */
   const o = apiOrigin(req, env); if (!o) return new Response('forbidden', { status: 403 });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-  /* 12-20 첫 페이지 입주 현황: GET /stats → { homes 우리 집 등록 세대, members 회원, total 892 } — 로그인 없이, 1분 캐시 */
-  if (seg[0] === 'stats') { if (req.method !== 'GET') return new Response('no', { status: 405, headers: cors(o) }); return Response.json(await users.stats(), { headers: { ...cors(o), 'Cache-Control': 'public, max-age=60' } }); }
   /* 12-19 우리 집 초대하기: GET /inv/코드 (집주인 별명·꾸민 집·방명록) · POST /inv/코드/p 집 안 위치·채팅 · POST /inv/코드/book 방명록 — 손님은 로그인 없이 */
   if (seg[0] === 'inv' && seg[1]) { const code = seg[1], tk = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/, ''), hh = /^[0-9a-f]{64}$/.test(tk) ? await sha(tk) : null;
     let d = {}; if (req.method === 'POST') { try { const t = await req.text(); if (t.length > 4000) throw 0; d = JSON.parse(t) || {}; } catch (e) { return Response.json({ err: 'bad' }, { status: 400, headers: cors(o) }); } }
@@ -81,9 +79,12 @@ export default {
       const o = apiOrigin(req, env); if (!o) return new Response('forbidden', { status: 403 }); const H = { ...cors(o), 'Access-Control-Allow-Headers': 'Content-Type, X-Key', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H }); if (req.method !== 'POST') return new Response('no', { status: 405, headers: H });
       let d = {}; try { d = await req.json(); } catch (e) { } d = { ...(d || {}), only: 'notes' }; if (d.op && d.op !== 'note' && d.op !== 'unnote') delete d.op;
-      const r = await town().fetch(new Request(new URL('/admin/api', url), { method: 'POST', headers: req.headers, body: JSON.stringify(d) })); return new Response(r.body, { status: r.status, headers: { ...H, 'Content-Type': 'application/json' } }); }
+      const r = await town().fetch(new Request(new URL('/admin/api', url), { method: 'POST', headers: req.headers, body: JSON.stringify(d) }));
+      /* 12-20 사용자: 입주 현황(우리 집 등록 세대·회원 수)은 관리자 페이지에서만 — 비밀번호가 맞은 답에만 붙임 */
+      if (r.ok) { let j = null; try { j = await r.clone().json(); } catch (e) { } if (j && !j.err) { try { j.st = await env.USERS.get(env.USERS.idFromName('users')).stats(); } catch (e) { } return Response.json(j, { headers: H }); } }
+      return new Response(r.body, { status: r.status, headers: { ...H, 'Content-Type': 'application/json' } }); }
     if (url.pathname === '/admin/api') { if (req.method !== 'POST' || (req.headers.get('Origin') && req.headers.get('Origin') !== url.origin)) return new Response('forbidden', { status: 403 }); return town().fetch(req); }
-    if (url.pathname.startsWith('/auth/') || url.pathname === '/me' || url.pathname === '/stats' || url.pathname === '/hd' || url.pathname === '/inv' || url.pathname.startsWith('/inv/') || url.pathname === '/logout') return auth(req, env, url);
+    if (url.pathname.startsWith('/auth/') || url.pathname === '/me' || url.pathname === '/hd' || url.pathname === '/inv' || url.pathname.startsWith('/inv/') || url.pathname === '/logout') return auth(req, env, url);
     if (url.pathname === '/admin') return new Response(ADMIN, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Robots-Tag': 'noindex' } });
     return new Response('단지 걷기 만남 서버가 켜져 있습니다.', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   },

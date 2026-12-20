@@ -43,6 +43,11 @@ textarea{resize:vertical;min-height:110px}
 .note .t{flex:1;min-width:0}.note b{display:block}.note small{color:var(--muted)}.note p{margin:4px 0 0;white-space:pre-wrap;font-size:14px;color:#3b3e44}
 .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;margin-right:6px;vertical-align:1px}
 .b-on{background:#e3f2e5;color:#2c6b39}.b-wait{background:#fff1d6;color:#8a5b00}.b-old{background:#eceae4;color:#77746c}
+/* 12-20 입주 현황 */
+.occ{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:16px}.occ[hidden]{display:none}
+.occ .ring{flex:none;width:112px;height:112px;position:relative}.occ .ring svg{width:100%;height:100%;transform:rotate(-90deg)}.occ circle{fill:none;stroke-width:12}.occ .bg{stroke:#e3ebf3}.occ .fg{stroke:var(--blue);stroke-linecap:round;transition:stroke-dasharray 1s ease}
+.occ .pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:23px;font-weight:700;color:var(--blue)}.occ .pct small{font-size:11px;font-weight:500;color:var(--muted);margin-top:3px}
+.occ .tx{flex:1 1 240px;min-width:0}.occ .big{font-size:18px;font-weight:700;margin:2px 0 4px}.occ .big b{color:var(--blue)}.occ .bar{height:8px;border-radius:99px;background:#e3ebf3;overflow:hidden;margin:8px 0 6px}.occ .bar i{display:block;height:100%;width:0;background:var(--blue);border-radius:99px;transition:width 1s ease}
 #login{max-width:340px;margin:60px auto;text-align:center}
 #login input{margin:10px 0}
 </style>
@@ -56,6 +61,10 @@ textarea{resize:vertical;min-height:110px}
     <div id="lmsg" class="hint" role="status"></div>
   </div>
   <div id="app" hidden>
+    <section class="c occ" id="occ" hidden aria-labelledby="occ-h">
+      <div class="ring" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="occArc" cx="60" cy="60" r="52" stroke-dasharray="0 327"/></svg><div class="pct"><span id="occPct">0%</span><small>입주 등록</small></div></div>
+      <div class="tx"><h2 id="occ-h" style="margin:0">우리 단지 입주 현황</h2><p class="big" id="occBig"></p><div class="bar" aria-hidden="true"><i id="occBar"></i></div><p class="hint" id="occNote"></p></div>
+    </section>
     <div class="wrap">
       <section class="c">
         <div class="cal-h"><button type="button" id="pm" aria-label="이전 달">◀</button><b id="ym"></b><button type="button" id="nm" aria-label="다음 달">▶</button><button type="button" id="td">오늘</button></div>
@@ -100,8 +109,13 @@ view.setDate(1);
 async function api(d) {
   const r = await (await fetch(SERVER + '/board/api', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Key': encodeURIComponent(key) }, body: JSON.stringify(d || {}) })).json();
   if (r.err) { const e = new Error((ERR[r.err] || r.err) + (r.left > 0 ? ' (' + r.left + '번 더 틀리면 잠겨요)' : '')); e.code = r.err; throw e; }
-  notes = r.notes || []; return r;
+  notes = r.notes || []; if (r.st) occ(r.st); return r;
 }
+/* 12-20 입주 현황: 회원 가입 후 우리 집(동·호)을 등록한 서로 다른 세대 ÷ 전체 892세대 — 관리자 페이지에서만 */
+function occ(d) { const tot = d.total || 892, n = Math.max(0, Math.min(tot, d.homes | 0)), p = n / tot * 100, ps = p > 0 && p < 1 ? p.toFixed(1) : String(Math.round(p)), C = 2 * Math.PI * 52;
+  $('occPct').textContent = ps + '%'; $('occBig').innerHTML = '전체 ' + tot.toLocaleString() + '세대 중 <b>' + n.toLocaleString() + '세대</b>가 우리 집을 등록했어요';
+  $('occNote').textContent = '회원 ' + (d.members | 0).toLocaleString() + '명 · 회원 가입 후 \'우리 집\'을 등록한 세대 수(한 집을 여러 명이 등록해도 1세대) · 1분마다 새로 고침'; $('occ').hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => { $('occArc').setAttribute('stroke-dasharray', (n ? Math.max(2, C * n / tot) : 0) + ' ' + C); $('occBar').style.width = Math.max(n ? .6 : 0, p) + '%'; })); }
 function msg(t, bad) { $('msg').textContent = t; $('msg').className = bad ? 'e' : ''; }
 
 /* 달력 */
@@ -154,7 +168,7 @@ $('lf').onsubmit = async e => { e.preventDefault(); key = $('lk').value; $('lmsg
 $('out').onclick = () => { sessionStorage.removeItem('bjAdm'); location.href = './'; };
 function start() { $('login').hidden = true; $('app').hidden = false; fresh(); draw(); }
 if (!key) lock(); else api({}).then(start).catch(er => { lock(); $('lmsg').textContent = er.message; });
-setInterval(() => { if (!$('app').hidden) draw(); }, 60000);
+setInterval(() => { if (!$('app').hidden) { draw(); api({}).catch(() => { }); } }, 60000);
 </script>
 </body>
 </html>
