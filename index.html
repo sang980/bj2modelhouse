@@ -170,6 +170,7 @@ function paintMy(m) { myInfo.innerHTML = ''; const k = m && m.nick && m.home && 
   else if (m && m.nick) myDesc.textContent = m.nick + '님, 아직 우리 집을 정하지 않았어요. 단추를 누르면 동·호수를 고르는 창이 떠요.';
   else myDesc.textContent = '단추 하나로 내 집에 바로 들어가요. 처음이면 우리 집 동·호수를 정하고 로그인(회원가입)하면, 다음부터는 바로 들어갑니다.'; }
 $('goMy').addEventListener('click', () => { if (window.__acct && window.__acct.goMyHome) window.__acct.goMyHome(); else document.getElementById('home-h').scrollIntoView({ behavior: 'smooth' }); });
+if (/[?&]my=1/.test(location.search)) { history.replaceState(null, '', location.pathname); let n = 0; const t = setInterval(() => { if ((window.__acct && window.__acct.goMyHome) || ++n > 20) { clearInterval(t); $('goMy').click(); } }, 150); } /* 12-20 단지 조감도 '우리 집 가기'에서 온 경우 */
 addEventListener('bj-account', e => paintMy(e.detail));
 paintMy(null);
 addEventListener('bj-account', e => { const h = e.detail && e.detail.home, k = h && h.match(/^(1\d\d)-(T?\d{3,4})$/); if (k && UNITS[k[1]]) { dongSel.value = k[1]; fillFl(k[2]); } });

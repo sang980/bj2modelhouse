@@ -99,6 +99,7 @@ body.unit #attr{display:none}
 </div>
 <div id="bar" class="panel" role="toolbar" aria-label="보기">
   <button id="fp1" disabled title="단지 가운데에서 내 캐릭터로 걸어 다니기">1인칭으로 보기</button>
+  <button id="goMyHome" type="button" title="우리 집(로그인·우리 집 설정한 동·호)으로 바로 들어가기">🏠 우리 집 가기</button>
   <span class="sep"></span>
   <button data-v="bird" class="on">조감도</button>
   <button data-v="top">위에서</button>
@@ -12156,6 +12157,11 @@ async function capHome(spec) { const LO1 = /[?&]lo=1/.test(location.search); /* 
   if (!CAP_MODE && parent === window) import('./realsky.js?v=' + Math.floor(Date.now() / 60000)).then(m => m.initRealSky()).catch(e => console.warn('realsky', e)); /* 12-19 사용자: 조감도 하늘을 실제 시간·날씨로 */
   import('./walk.js?v=' + Math.floor(Date.now() / 60000)).then(m => m.initWalk({ THREE, D: window.__danji, canvas, camera, controls })).catch(e => console.warn('walk', e)); /* 12-07 사용자: 단지 걷기(공동현관 자동문을 나오면 ?walk=동-호) */
 })();
+</script>
+<script type="module">
+/* 12-20 사용자: 단지 조감도에서 우리 집으로 바로 — 우리 집(동·호)이 정해져 있으면 그 집으로, 없으면 첫 화면 '우리 집 들어가기'(설정·로그인 안내) */
+import { homeInfo } from './homes.js';
+const b = document.getElementById('goMyHome'); if (b) b.addEventListener('click', e => { e.preventDefault(); let v = ''; try { v = localStorage.getItem('mh:home') || ''; } catch (er) { } const h = homeInfo(v); location.href = h ? h.url : 'index.html?my=1'; });
 </script>
 </body>
 </html>

@@ -57,6 +57,10 @@ export function initCatCare(T, D) {
   const fedToday = () => cats ? cats.filter(k => (st.c[k.i] || {}).fd === day()).length : 0;
   let near = null, follow = null, trail = [];
 
+  /* 12-20 사용자: 쓰다듬기 다시(카드 단추) — 캐릭터가 쪼그려 앉아 쓰다듬고, 2초 지나면 하루 3번까지 ♥+2 */
+  const petLeft = r => (r.pd === day() ? 3 - (r.pn || 0) : 3) > 0;
+  function pet(k) { const W = window.__walk, L = window.__cats, e = L && L.__e && L.__e.find(q => q.c === k.c); if (W && W.startAct && e && !W.act && !e.busy) { W.startAct(e); return; }
+    const rr = rec(k.i), t = day(); if (rr.pd !== t) { rr.pd = t; rr.pn = 0; } if (rr.pn < 3) { rr.pn++; rr.h = Math.min(100, rr.h + 2); save(); heartsUp(k.c.C.position.x, k.c.C.position.y, k.c.C.position.z); toast('🐱 ' + k.name + ' 골골골… ♥+2'); paint(true); } }
   function feed(k) { const r = rec(k.i), t = day(); if (r.fd === t) { toast(k.name + '는 오늘 벌써 먹었어요. 내일 또 와 주세요!'); return; }
     const yest = day(Date.now() - DAYMS); r.sk = r.fd === yest ? (r.sk || 0) + 1 : 1; r.fd = t; r.dc = 0; const add = 8 + Math.min(4, r.sk - 1); r.h = Math.min(100, r.h + add); /* 12-20 사용자: 밥 준 기록도 모두 서버에(회원 계정 mh:cat) — 최근 3000번까지 */ (st.log = st.log || []).push([k.i, Date.now()]); if (st.log.length > 3000) st.log.splice(0, st.log.length - 3000); save();
     const c = k.c.C, f = c.rotation.y; if (k.bowl) { k.bowl.parent.remove(k.bowl); } const b = new T.Group(); b.add(new T.Mesh(bowlGeo, bowlMat)); const kb = new T.Mesh(kibGeo, kibMat); kb.scale.set(1, .35, 1); kb.position.y = .012; b.add(kb); b.position.set(c.position.x + Math.sin(f) * .3, c.position.y + .02, c.position.z + Math.cos(f) * .3); c.parent.add(b); k.bowl = b; k.bowlT = 25; k.eat = 6;
@@ -69,11 +73,11 @@ export function initCatCare(T, D) {
 
   let last = '';
   function paint(force) { const k = near; if (!k) { if (!card.hidden) card.hidden = true; return; } const r = rec(k.i), fedNow = r.fd === day(), l = lv(r.h), can = r.h >= 70;
-    const sig = [k.i, r.h, fedNow, follow === k, fedToday()].join(); if (!force && sig === last && !card.hidden) return; last = sig;
+    const sig = [k.i, r.h, fedNow, follow === k, fedToday(), r.pn, r.pd].join(); if (!force && sig === last && !card.hidden) return; last = sig;
     if (!card.parentNode) host().append(card); card.hidden = false;
     card.innerHTML = `<b>🐱 ${k.name}</b> · ${l}<div class="h">${hearts(r.h)} <span style="color:#7a716a;font-size:12px">${r.h}/100</span></div><div class="s">${fedNow ? '오늘 밥 먹었어요' + (r.sk > 1 ? ' · ' + r.sk + '일 연속' : '') : '배고파요! 밥을 주세요'} · 오늘 밥 준 고양이 ${fedToday()}/${cats.length}</div>
-      <div class="r"><button type="button" data-a="f"${fedNow ? ' disabled' : ''}>밥 주기${matchMedia('(pointer: coarse)').matches ? '' : ' (G)'}</button>${can || follow === k ? `<button type="button" class="g" data-a="w">${follow === k ? '집에 데려다 주기' : '같이 산책'}</button>` : `<button type="button" class="g" disabled title="단짝(♥70)이 되면 같이 산책할 수 있어요">산책은 단짝부터</button>`}<button type="button" class="g" data-a="l">밥 준 기록</button></div><div class="lg" hidden style="margin-top:6px;max-height:120px;overflow:auto;font-size:12px;color:#5d554e"></div>`;
-    card.querySelector('[data-a=f]').onclick = () => feed(k); card.querySelector('[data-a=l]').onclick = () => { const box = card.querySelector('.lg'); box.hidden = !box.hidden; if (box.hidden) return; const L = (st.log || []).filter(e => e[0] === k.i).slice(-30).reverse();
+      <div class="r"><button type="button" data-a="f"${fedNow ? ' disabled' : ''}>밥 주기${matchMedia('(pointer: coarse)').matches ? '' : ' (G)'}</button><button type="button" data-a="p"${petLeft(r) ? '' : ' disabled title="쓰다듬기는 하루 3번까지 ♥+2"'}>쓰다듬기 ${petLeft(r) ? '♥+2' : '내일 또'}</button>${can || follow === k ? `<button type="button" class="g" data-a="w">${follow === k ? '집에 데려다 주기' : '같이 산책'}</button>` : `<button type="button" class="g" disabled title="단짝(♥70)이 되면 같이 산책할 수 있어요">산책은 단짝부터</button>`}<button type="button" class="g" data-a="l">밥 준 기록</button></div><div class="lg" hidden style="margin-top:6px;max-height:120px;overflow:auto;font-size:12px;color:#5d554e"></div>`;
+    card.querySelector('[data-a=f]').onclick = () => feed(k); { const pb = card.querySelector('[data-a=p]'); if (pb && !pb.disabled) pb.onclick = () => pet(k); } card.querySelector('[data-a=l]').onclick = () => { const box = card.querySelector('.lg'); box.hidden = !box.hidden; if (box.hidden) return; const L = (st.log || []).filter(e => e[0] === k.i).slice(-30).reverse();
       box.textContent = ''; const h = document.createElement('div'); h.style.fontWeight = '700'; h.textContent = k.name + '에게 밥 준 횟수 ' + (st.log || []).filter(e => e[0] === k.i).length + '번' + (tok() ? ' · 회원 계정에 저장됨' : ' · 로그인하면 회원 계정에 저장돼요'); box.append(h);
       if (!L.length) { const d = document.createElement('div'); d.textContent = '아직 기록이 없어요'; box.append(d); } for (const e of L) { const d = document.createElement('div'); d.textContent = '🍚 ' + new Date(e[1]).toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }); box.append(d); } }; const w = card.querySelector('[data-a=w]'); if (w && !w.disabled) w.onclick = () => walkWith(k); }
 
