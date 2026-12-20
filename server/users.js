@@ -23,6 +23,8 @@ export class Users extends DurableObject {
     this.pres = new Map(); this.chat = new Map();
   }
   one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
+  /* 12-20 사용자 '첫 페이지에 입주 현황': 우리 집(동·호)을 등록한 서로 다른 세대 수와 회원 수만 셈(누가 어느 집인지는 내보내지 않음) */
+  stats() { const a = this.one("SELECT COUNT(DISTINCT home) AS n FROM users WHERE home IS NOT NULL AND home != ''"), b = this.one('SELECT COUNT(*) AS n FROM users'); return { homes: Math.min(892, (a && a.n) | 0), members: (b && b.n) | 0, total: 892 }; }
   /* 로그인 시작: 10분짜리 확인값(state) */
   newState(s, p, r) { const now = Date.now(); this.sql.exec('DELETE FROM st WHERE exp < ?', now); this.sql.exec('DELETE FROM sess WHERE exp < ?', now); this.sql.exec('INSERT INTO st VALUES(?,?,?,?)', s, p, r, now + 10 * 60e3); return true; }
   takeState(s) { const r = this.one('SELECT p, r, exp FROM st WHERE s = ?', s); if (r) this.sql.exec('DELETE FROM st WHERE s = ?', s); return r && r.exp > Date.now() ? { p: r.p, r: r.r } : null; }
