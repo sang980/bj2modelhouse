@@ -24,7 +24,16 @@ export class Users extends DurableObject {
   }
   one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
   /* 12-20 사용자: 관리자 페이지 입주 현황 — 우리 집(동·호)을 등록한 서로 다른 세대 수와 회원 수만 셈(누가 어느 집인지는 내보내지 않음) */
-  stats() { const a = this.one("SELECT COUNT(DISTINCT home) AS n FROM users WHERE home IS NOT NULL AND home != ''"), b = this.one('SELECT COUNT(*) AS n FROM users'); return { homes: Math.min(892, (a && a.n) | 0), members: (b && b.n) | 0, total: 892 }; }
+  stats() { const a = this.one("SELECT COUNT(DISTINCT home) AS n FROM users WHERE home IS NOT NULL AND home != ''"), b = this.one('SELECT COUNT(*) AS n FROM users'); return { homes: Math.min(892, (a && a.n) | 0), members: (b && b.n) | 0, total: 892, mem: this.memStats() }; }
+  /* 12-20 사용자 '관리자 페이지에 입주민 관리 — 총 회원 수 같은 통계': 숫자 묶음 + 최근 가입 20명(별명·가입·마지막 접속·집 등록 여부만, 동·호수와 로그인 회사는 안 보냄) */
+  memStats() { const now = Date.now(), K = 9 * 36e5, d0 = Math.floor((now + K) / DAY) * DAY - K, n = (q, ...v) => { const r = this.one(q, ...v); return (r && r.n) | 0; };
+    const r = { total: n('SELECT COUNT(*) AS n FROM users'), named: n("SELECT COUNT(*) AS n FROM users WHERE nick IS NOT NULL AND nick != ''"), withHome: n("SELECT COUNT(*) AS n FROM users WHERE home IS NOT NULL AND home != ''"),
+      newToday: n('SELECT COUNT(*) AS n FROM users WHERE ct >= ?', d0), new7: n('SELECT COUNT(*) AS n FROM users WHERE ct >= ?', d0 - 6 * DAY), new30: n('SELECT COUNT(*) AS n FROM users WHERE ct >= ?', d0 - 29 * DAY),
+      actToday: n('SELECT COUNT(*) AS n FROM users WHERE seen >= ?', d0), act7: n('SELECT COUNT(*) AS n FROM users WHERE seen >= ?', d0 - 6 * DAY), act30: n('SELECT COUNT(*) AS n FROM users WHERE seen >= ?', d0 - 29 * DAY), day: [], dong: [], recent: [] };
+    for (let i = 13; i >= 0; i--) { const s = d0 - i * DAY; r.day.push([s, n('SELECT COUNT(*) AS n FROM users WHERE ct >= ? AND ct < ?', s, s + DAY)]); }
+    for (const q of this.sql.exec("SELECT substr(home, 1, 3) AS d, COUNT(*) AS m, COUNT(DISTINCT home) AS h FROM users WHERE home IS NOT NULL AND home != '' GROUP BY d ORDER BY d").toArray()) r.dong.push([q.d, q.m | 0, q.h | 0]);
+    for (const q of this.sql.exec('SELECT nick, ct, seen, (home IS NOT NULL AND home != \'\') AS hm FROM users ORDER BY ct DESC LIMIT 20').toArray()) r.recent.push([q.nick || '', q.ct ? +q.ct : 0, q.seen ? +q.seen : 0, q.hm ? 1 : 0]);
+    return r; }
   /* 로그인 시작: 10분짜리 확인값(state) */
   newState(s, p, r) { const now = Date.now(); this.sql.exec('DELETE FROM st WHERE exp < ?', now); this.sql.exec('DELETE FROM sess WHERE exp < ?', now); this.sql.exec('INSERT INTO st VALUES(?,?,?,?)', s, p, r, now + 10 * 60e3); return true; }
   takeState(s) { const r = this.one('SELECT p, r, exp FROM st WHERE s = ?', s); if (r) this.sql.exec('DELETE FROM st WHERE s = ?', s); return r && r.exp > Date.now() ? { p: r.p, r: r.r } : null; }
