@@ -76,7 +76,7 @@ export class Room {
     } finally { a.busy = false; }
   }
   keep(a) { return { iph: a.iph, at: a.at, seen: a.seen, id: a.id, n: a.n, c: a.c, p: a.p }; }
-  okPos(p) { if (!Array.isArray(p) || p.length !== 5 || !p.every(Number.isFinite)) return null; const [x, y, z, w, s] = p; if (Math.abs(x) > 3000 || Math.abs(z) > 3000 || Math.abs(y) > 400) return null; const r = v => Math.round(v * 100) / 100; return [r(x), r(y), r(z), r(Math.atan2(Math.sin(w), Math.cos(w))), r(Math.max(0, Math.min(40, s)))]; }
+  okPos(p) { if (!Array.isArray(p) || p.length !== 5 || !p.every(Number.isFinite)) return null; const [x, y, z, w, s] = p; if (Math.abs(x) > 3000 || Math.abs(z) > 3000 || Math.abs(y) > 400) return null; const r = v => Math.round(v * 100) / 100; return [r(x), r(y), r(z), r(Math.atan2(Math.sin(w), Math.cos(w))), r(Math.max(0, Math.min(99, s)))]; } /* 12-20: 상태 칸 40까지만 받아 고양이 쓰다듬기(41)·자동차(60~)가 다른 주민에겐 앉은 자세(40)로 보이던 것 → 99까지 */
   pos(ws, a, raw) {
     if (!this.take(ws, 'p', 7, 14)) return; const p = this.okPos(raw); if (!p) return; a.p = p; a.k = (a.k || 0) + 1;
     const s = JSON.stringify({ t: 'p', id: a.id, p }), every = p[4] === 0 || a.k % 5 === 0;
