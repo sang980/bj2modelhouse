@@ -251,7 +251,7 @@ export function initLobby(o) {
       plane(.9, .12, keep(new T.MeshBasicMaterial({ map: labelTex('우편함', 256, 64, { bg: '#2f3237', fg: '#ffffff', size: .7 }) })), 0, 2.08, .01, 0, g); }
     /* 동 표시 + 게시판(오른쪽 벽) */
     { const g = new T.Group(); g.position.set(HW - .005, 0, -3.4); g.rotation.y = -Math.PI / 2; lobbyG.add(g); span(-.7, .7, 1.0, 1.9, 0, .03, M.wood, g);
-      plane(1.3, .8, keep(new T.MeshStandardMaterial({ map: (() => { /* 12-19 사용자: 관리자 페이지(입주민 게시판)에서 올린 공지가 한 장씩 붙음 — 최근 8개, 없으면 기본 안내 4장 */
+      const bdMesh = plane(1.3, .8, keep(new T.MeshStandardMaterial({ map: (() => { /* 12-19 사용자: 관리자 페이지(입주민 게시판)에서 올린 공지가 한 장씩 붙음 — 최근 8개, 없으면 기본 안내 4장 */
         const W = 1664, H = 1024, c = cnv(W, H), q = c.getContext('2d'), t = tex(c), COL = ['#ffffff', '#fff6c8', '#e7f1ff', '#fde8e8', '#e6f5e1', '#efe6fb'], ACC = ['#5b6472', '#c99a1c', '#3d6fa8', '#c0564f', '#4f8a43', '#7a5aa8'];
         /* 12-20 사용자: 공지는 A4 세로 전단지(1:1.414)로 최대 8장(4×2) */
         const wrap = (s, w, max) => { const out = []; for (const para of String(s || '').split('\n')) { let line = ''; for (const ch of para) { if (q.measureText(line + ch).width > w) { out.push(line); line = ch.trim() ? ch : ''; } else line += ch; } out.push(line); } if (out.length > max) { const L = out.slice(0, max); let k = L[max - 1]; while (k && q.measureText(k + '…').width > w) k = k.slice(0, -1); L[max - 1] = k + '…'; return L; } return out; };
@@ -271,6 +271,8 @@ export function initLobby(o) {
         draw(null);
         import('./meet-config.js').then(m => m.SERVER && fetch(m.SERVER + '/notes').then(r => r.json())).then(L => { if (Array.isArray(L) && L.length) draw(L); }).catch(() => { });
         return t; })(), roughness: .8 })), 0, 1.45, .032, 0, g);
+      /* 12-20 사용자: 엘리베이터 안(왼쪽 벽, 손잡이 위)에도 같은 게시판 — 같은 그림(공지 8장)을 함께 씀 */
+      span(-CAR_W, -CAR_W + .02, 1.1, 1.9, .16, 1.44, M.wood, carG); plane(1.17, .72, bdMesh.material, -CAR_W + .022, 1.5, .8, Math.PI / 2, carG);
       plane(.9, .45, keep(new T.MeshStandardMaterial({ map: labelTex(DONG + '동', 512, 256, { bg: '#2f3237', fg: '#f2efe8', size: .62 }), roughness: .5 })), 0, 2.3, .01, 0, g); }
     /* 로비 층 표시 + 화분 */
     plane(.5, .4, keep(new T.MeshStandardMaterial({ map: labelTex('1F', 256, 205, { bg: '#c9c2b6', fg: '#3a3833', size: .7 }), roughness: .6 })), -EL - .75, 1.62, -WT - .006, Math.PI, lobbyG);

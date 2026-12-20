@@ -3,29 +3,31 @@
    물을 안 주면 날마다 조금씩 마름(잎 색이 노랗게 → 갈색, 잎이 처짐) — 7일 동안 안 주면 완전히 죽음(치우고 새로 심기)
    저장: localStorage 'mh:veranda:동-호'(homesync로 계정 서버에 함께 저장), 초대 손님은 구경만 */
 const PLANTS = [
-  { k: 'monstera', n: '몬스테라', e: '🌿', d: '구멍 난 큰 잎이 시원한 열대 식물' },
-  { k: 'sansevieria', n: '산세베리아', e: '🪴', d: '곧게 서는 칼 모양 잎, 공기 정화' },
-  { k: 'stuckyi', n: '스투키', e: '🌵', d: '통통한 원통 잎, 키우기 쉬움' },
-  { k: 'rubber', n: '고무나무', e: '🌳', d: '반짝이는 둥근 잎의 작은 나무' },
-  { k: 'olive', n: '올리브나무', e: '🫒', d: '은빛 작은 잎, 크면 열매' },
-  { k: 'tomato', n: '방울토마토', e: '🍅', d: '다 자라면 빨간 열매가 열려요' },
-  { k: 'lettuce', n: '상추', e: '🥬', d: '꼬불꼬불 연두색 잎' },
-  { k: 'basil', n: '바질', e: '🌱', d: '향긋한 작은 잎 허브' },
-  { k: 'geranium', n: '제라늄', e: '🌺', d: '다 자라면 빨간 꽃송이' },
-  { k: 'sunflower', n: '해바라기', e: '🌻', d: '키가 쑥쑥, 다 자라면 큰 노란 꽃' }];
+  { k: 'monstera', f: 45, n: '몬스테라', e: '🌿', d: '구멍 난 큰 잎이 시원한 열대 식물' },
+  { k: 'sansevieria', f: 50, n: '산세베리아', e: '🪴', d: '곧게 서는 칼 모양 잎, 공기 정화' },
+  { k: 'stuckyi', f: 60, n: '스투키', e: '🌵', d: '통통한 원통 잎, 키우기 쉬움' },
+  { k: 'rubber', f: 40, n: '고무나무', e: '🌳', d: '반짝이는 둥근 잎의 작은 나무' },
+  { k: 'olive', f: 55, n: '올리브나무', e: '🫒', d: '은빛 작은 잎, 크면 열매' },
+  { k: 'tomato', f: 21, n: '방울토마토', e: '🍅', d: '다 자라면 빨간 열매가 열려요' },
+  { k: 'lettuce', f: 7, n: '상추', e: '🥬', d: '꼬불꼬불 연두색 잎' },
+  { k: 'basil', f: 10, n: '바질', e: '🌱', d: '향긋한 작은 잎 허브' },
+  { k: 'geranium', f: 28, n: '제라늄', e: '🌺', d: '다 자라면 빨간 꽃송이' },
+  { k: 'sunflower', f: 14, n: '해바라기', e: '🌻', d: '키가 쑥쑥, 다 자라면 큰 노란 꽃' }];
 const SLOTS = 3, DIE = 7; /* 12-19 사용자: 받침대는 화분 3개 길이, 소파·공기청정기와 안 겹치게 */
 const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
 /* 거실 창가 줄(도면 좌표): 창(바깥 +z) 안쪽 띠. [x0, x1, z] — 56T는 테라스 난간 쪽이 아니라 거실 창 바로 밖 */
 const SPOT = { '55a': [5.2, 8.75, 7.83], '55c': [5.2, 8.75, 7.83], '55b': [2.1, 5.75, 10.86], '56t': [5.3, 8.75, 8.55] }; /* 찾는 범위(도면 x0, x1, 창 안쪽 z) — 이 안에서 가구 없는 빈 곳 가운데 */
 const day = (t = Date.now()) => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / 864e5);
-const stageOf = g => g < 2 ? 0 : g < 5 ? 1 : g < 10 ? 2 : g < 14 ? 3 : 4, STN = ['새싹', '어린 식물', '자라는 중', '다 자람', '꽃·열매'];
+/* 12-20 사용자: 식물마다 자라는 기간이 다름 — 매일 물 주면 f일(짧은 것 상추 7일 ~ 긴 것 스투키 60일)에 다 자람 */
+const FULL = k => (PLANTS.find(p => p.k === k) || { f: 14 }).f, grow = q => Math.min(1, q.g / FULL(q.k));
+const stageOf = (g, k) => { const f = g / FULL(k); return f < .1 ? 0 : f < .35 ? 1 : f < .7 ? 2 : f < 1 ? 3 : 4; }, STN = ['새싹', '어린 식물', '자라는 중', '다 자람', '꽃·열매'];
 
 export function initVeranda(o) {
   const { THREE: T, scene, camera, canvas, WX, WZ, type } = o, guest = !!o.guest, KEY = 'mh:veranda:' + (o.home || 'demo-' + type), sp = SPOT[type]; if (!sp) return;
   const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && Array.isArray(d.p)) { if (d.p.length > SLOTS) { const k = d.p.filter(Boolean).slice(0, SLOTS); d.p = k; } while (d.p.length < SLOTS) d.p.push(null); return d; } } catch (e) { } return { v: 1, p: Array(SLOTS).fill(null) }; };
   let S = load(); const save = () => { if (guest) return; S.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
   /* 식물 상태: 마른 날수 d(마지막 물 준 날부터), 건강 h(1 → 0), 죽음 */
-  const st = q => { if (!q) return null; const d = Math.max(0, day() - q.w), dead = q.dead || d >= DIE, h = dead ? 0 : d <= 1 ? 1 : Math.max(0, 1 - (d - 1) / (DIE - 1)); return { d, dead, h, s: stageOf(q.g) }; };
+  const st = q => { if (!q) return null; const d = Math.max(0, day() - q.w), dead = q.dead || d >= DIE, h = dead ? 0 : d <= 1 ? 1 : Math.max(0, 1 - (d - 1) / (DIE - 1)); return { d, dead, h, s: stageOf(q.g, q.k) }; };
   /* 죽은 것은 굳혀 둠(나중에 물 줘도 살아나지 않음) */
   let ch = false; for (const q of S.p) if (q && !q.dead && day() - q.w >= DIE) { q.dead = 1; ch = true; } if (ch) save();
 
@@ -137,7 +139,7 @@ export function initVeranda(o) {
   const YEL = new T.Color(0xc8b24a), BRN = new T.Color(0x7d5a30), DED = new T.Color(0x5e4a33), cT = new T.Color();
   function paint(i) { const pt = pots[i], q = S.p[i]; if (pt.plant && (!q || pt.plant.k !== q.k || pt.plant.seed !== q.t0)) { pt.g.remove(pt.plant.P); pt.plant.P.traverse(m => { if (m.geometry && ![...LGc.values()].includes(m.geometry)) m.geometry.dispose(); }); pt.plant = null; }
     if (!q) return; if (!pt.plant) { pt.plant = build(q.k, q.t0 + i); pt.plant.seed = q.t0; pt.g.add(pt.plant.P); }
-    const s = st(q), p = pt.plant, gr = Math.min(1, q.g / 10), sc = (.35 + .95 * gr) * (s.dead ? .92 : 1) * ({ sunflower: .85, olive: 1.1, rubber: 1.1, stuckyi: 1.05 }[p.k] || 1.15); p.P.scale.setScalar(sc);
+    const s = st(q), p = pt.plant, gr = grow(q), sc = (.35 + .95 * gr) * (s.dead ? .92 : 1) * ({ sunflower: .85, olive: 1.1, rubber: 1.1, stuckyi: 1.05 }[p.k] || 1.15); p.P.scale.setScalar(sc);
     /* 색: 건강 1 초록 → .6 노랑 섞임 → 0 갈색 */
     if (s.dead) cT.copy(DED); else if (s.h > .6) cT.copy(p.base).lerp(YEL, (1 - s.h) / .4 * .35); else cT.copy(p.base).lerp(YEL, .35 + (.6 - s.h) / .6 * .3).lerp(BRN, (.6 - s.h) / .6 * .8);
     p.mat.color.copy(cT); p.mat.roughness = (p.k === 'rubber' ? .35 : .55) + (1 - s.h) * .35; if (p.extra.tint) p.extra.tint.color.copy(cT);
@@ -171,11 +173,11 @@ export function initVeranda(o) {
     let h = `<h3>🌱 ${guest ? '이웃의 베란다' : '우리 집 베란다'}</h3>${table ? '' : '<p class="sub" style="color:#b2452f">화분 테이블을 치워서 화분이 안 보여요. [전체 보기 → 인테리어]에서 \'화분 테이블\'을 다시 놓으면 돌아와요.</p>'}<p class="sub">${guest ? '집주인이 키우는 식물이에요.' : '하루에 한 번 물을 주면 자라요. 물을 안 주면 조금씩 마르고, 7일 동안 안 주면 죽어요.'}</p>`;
     S.p.forEach((q, i) => { const P = q && PLANTS.find(p => p.k === q.k);
       if (!q) { h += `<div class="vrS${sel === i ? ' on' : ''}" data-i="${i}"><div class="em">🪹</div><div class="tx"><b>${i + 1}번 화분 · 비어 있어요</b><small>${guest ? '' : '식물을 골라 심어 보세요'}</small></div>${guest ? '' : `<button data-plant="${i}">심기</button>`}</div>`; return; }
-      const s = st(q), [t, c] = status(q), g = Math.min(14, q.g);
+      const s = st(q), [t, c] = status(q), g = Math.min(FULL(q.k), q.g), FL = FULL(q.k);
       h += `<div class="vrS${sel === i ? ' on' : ''}" data-i="${i}"><div class="em">${s.dead ? '🥀' : P.e}</div><div class="tx"><b>${P.n} · ${s.dead ? '죽음' : STN[s.s]}</b><small style="color:${c}">${t}</small>
-        <div class="vrBar" title="자람 ${g}/14"><i style="width:${g / 14 * 100}%;background:#6aa84f"></i></div><div class="vrBar" title="물기"><i style="width:${s.h * 100}%;background:${c}"></i></div><small>물 준 날 ${q.g}일 · 심은 지 ${today - q.t0 + 1}일째</small></div>
+        <div class="vrBar" title="자람 ${g}/${FL}일"><i style="width:${g / FL * 100}%;background:#6aa84f"></i></div><div class="vrBar" title="물기"><i style="width:${s.h * 100}%;background:${c}"></i></div><small>물 준 날 ${q.g}일 / 다 자라려면 ${FL}일${q.g >= FL ? ' · 다 자랐어요' : ' · ' + (FL - q.g) + '일 더'} · 심은 지 ${today - q.t0 + 1}일째</small></div>
         ${guest ? '' : s.dead ? `<button class="dz" data-clear="${i}">치우기</button>` : q.w === today ? `<button class="g" disabled>💧 오늘 줌</button>` : `<button data-water="${i}">💧 물 주기</button>`}</div>`; });
-    if (!guest && S.pick != null) { h += `<p style="margin:10px 0 0"><b>${S.pick + 1}번 화분에 무엇을 심을까요?</b></p><div class="vrGrid">` + PLANTS.map(p => `<button data-k="${p.k}"><b>${p.e} ${p.n}</b><small>${p.d}</small></button>`).join('') + '</div>'; }
+    if (!guest && S.pick != null) { h += `<p style="margin:10px 0 0"><b>${S.pick + 1}번 화분에 무엇을 심을까요?</b></p><div class="vrGrid">` + PLANTS.map(p => `<button data-k="${p.k}"><b>${p.e} ${p.n}</b><small>${p.d} · 다 자라는 데 ${p.f}일</small></button>`).join('') + '</div>'; }
     h += `<div class="vrRow"><button class="g" data-go>베란다 앞으로 가기</button><button class="g" data-x>닫기</button></div>`;
     panel.innerHTML = h;
     panel.querySelectorAll('[data-plant]').forEach(b => b.onclick = () => { S.pick = +b.dataset.plant; render(); panel.scrollTop = 1e5; });
@@ -185,7 +187,7 @@ export function initVeranda(o) {
     panel.querySelectorAll('.vrS').forEach(r => r.addEventListener('mouseenter', () => { sel = +r.dataset.i; }));
     panel.querySelector('[data-go]').onclick = () => goFront(); panel.querySelector('[data-x]').onclick = close; }
   function water(i) { const q = S.p[i]; if (!q || st(q).dead || q.w === day()) return; const was = st(q).d; q.w = day(); q.g++; save(); paint(i); render(); paintBtn(); splash(i);
-    const P = PLANTS.find(p => p.k === q.k), s = stageOf(q.g); toast(was >= 2 ? `💧 ${jo(P.n, '이', '가')} 다시 살아나요!` : s !== stageOf(q.g - 1) ? `🎉 ${jo(P.n, '이', '가')} '${STN[s]}' 단계가 됐어요!` : `💧 ${P.n}에 물을 줬어요`); }
+    const P = PLANTS.find(p => p.k === q.k), s = stageOf(q.g, q.k); toast(was >= 2 ? `💧 ${jo(P.n, '이', '가')} 다시 살아나요!` : s !== stageOf(q.g - 1, q.k) ? `🎉 ${jo(P.n, '이', '가')} '${STN[s]}' 단계가 됐어요!` : `💧 ${P.n}에 물을 줬어요`); }
   /* 물 주기 효과: 물방울 몇 개가 떨어짐 */
   const drops = []; const dropM = new T.MeshBasicMaterial({ color: 0x8fd0ff, transparent: true, opacity: .8 }), dropG = new T.SphereGeometry(.012, 6, 5);
   function splash(i) { for (let k = 0; k < 14; k++) { const m = new T.Mesh(dropG, dropM); const wp = pots[i].g.getWorldPosition(new T.Vector3()); m.position.set(wp.x + (Math.random() - .5) * .16, wp.y + .9 + Math.random() * .3, wp.z + (Math.random() - .5) * .16); m.userData.v = 0; m.userData.y0 = wp.y + .42; G.add(m); drops.push(m); } if (!splash.on) { splash.on = 1; requestAnimationFrame(fall); } }
