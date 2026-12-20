@@ -110,7 +110,13 @@ export function initCafe(T, D) {
       cyl('amber', t.U + (four ? .22 : .12), yt + .04, t.N + (four ? .2 : .1), .03, .03, .07, 10); cyl('cream', t.U + (four ? .22 : .12), yt + .02, t.N + (four ? .2 : .1), .02, .02, .035, 8);
       box('metal', t.U - (four ? .25 : .16), yt + .045, t.N + (four ? .18 : .06), .1, .09, .035); box('white', t.U - (four ? .25 : .16), yt + .04, t.N + (four ? .18 : .06), .085, .075, .025);
       if (four) box('linen', t.U, yt + .002, t.N, .3, .004, .92); LAMP.push({ x: t.U + (four ? .22 : .12), y: yt + .08, z: -(t.N + (four ? .2 : .1)), I: .12, r: .35, c: [1, .7, .4] }); }
-    cyl('dark', t.U, Y0 + (RH + 2.18) / 2, t.N, .004, .004, RH - 2.18, 4); cyl('shade', t.U, Y0 + 2.12, t.N, .05, four ? .24 : .19, .2, 24, true); cyl('brass', t.U, Y0 + 2.23, t.N, .05, .05, .03, 12);
+    /* 12-20 루프 4(카페): 펜던트 — 곧은 원뿔 통 → 법랑 종 모양(어깨 둥글고 아래로 벌어짐, 겉 짙은 초록·안 흰 법랑), 말린 놋쇠 테, 놋쇠 소켓 2단, 굵은 천 전선·천장 받침 */
+    cyl('dark', t.U, Y0 + (RH + 2.3) / 2, t.N, .006, .006, RH - 2.3, 6); cyl('brass', t.U, Y0 + RH - .015, t.N, .055, .06, .03, 18);
+    { const R = four ? .24 : .19, prof = []; for (let q = 0; q <= 14; q++) { const tq = q / 14, y = .22 * (1 - tq), rr = .045 + (R - .045) * (1 - Math.cos(tq * Math.PI / 2)) * (.55 + .45 * tq); prof.push(new T.Vector2(rr, y)); }
+      const go = new T.LatheGeometry(prof, 32); go.translate(t.U, Y0 + 2.02, -t.N); add('shade', go);
+      const gi = new T.LatheGeometry(prof.map(v => new T.Vector2(v.x - .004, v.y - .003)).reverse(), 32); gi.translate(t.U, Y0 + 2.02, -t.N); add('white', gi);
+      const rim = new T.TorusGeometry(R + .002, .006, 6, 36); rim.rotateX(Math.PI / 2); rim.translate(t.U, Y0 + 2.02, -t.N); add('brass', rim); }
+    cyl('brass', t.U, Y0 + 2.26, t.N, .028, .032, .05, 16); cyl('brass', t.U, Y0 + 2.3, t.N, .014, .02, .04, 12);
     const bulb = new T.Mesh(new T.SphereGeometry(.05, 12, 8), new T.MeshBasicMaterial({ color: '#fff1cc', toneMapped: false })); bulb.position.set(t.U, Y0 + 2.04, -t.N); G.add(bulb);
     const pos = four ? [[0, -1], [0, 1], [-1, 0], [1, 0]] : [[0, -1], [0, 1]];
     pos.forEach(([du, dn], si) => { const off = four ? .78 : .7, U = t.U + du * off, N = t.N + dn * off, ry = Math.atan2(du, -dn); chair(U, N, ry, ti % 2 ? 'fab2' : 'fab');
