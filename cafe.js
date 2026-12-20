@@ -76,8 +76,10 @@ export function initCafe(T, D) {
   /* ── 유리 상점 앞(데크로 2.6m 내밈, 폭 4m): 검은 철 틀 격자 유리·나무 살 천장·매입등·자동 미닫이문(가운데 1.8m)·안쪽 나무 살 벽 ── */
   const VH = 2.7, VD = -PN;
   quad('floor', DU, Y0 + .012, PN / 2, PH * 2, VD, 'up'); quad('fab2', DU, Y0 + .02, PN + .75, 1.6, .9, 'up');
+  /* 12-20 루프 50(카페): 현관 매트 — 바닥에 붙은 천 판 → 짙은 고무 테두리(살짝 도톰) 두른 매트 */
+  for (const [u, n, w, d] of [[DU, PN + .75 - .475, 1.7, .05], [DU, PN + .75 + .475, 1.7, .05], [DU - .825, PN + .75, .05, .9], [DU + .825, PN + .75, .05, .9]]) box('dark', u, Y0 + .022, n, w, .02, d);
   for (let i = 0; i < 20; i++) box('oak', DU - PH + .1 + i * (PH * 2 - .2) / 19, Y0 + VH - .03, PN / 2, .06, .05, VD - .1); quad('dark', DU, Y0 + VH + .02, PN / 2, PH * 2, VD, 'down');
-  box('dark', DU, Y0 + VH + .14, PN / 2 - .15, PH * 2 + .5, .24, VD + .3); box('metal', DU, Y0 + .03, PN / 2, PH * 2 + .06, .06, VD + .02);
+  box('dark', DU, Y0 + VH + .14, PN / 2 - .15, PH * 2 + .5, .24, VD + .3); box('metal', DU, Y0 - .022, PN / 2, PH * 2 + .06, .06, VD + .02); /* 12-20 루프 50: 바닥 받침 철판이 현관 바닥 전체를 덮어(위면 +6cm) 마루·매트가 안 보이고 검게 보이던 것 → 바닥면 아래로 내림 */
   { const L0 = [[DU - PH, PN, DU - DOORW, PN], [DU + DOORW, PN, DU + PH, PN], [DU - PH, PN, DU - PH, 0], [DU + PH, PN, DU + PH, 0]];
     for (const [a, b, c, d] of L0) { const side = a === c, w = side ? Math.abs(d - b) : Math.abs(c - a), mu = (a + c) / 2, mn = (b + d) / 2; box('glass', mu, Y0 + 1.3, mn, side ? .025 : w, 2.5, side ? w : .025); const k = Math.max(1, Math.round(w / .95)); for (let j = 0; j <= k; j++) { const t = j / k; box('frame', a + (c - a) * t, Y0 + 1.33, b + (d - b) * t, .06, 2.64, .06); } box('frame', mu, Y0 + .08, mn, side ? .07 : w, .16, side ? w : .07); box('frame', mu, Y0 + 2.28, mn, side ? .05 : w, .05, side ? w : .05); } }
   box('frame', DU, Y0 + 2.28, PN, DOORW * 2, .1, .1); box('glass', DU, Y0 + 2.48, PN, DOORW * 2, .3, .025); box('frame', DU, Y0 + 2.65, PN, PH * 2, .07, .07);
