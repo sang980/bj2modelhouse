@@ -201,7 +201,12 @@ export function initVeranda(o) {
         for (let i = 0; i < n; i++) { const t = (i + 1) / n, bx = Math.sin(1.05) * .09 * t, by = -Math.cos(1.05) * .09 * t, side = i % 2 ? 1 : -1, pl = .018 + r() * .008;
           const pd = new T.Mesh(pedG, stemM); pd.position.set(bx, by, 0); pd.scale.set(1, pl, 1); pd.rotation.x = side * .5; tr.add(pd);
           const f = new T.Group(); f.position.set(bx, by - Math.cos(.5) * pl - .019, side * Math.sin(.5) * pl); f.scale.setScalar(.85 + r() * .25); const fr = new T.Mesh(tg, FM[Math.min(5, Math.max(0, Math.round(i * 5 / (n - 1)) - c + 1))]); f.add(fr);
-          const ca = new T.Mesh(cal, calM); ca.position.y = .016; ca.rotation.y = r() * 6.28; f.add(ca); tr.add(f); extra.fr.push(f); } } }
+          const ca = new T.Mesh(cal, calM); ca.position.y = .016; ca.rotation.y = r() * 6.28; f.add(ca); tr.add(f); extra.fr.push(f); } }
+      /* 12-20 루프 33(화분 식물): 토마토 꽃 — 위쪽 줄기에 노란 꽃송이 2개(꽃 4~5개씩): 뒤로 젖혀진 가는 꽃잎 5장 + 가운데 원뿔 꽃밥, 처진 꽃자루, 초록 꽃받침 */
+      { const pM = new PM({ color: 0xf2d43a, roughness: .55, side: T.DoubleSide }), aM = new T.MeshStandardMaterial({ color: 0xd9a81e, roughness: .5 }), pG = new T.PlaneGeometry(.0055, .016); pG.translate(0, .008, 0); const aG = new T.ConeGeometry(.0028, .009, 6);
+        for (const u of [.8, .93]) { const p0 = cv.getPointAt(u), cl = new T.Group(); cl.position.copy(p0); cl.rotation.y = u * 9; P.add(cl); cl.add(tube([[0, 0, 0], [0, .01, .025], [0, -.005, .045]], .0016, .0012, stemM));
+          for (let q = 0; q < 4 + (u > .9 ? 1 : 0); q++) { const f = new T.Group(); f.position.set((q - 2) * .009, -.012 - r() * .008, .045 + r() * .01); f.rotation.x = Math.PI; for (let pp = 0; pp < 5; pp++) { const pt = new T.Mesh(pG, pM); pt.rotation.set(0, pp / 5 * Math.PI * 2, 0, 'YXZ'); pt.rotateX(-1.25); f.add(pt); } const an = new T.Mesh(aG, aM); an.position.y = -.004; an.rotation.x = Math.PI; f.add(an); cl.add(f); }
+          extra.fl.push(cl); } } }
     else if (k === 'lettuce') { /* 12-20 루프 9(화분 식물): 상추 — 납작한 판 16장 → 주름 상추 포기: 잎 가장자리가 잘게 물결치며 주름지고(가장자리로 갈수록 세게), 안쪽은 오목, 바깥 잎은 넓게 눕고 속잎은 작게 서서 모임, 22장 */
       const LG = new Map(), lg = (w, l, f) => { const key = w + ',' + l + ',' + f; if (LG.has(key)) return LG.get(key); const g = new T.PlaneGeometry(w, l, LITE ? 8 : 16, LITE ? 10 : 22); g.translate(0, l / 2, 0); const pa = g.attributes.position;
         for (let q = 0; q < pa.count; q++) { const x = pa.getX(q), y = pa.getY(q), u = x / (w / 2), v = y / l, e = Math.pow(Math.abs(u), 2.4) * Math.min(1, v * 3), rf = Math.sin(v * (26 + f * 6) + u * 3) * .5 + Math.sin(v * 47 + f) * .25;
