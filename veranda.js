@@ -141,7 +141,10 @@ export function initVeranda(o) {
     const fwd = (a, tilt, len) => [Math.sin(a) * Math.sin(tilt) * len, Math.cos(tilt) * len, Math.cos(a) * Math.sin(tilt) * len];
     if (k === 'monstera') for (let i = 0; i < 8; i++) { const a = i * 2.39 + r() * .4, tl = .35 + r() * .45, L = .26 + r() * .18, e = fwd(a, tl, L), m = fwd(a, tl * .6, L * .5);
       P.add(tube([[0, 0, 0], [m[0], m[1], m[2]], [e[0], e[1], e[2]]], .007, .005, stemM)); leaf(leafGeo(.24, .3, .12, .18), P, e, a, .9 + r() * .4, .8 + r() * .5); }
-    else if (k === 'sansevieria') for (let i = 0; i < 9; i++) { const a = i * 2.2 + r(); leaf(leafGeo(.075, .6, .55, .02), P, [Math.sin(a) * .03, 0, Math.cos(a) * .03], a, .04 + r() * .2, .65 + r() * .55, (r() - .5) * 1.2); }
+    else if (k === 'sansevieria') { /* 12-20 루프 17(화분 식물): 산세베리아 — 잎 9장 → 12장(가운데 키 크고 바깥은 낮게 벌어짐, 살짝 비틀림), 잎 가장자리에 노란 테(뒤에 조금 넓은 노란 잎판), 밑동은 연한 녹백색 */
+      const ym = new PM(Object.assign({ map: mats[0].map, alphaTest: .45, side: T.DoubleSide, color: 0xe2cf6a, roughness: .45 }, LITE ? {} : { clearcoat: .15, clearcoatRoughness: .4 }));
+      for (let i = 0; i < 12; i++) { const a = i * 2.4 + r() * .3, out = i / 11, pv = leaf(leafGeo(.075, .6, .5, .02), P, [Math.sin(a) * .035 * out, 0, Math.cos(a) * .035 * out], a, .03 + out * .28 + r() * .08, 1.15 - out * .5 + r() * .15, (r() - .5) * 1.1);
+        const m0 = pv.children[0].children[0], mg = new T.Mesh(m0.geometry, ym); mg.scale.set(m0.scale.x * 1.12, m0.scale.y * 1.01, m0.scale.z); mg.rotation.copy(m0.rotation); mg.position.z = -.0015; mg.position.x = -.075 * .06 * m0.scale.x; pv.children[0].add(mg); } }
     else if (k === 'stuckyi') { /* 12-20 루프 15(화분 식물): 스투키 — 곧은 원뿔 7개 → 끝이 뾰족하게 마른(연갈색 끝) 둥근 잎 9개, 위로 갈수록 가늘고 살짝 휘며, 가로 물결 띠무늬(짙은 초록·회녹)·세로 홈 줄(노멀), 밀랍 같은 윤기(클리어코트), 밑동에 짧은 새순 3개 */
       const SW = LITE ? 64 : 128, SH = LITE ? 256 : 512, sc = cnv2(SW, SH), g = sc.getContext('2d'); g.fillStyle = '#e4e6e0'; g.fillRect(0, 0, SW, SH);
       for (let y = 0; y < SH; y += SH / 40) { g.fillStyle = `rgba(40,58,40,${.28 + r() * .22})`; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= SW; x += 4) g.lineTo(x, y + Math.sin(x / SW * 6.283 * 2 + y) * 2.5); for (let x = SW; x >= 0; x -= 4) g.lineTo(x, y + SH / 90 + Math.sin(x / SW * 6.283 * 2 + y + 1) * 2.5); g.fill(); }
