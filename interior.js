@@ -374,6 +374,9 @@ export function initInterior(o) {
           mk(g, new T.CylinderGeometry(.085, .115, .16, 36, 1, true), std(0xf4efe4, .9, 0, { side: T.DoubleSide, emissive: 0xffe6bf, emissiveIntensity: .25 }), lx, y0 + .3, lz);
           for (const [k, w, h, d, col, ry] of [[0, .2, .028, .27, 0x5b6f86, .12], [1, .17, .022, .23, 0xd8c7a6, -.08]]) { const b = new T.Group(); b.position.set(.1, y0 + (k ? .028 : 0), .08); b.rotation.y = ry; g.add(b); const cm = std(col, .8); bx(b, w, .003, d, 0, 0, 0, cm); bx(b, w, .003, d, 0, h - .003, 0, cm); bx(b, .004, h - .006, d, -w / 2 + .002, .003, 0, cm); bx(b, w - .012, h - .006, d - .01, .002, .003, 0, std(0xf3efe4, .9)); } /* 표지 위·아래 판 + 책등, 종이 묶음은 안쪽으로 들여 단면이 보이게 */ }
         return g; } },
+    { k: 'plantTable', g: '거실', name: '화분 테이블', model: '원목 화분 받침대 (화분 3개)', size: '1260 × 340 × 185 (폭×깊이×높이)', note: '베란다 꾸미기 화분 3개가 올라감 · 치우면 화분도 함께 치워짐(식물 기록은 남음)', put: 'wall', room: ['거실'],
+      build: () => { const g = new T.Group(), L = 1.26, wood = std(0xa07a52, .7), leg = std(0x6f5236, .8); bx(g, L, .035, .34, 0, .15, 0, wood); for (let i = 0; i < 9; i++) bx(g, L - .01, .002, .004, 0, .185, -.16 + i * .04, std(0x8a6644, .8));
+        for (const sx of [-1, 1]) for (const dz of [-.13, .13]) bx(g, .03, .15, .03, sx * (L / 2 - .06), 0, dz, leg); bx(g, L - .1, .02, .03, 0, .04, 0, leg); return g; } },
   ];
   const BY = Object.fromEntries(CAT.map(c => [c.k, c]));
 

@@ -52,7 +52,7 @@ async function auth(req, env, url) {
     return Response.json(r || { err: 'gone' }, { status: r ? 200 : 404, headers: cors(o) }); }
   const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/, ''); if (!/^[0-9a-f]{64}$/.test(tok)) return Response.json({ err: 'login' }, { status: 401, headers: cors(o) }); const h = await sha(tok);
   /* 12-19 /hd: 우리 집 저장(옵션·가구 배치·줄자). GET ?home=101-301 → 그 집 저장 둘, PUT {k, v, at} (v가 null이면 지움). 한 칸 최대 300KB */
-  if (url.pathname === '/hd') { const HK = /^(mh:(home|measure):1(0[1-9]|1\d|2[0-2])-T?\d{3,4}|mh:cat)$/;
+  if (url.pathname === '/hd') { const HK = /^(mh:(home|measure|veranda):1(0[1-9]|1\d|2[0-2])-T?\d{3,4}|mh:cat)$/;
     if (req.method === 'GET' && url.searchParams.get('k') === 'mh:cat') { const r = await users.hdGetK(h, 'mh:cat'); return r ? Response.json(r, { headers: cors(o) }) : Response.json({ err: 'login' }, { status: 401, headers: cors(o) }); } /* 12-19 고양이 돌보기 친밀도 */
     if (req.method === 'GET') { const hm = url.searchParams.get('home') || ''; if (!/^1(0[1-9]|1\d|2[0-2])-T?\d{3,4}$/.test(hm)) return Response.json({ err: 'bad' }, { status: 400, headers: cors(o) });
       const r = await users.hdGet(h, hm); return r ? Response.json(r, { headers: cors(o) }) : Response.json({ err: 'login' }, { status: 401, headers: cors(o) }); }

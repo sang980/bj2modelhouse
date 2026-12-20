@@ -47,7 +47,7 @@ export class Users extends DurableObject {
     return { ok: true, ...this.me(h) };
   }
   hdGet(h, home) { const uid = this.who(h); if (!uid) return null; const out = {};
-    for (const r of this.sql.exec('SELECT k, v, at FROM hd WHERE uid = ? AND (k = ? OR k = ?)', uid, 'mh:home:' + home, 'mh:measure:' + home).toArray()) out[r.k] = { v: r.v, at: r.at };
+    for (const r of this.sql.exec('SELECT k, v, at FROM hd WHERE uid = ? AND (k = ? OR k = ? OR k = ?)', uid, 'mh:home:' + home, 'mh:measure:' + home, 'mh:veranda:' + home).toArray()) out[r.k] = { v: r.v, at: r.at };
     return out; }
   hdGetK(h, k) { const uid = this.who(h); if (!uid) return null; const r = this.one('SELECT v, at FROM hd WHERE uid = ? AND k = ?', uid, k); return r ? { [k]: { v: r.v, at: r.at } } : {}; }
   hdPut(h, k, v, at) { const uid = this.who(h); if (!uid) return { err: 'login' };
@@ -63,7 +63,7 @@ export class Users extends DurableObject {
   invStop(h, home) { const uid = this.who(h); if (!uid) return { err: 'login' }; const r = this.one('SELECT code FROM inv WHERE uid = ? AND home = ?', uid, home); if (r) { this.sql.exec('DELETE FROM inv WHERE code = ?', r.code); this.pres.delete(r.code); } return { ok: true }; }
   invRow(code) { const r = /^[0-9a-f]{10}$/.test(code || '') ? this.one('SELECT uid, home, exp FROM inv WHERE code = ?', code) : null; return r && r.exp > Date.now() ? r : null; }
   invGet(code) { const r = this.invRow(code); if (!r) return null; const u = this.one('SELECT nick, av FROM users WHERE uid = ?', r.uid) || {}, data = {};
-    for (const q of this.sql.exec('SELECT k, v FROM hd WHERE uid = ? AND (k = ? OR k = ?)', r.uid, 'mh:home:' + r.home, 'mh:measure:' + r.home).toArray()) data[q.k] = q.v;
+    for (const q of this.sql.exec('SELECT k, v FROM hd WHERE uid = ? AND (k = ? OR k = ? OR k = ?)', r.uid, 'mh:home:' + r.home, 'mh:measure:' + r.home, 'mh:veranda:' + r.home).toArray()) data[q.k] = q.v;
     return { nick: u.nick || '이웃', av: u.av || 1, home: r.home, data, book: this.sql.exec('SELECT nick, txt, t FROM book WHERE code = ? ORDER BY t DESC LIMIT 40', code).toArray() }; }
   /* 집 안 위치·채팅(메모리에만, 2초마다 주고받음). 6초 넘게 소식 없으면 나간 것으로 */
   invPing(code, h, d) { const r = this.invRow(code); if (!r) return null; const now = Date.now(), uid = h ? this.who(h) : null, host = !!uid && uid === r.uid;

@@ -16,7 +16,7 @@ const call = async (path, method, body) => { const t = tok(); if (!t || !SERVER)
 let started = false;
 export function syncHome(home) {
   if (started || !/^1\d\d-T?\d{3,4}$/.test(home || '') || !tok() || !SERVER) return Promise.resolve(false); started = true;
-  const keys = ['mh:home:' + home, 'mh:measure:' + home], ls = localStorage;
+  const keys = ['mh:home:' + home, 'mh:measure:' + home, 'mh:veranda:' + home], ls = localStorage;
   const atOf = k => +(raw.call(ls, AT + k) || 0) || (() => { try { return JSON.parse(raw.call(ls, k) || 'null').at || 0; } catch (e) { return 0; } })();
   const timers = {}, push = k => { clearTimeout(timers[k]); timers[k] = setTimeout(() => { delete timers[k]; const v = raw.call(ls, k); call('/hd', 'PUT', { k, v: v === null ? '' : v, at: atOf(k) || Date.now() }); }, 1500); };
   /* 들어가기: 서버 것과 비교(최대 3초만 기다리고, 늦으면 이 브라우저 것으로 시작) */

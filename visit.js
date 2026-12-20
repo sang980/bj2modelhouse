@@ -17,14 +17,15 @@ export async function guestPrep(code, home) {
   if (!SERVER || !/^[0-9a-f]{10}$/.test(code)) return false;
   const r = await api('/inv/' + code, 'GET', null, false); if (!r.j || r.j.err || r.j.home !== home) { INV = { bad: true }; return false; }
   INV = { code, ...r.j }; const vk = 'v' + code;
-  for (const [k, s] of [['mh:home:', 'mh:home:' + home], ['mh:measure:', 'mh:measure:' + home]]) { const v = r.j.data && r.j.data[s]; put(k + vk, v || ''); }
+  for (const [k, s] of [['mh:home:', 'mh:home:' + home], ['mh:measure:', 'mh:measure:' + home], ['mh:veranda:', 'mh:veranda:' + home]]) { const v = r.j.data && r.j.data[s]; put(k + vk, v || ''); }
   window.__vhome = vk; return true;
 }
 
 export function initVisit(o) {
   const { THREE: T, scene, HOME } = o; if (!SERVER || !HOME) return; const code = o.INV || '', guest = !!code;
   const css = document.createElement('style'); css.textContent = `
-#vsBtn{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:30;border:0;border-radius:20px;background:#f08a24;color:#fff;font:700 14px "Noto Sans KR",system-ui,sans-serif;padding:9px 16px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+#vsBtn{position:fixed;left:calc(50% + 64px);top:calc(12px + env(safe-area-inset-top,0px));z-index:30;border:0;border-radius:20px;background:#f08a24;color:#fff;font:700 14px "Noto Sans KR",system-ui,sans-serif;padding:9px 16px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+@media (max-width:760px){#vsBtn{left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px))}}
 #vsBan{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:30;max-width:94vw;background:rgba(255,250,240,.96);color:#2a2622;border-radius:16px;padding:9px 14px;box-shadow:0 4px 16px rgba(0,0,0,.25);font:14px/1.4 "Noto Sans KR",system-ui,sans-serif;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
 #vsBan button,#vsChat button{border:0;border-radius:14px;background:#35577d;color:#fff;font:600 13px inherit;font-family:inherit;padding:7px 11px;cursor:pointer}#vsBan button.g{background:#e6e1da;color:#3b352f}
 #vsChat{position:fixed;right:12px;bottom:calc(120px + env(safe-area-inset-bottom,0px));z-index:30;width:min(290px,80vw);background:rgba(250,249,246,.96);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.25);font:14px/1.45 "Noto Sans KR",system-ui,sans-serif;color:#22262d;overflow:hidden}
