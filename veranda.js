@@ -218,7 +218,9 @@ export function initVeranda(o) {
       const LG = new Map(), lg = (w, l, f) => { const key = w + ',' + l + ',' + f; if (LG.has(key)) return LG.get(key); const g = new T.PlaneGeometry(w, l, LITE ? 8 : 16, LITE ? 10 : 22); g.translate(0, l / 2, 0); const pa = g.attributes.position;
         for (let q = 0; q < pa.count; q++) { const x = pa.getX(q), y = pa.getY(q), u = x / (w / 2), v = y / l, e = Math.pow(Math.abs(u), 2.4) * Math.min(1, v * 3), rf = Math.sin(v * (26 + f * 6) + u * 3) * .5 + Math.sin(v * 47 + f) * .25;
           pa.setXYZ(q, x * (1 + .08 * rf * e), y, u * u * w * .3 - v * v * l * .22 + rf * e * w * .16); } g.computeVertexNormals(); LG.set(key, g); return g; };
-      for (let i = 0; i < 22; i++) { const t = i / 21, sz = 1.25 - t * .55; leaf(lg(.13, .16, i % 3), P, [0, .004 + t * .012, 0], i * 2.4 + r() * .2, .35 + (1 - t) * 1.0, sz, (r() - .5) * .35); } }
+      /* 12-20 루프 43(화분 식물): 상추 잎 밑 — 잎판만 → 잎마다 밑에서 잎 가운데로 뻗는 통통한 연녹백색 가운데 잎맥(아래 굵고 끝으로 가늘게, 살짝 윤기) */
+      const ribM = new T.MeshStandardMaterial({ color: 0xe4ecc8, roughness: .45 }), ribG = new T.CylinderGeometry(.0016, .0042, .1, 6); ribG.translate(0, .05, .0012);
+      for (let i = 0; i < 22; i++) { const t = i / 21, sz = 1.25 - t * .55, pv = leaf(lg(.13, .16, i % 3), P, [0, .004 + t * .012, 0], i * 2.4 + r() * .2, .35 + (1 - t) * 1.0, sz, (r() - .5) * .35); const lm = pv.children[0].children[0], rb = new T.Mesh(ribG, ribM); rb.rotation.x = -.09; lm.add(rb); } }
     else if (k === 'basil') { /* 12-20 루프 7(화분 식물): 바질 — 줄기 6개, 마디마다 마주난 잎 2장이 90°씩 돌아가며(십자 마주나기) 아래는 크고 위로 작아짐, 잎자루, 끝에 작은 새순 4장, 다 자라면 줄기 끝에 흰 꽃이삭(층층 꽃 돌림) */
       const fwM = new T.MeshStandardMaterial({ color: 0xf2efe6, roughness: .6 }), fwG = new T.SphereGeometry(.0035, 6, 4), fcM = new T.MeshStandardMaterial({ color: 0x6a8a3a, roughness: .7 });
       for (let s = 0; s < 6; s++) { const a = s * 1.05 + r() * .4, h = .15 + r() * .09, lean = .025 + r() * .02, st = tube([[0, 0, 0], [Math.sin(a) * lean * .6, h * .5, Math.cos(a) * lean * .6], [Math.sin(a) * lean, h, Math.cos(a) * lean]], .0042, .0026, stemM); P.add(st); const cv = st.userData.curve;
