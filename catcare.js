@@ -1,7 +1,7 @@
 /* 12-19 사용자 '단지 고양이 돌보기': 공동현관 옆 길고양이 23마리에게 하루 한 번 밥 주기·쓰다듬기로 친해지기.
    - 고양이마다 이름이 있고, 나와의 친밀도(하트 0~100)를 따로 기억함. 오늘 아직 밥을 안 준 고양이 머리 위엔 밥그릇 표시
    - 밥 주기: 하루 한 번(고양이마다) 그릇을 놓아 주면 고개를 숙여 먹음 +8, 여러 날 이어 주면 덤(최대 +4). 며칠 안 오면 하루 3씩 줄어듦
-   - 쓰다듬기(기존 F/단추): 하루 세 번까지 +2
+   - 쓰다듬기(기존 F/단추): ♥+2는 같은 고양이 10분 간격으로 하루 세 번까지(12-20), 그냥 쓰다듬기는 언제나
    - 단계: 낯가림(0) → 관심(15) → 친구(40) → 단짝(70). 단짝이면 '같이 산책'으로 내 뒤를 총총 따라옴
    - 저장: 이 브라우저(bjCat) + 로그인했으면 회원 계정(서버 /hd 'mh:cat')에도 — 다른 기기에서도 같은 친밀도 */
 import { SERVER } from './meet-config.js';
@@ -59,8 +59,14 @@ export function initCatCare(T, D) {
 
   /* 12-20 사용자: 쓰다듬기 다시(카드 단추) — 캐릭터가 쪼그려 앉아 쓰다듬고, 2초 지나면 하루 3번까지 ♥+2 */
   const petLeft = r => (r.pd === day() ? 3 - (r.pn || 0) : 3) > 0;
+  /* 12-20 사용자: ♥+2는 연달아 안 되게 — 같은 고양이는 10분 넘게 띄워서 하루 3번까지. 그냥 쓰다듬기는 언제나 됨 */
+  const PET_GAP = 10 * 60 * 1000, petWait = r => Math.max(0, (r.pt || 0) + PET_GAP - Date.now());
+  function petAward(k, hearts) { const rr = rec(k.i), t = day(); if (rr.pd !== t) { rr.pd = t; rr.pn = 0; }
+    if (rr.pn >= 3) { toast('🐱 ' + k.name + ' 골골골… (오늘 ♥는 3번 다 받았어요)'); return; }
+    const w = petWait(rr); if (w > 0) { toast('🐱 ' + k.name + ' 골골골… (♥+2는 ' + Math.ceil(w / 60000) + '분 뒤에 또 받을 수 있어요)'); return; }
+    rr.pn++; rr.pt = Date.now(); rr.h = Math.min(100, rr.h + 2); save(); if (hearts) hearts(); toast('🐱 ' + k.name + ' 골골골… ♥+2 (오늘 ' + rr.pn + '/3)'); paint(true); }
   function pet(k) { const W = window.__walk, L = window.__cats, e = L && L.__e && L.__e.find(q => q.c === k.c); if (W && W.startAct && e && !W.act && !e.busy) { W.startAct(e); return; }
-    const rr = rec(k.i), t = day(); if (rr.pd !== t) { rr.pd = t; rr.pn = 0; } if (rr.pn < 3) { rr.pn++; rr.h = Math.min(100, rr.h + 2); save(); heartsUp(k.c.C.position.x, k.c.C.position.y, k.c.C.position.z); toast('🐱 ' + k.name + ' 골골골… ♥+2'); paint(true); } }
+    petAward(k, () => heartsUp(k.c.C.position.x, k.c.C.position.y, k.c.C.position.z)); }
   function feed(k) { const r = rec(k.i), t = day(); if (r.fd === t) { toast(k.name + '는 오늘 벌써 먹었어요. 내일 또 와 주세요!'); return; }
     const yest = day(Date.now() - DAYMS); r.sk = r.fd === yest ? (r.sk || 0) + 1 : 1; r.fd = t; r.dc = 0; const add = 8 + Math.min(4, r.sk - 1); r.h = Math.min(100, r.h + add); /* 12-20 사용자: 밥 준 기록도 모두 서버에(회원 계정 mh:cat) — 최근 3000번까지 */ (st.log = st.log || []).push([k.i, Date.now()]); if (st.log.length > 3000) st.log.splice(0, st.log.length - 3000); save();
     const c = k.c.C, f = c.rotation.y; if (k.bowl) { k.bowl.parent.remove(k.bowl); } const b = new T.Group(); b.add(new T.Mesh(bowlGeo, bowlMat)); const kb = new T.Mesh(kibGeo, kibMat); kb.scale.set(1, .35, 1); kb.position.y = .012; b.add(kb); b.position.set(c.position.x + Math.sin(f) * .3, c.position.y + .02, c.position.z + Math.cos(f) * .3); c.parent.add(b); k.bowl = b; k.bowlT = 25; k.eat = 6;
@@ -76,8 +82,8 @@ export function initCatCare(T, D) {
     const sig = [k.i, r.h, fedNow, follow === k, fedToday(), r.pn, r.pd].join(); if (!force && sig === last && !card.hidden) return; last = sig;
     if (!card.parentNode) host().append(card); card.hidden = false;
     card.innerHTML = `<b>🐱 ${k.name}</b> · ${l}<div class="h">${hearts(r.h)} <span style="color:#7a716a;font-size:12px">${r.h}/100</span></div><div class="s">${fedNow ? '오늘 밥 먹었어요' + (r.sk > 1 ? ' · ' + r.sk + '일 연속' : '') : '배고파요! 밥을 주세요'} · 오늘 밥 준 고양이 ${fedToday()}/${cats.length}</div>
-      <div class="r"><button type="button" data-a="f"${fedNow ? ' disabled' : ''}>밥 주기</button><button type="button" data-a="p"${petLeft(r) ? '' : ' disabled title="쓰다듬기는 하루 3번까지 ♥+2"'}>쓰다듬기</button>${can || follow === k ? `<button type="button" class="g" data-a="w">${follow === k ? '집에 데려다 주기' : '같이 산책'}</button>` : `<button type="button" class="g" disabled title="단짝(♥70)이 되면 같이 산책할 수 있어요">산책은 단짝부터</button>`}<button type="button" class="g" data-a="l">밥 준 기록</button></div><div class="lg" hidden style="margin-top:6px;max-height:120px;overflow:auto;font-size:12px;color:#5d554e"></div>`;
-    card.querySelector('[data-a=f]').onclick = () => feed(k); { const pb = card.querySelector('[data-a=p]'); if (pb && !pb.disabled) pb.onclick = () => pet(k); } card.querySelector('[data-a=l]').onclick = () => { const box = card.querySelector('.lg'); box.hidden = !box.hidden; if (box.hidden) return; const L = (st.log || []).filter(e => e[0] === k.i).slice(-30).reverse();
+      <div class="r"><button type="button" data-a="f"${fedNow ? ' disabled' : ''}>밥 주기</button><button type="button" data-a="p" title="${!petLeft(r) ? '오늘 ♥+2는 다 받았어요 — 그냥 쓰다듬기는 언제나 돼요' : petWait(r) > 0 ? '♥+2는 ' + Math.ceil(petWait(r) / 60000) + '분 뒤에 또 — 그냥 쓰다듬기는 돼요' : '2초 쓰다듬으면 ♥+2 (10분 간격, 하루 3번)'}">쓰다듬기</button>${can || follow === k ? `<button type="button" class="g" data-a="w">${follow === k ? '집에 데려다 주기' : '같이 산책'}</button>` : `<button type="button" class="g" disabled title="단짝(♥70)이 되면 같이 산책할 수 있어요">산책은 단짝부터</button>`}<button type="button" class="g" data-a="l">밥 준 기록</button></div><div class="lg" hidden style="margin-top:6px;max-height:120px;overflow:auto;font-size:12px;color:#5d554e"></div>`;
+    card.querySelector('[data-a=f]').onclick = () => feed(k); { const pb = card.querySelector('[data-a=p]'); if (pb) pb.onclick = () => pet(k); } card.querySelector('[data-a=l]').onclick = () => { const box = card.querySelector('.lg'); box.hidden = !box.hidden; if (box.hidden) return; const L = (st.log || []).filter(e => e[0] === k.i).slice(-30).reverse();
       box.textContent = ''; const h = document.createElement('div'); h.style.fontWeight = '700'; h.textContent = k.name + '에게 밥 준 횟수 ' + (st.log || []).filter(e => e[0] === k.i).length + '번' + (tok() ? ' · 회원 계정에 저장됨' : ' · 로그인하면 회원 계정에 저장돼요'); box.append(h);
       if (!L.length) { const d = document.createElement('div'); d.textContent = '아직 기록이 없어요'; box.append(d); } for (const e of L) { const d = document.createElement('div'); d.textContent = '🍚 ' + new Date(e[1]).toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }); box.append(d); } }; const w = card.querySelector('[data-a=w]'); if (w && !w.disabled) w.onclick = () => walkWith(k); }
 
@@ -93,7 +99,7 @@ export function initCatCare(T, D) {
       /* 먹는 모습: 고개 숙여 오물오물 */ if (k.eat > 0) { k.eat -= dt; k.c.head.rotation.x = .55 + Math.sin(now / 110) * .12; k.c.head.rotation.y *= .8; }
       if (k.bowl && (k.bowlT -= dt) < 0) { k.bowl.parent.remove(k.bowl); k.bowl = null; }
       /* 쓰다듬기(walk.js가 c.pet을 갱신) → 2초 넘게 쓰다듬으면 하루 3번까지 ♥+2 */ const petting = now - k.c.pet < 1500; /* 12-20: 느린 화면(휴대폰)에서 0.3초 안에 다음 프레임이 안 와 쓰다듬기가 계속 끊기던 것 */
-      if (petting) { k.petT += dt; if (k.petT > 2 && !k.petOn) { k.petOn = true; const rr = rec(k.i), t = day(); if (rr.pd !== t) { rr.pd = t; rr.pn = 0; } if (rr.pn < 3) { rr.pn++; rr.h = Math.min(100, rr.h + 2); save(); toast('🐱 ' + k.name + ' 골골골… ♥+2'); paint(true); } } } else { k.petT = 0; k.petOn = false; } }
+      if (petting) { k.petT += dt; if (k.petT > 2 && !k.petOn) { k.petOn = true; petAward(k); } } else { k.petT = 0; k.petOn = false; } }
     near = busy ? null : best; paint();
     /* 같이 산책: 내가 지나간 길을 1.3m 뒤에서 총총 따라옴(벽을 뚫지 않게 내 발자취를 따라감) */
     if (follow) { const c = follow.c.C, lt = trail[trail.length - 1]; if (Math.hypot(p.x - lt[0], p.z - lt[1]) > .15) { trail.push([p.x, p.z]); if (trail.length > 400) trail.shift(); }
