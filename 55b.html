@@ -2172,7 +2172,7 @@ await phase('거실을 꾸미는 중', 56);
   { const gL = curtain(2.18, 2.58, 10.92, 2.27, fixed, M.curtainGrey, 9, .045), gR = curtain(5.29, 5.69, 10.92, 2.27, fixed, M.curtainGrey, 9, .045); decorEnd();
 const curtainToggle = (L, R, x0, x1, z) => { if (!L || !R) return; /* 12-20 사용자: 거실 커튼 — 문처럼 '커튼 닫기/커튼 열기'(E·클릭), 회색 암막 두 폭이 양옆에서 가운데로 스르륵 펼쳐지며 닫히고 다시 접혀 열림(1.4초, 부드러운 가감속) */
   const mid = (x0 + x1) / 2, cw = (L.geometry.computeBoundingBox(), L.geometry.boundingBox.max.x - L.geometry.boundingBox.min.x), sMax = (mid - x0 + .03) / cw, dL = WX((x0 + mid + .03) / 2) - L.position.x, dR = WX((mid - .03 + x1) / 2) - R.position.x; let oL = 0, oR = 0; L.userData.keep = R.userData.keep = true; /* 합치기(mergeStatic)에서 빼야 움직임; 가구 묶음에 들어가도 되게 위치는 변화량만 더함 */
-  const sw = { isSwitch: true, isCurtain: true, name: '거실 커튼', on: false, k: 0, run: 0, cx: WX(mid), cz: WZ(z - .7), y: 1.1,
+  const sw = { isSwitch: true, isCurtain: true, name: '거실 커튼', on: false, k: 0, run: 0, cx: WX(x0 + .3), cz: WZ(z - .25), y: 1.85, /* 12-20 사용자: 안내 단추가 거실창 가운데를 가려서 → 왼쪽 커튼 위 */
     apply() { const k = this.k, e = k * k * (3 - 2 * k), s = 1 + (sMax - 1) * e; L.scale.x = R.scale.x = s; L.position.x += dL * e - oL; oL = dL * e; R.position.x += dR * e - oR; oR = dR * e; renderer.shadowMap.needsUpdate = true; },
     toggle() { this.on = !this.on; const id = ++this.run, t0 = performance.now(), k0 = this.k, k1 = this.on ? 1 : 0, dur = Math.max(1, 1400 * Math.abs(k1 - k0));
       const step = () => { if (id !== this.run) return; const u = Math.min(1, (performance.now() - t0) / dur); this.k = k0 + (k1 - k0) * u; this.apply(); if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); } };
