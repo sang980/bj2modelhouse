@@ -86,10 +86,10 @@ body.walking #bar,body.walking #card,body.walking #top,body.walking #help,body.w
 
   /* 12-16 사용자(동호배치도 lhbj2 sub02_04): 외부계단 1~5 = 옹벽에 붙은 계단탑 건물. 아래 출입문(자동문)을 열고 들어가면 로비, 그 안에 꺾인 계단(걸어서 단마다 오르내림)과 옆에 유리 엘리베이터(타면 실제로 오르내림), 위층에선 탑 뒤쪽 문으로 윗단에 나감. 121·122동 사이엔 외부계단이 없어 뺌. 탑 안에 들어가면 벽·지붕을 숨겨 3인칭으로도 안이 보임. 걷는 화면에서만(조감도·촬영의 원래 탑 그대로) */
   const XDEF = [{ name: '외부계단 1', c: [-127.9, 31.1], n: [-.867, .499], sub: '도로 ↔ 데크(주민공동시설 위)' }, { name: '외부계단 2', c: [-60.57, 39.9], n: [-.867, .498], sub: '광장 ↔ 101·122동' },
-    { name: '외부계단 3', c: [72.09, 49.1], n: [-.87, .5], sub: '아랫길 ↔ 105·106·107동' }, { name: '외부계단 4', c: [61.42, -49.16], n: [.242, .97], sub: '아랫단 101~111동 ↔ 윗단 112~122동' }, { name: '외부계단 5', c: [164.5, 6.36], n: [.868, -.496], sub: '근린공원 ↔ 109·110동' }];
+    { name: '외부계단 3', c: [72.09, 49.1], n: [-.87, .5], flip: 1, sub: '아랫길 ↔ 105·106·107동' }, { name: '외부계단 4', c: [61.42, -49.16], n: [.242, .97], sub: '아랫단 101~111동 ↔ 윗단 112~122동' }, { name: '외부계단 5', c: [164.5, 6.36], n: [.868, -.496], sub: '근린공원 ↔ 109·110동' }];
   const XSP = [], xL = (s, a, o) => [s.c[0] + s.t[0] * a + s.n[0] * o, s.c[1] + s.t[1] * a + s.n[1] * o], xLoc = (s, x, z) => { const dx = x - s.c[0], dz = z - s.c[1]; return [dx * s.t[0] + dz * s.t[1], dx * s.n[0] + dz * s.n[1]]; };
   const LA = 1.35, WL = 1.3, SW = 2.7, LB = 1.8;
-  function xsPrep() { if (XS.length) return; for (const d of XDEF) { const s = Object.assign({}, d); s.t = [s.n[1], -s.n[0]]; const f = (a, o) => { const p = xL(s, a, o); return gy0(p[0], p[1]); };
+  function xsPrep() { if (XS.length) return; for (const d of XDEF) { const s = Object.assign({}, d); s.t = d.flip ? [-s.n[1], s.n[0]] : [s.n[1], -s.n[0]]; /* 12-20 사용자: 외부계단3 윗단 엘리베이터 문이 107동 벽에 묻혀 못 들어감 → 탑을 좌우로 뒤집어 엘리베이터를 반대쪽(오른쪽 5~6m) 빈 곳으로 */ const f = (a, o) => { const p = xL(s, a, o); return gy0(p[0], p[1]); };
       const hi0 = f(0, -6), mid = (hi0 + f(0, 7)) / 2, wall = a => { for (let o = 7; o > -9; o -= .1) if (f(a, o) > mid) return o + .05; return -9; }, rng = (a0, a1, F) => { let v = F === Math.max ? -1e9 : 1e9; for (let a = a0; a <= a1 + 1e-6; a += .4) v = F(v, wall(a)); return v; };
       let lo = f(0, 6), F = 1, r = 1, m = 8, R = 2, Ls = 5, Lt = 8, w0 = 0, hi = hi0;
       for (let it = 0; it < 3; it++) { const H = hi - lo; F = Math.max(1, Math.ceil(H / 1.7)); if (F % 2 === 0) F++; r = H / F; m = Math.max(2, Math.ceil(r / .172)); R = m * .29; Ls = 2 * LA + R; Lt = Ls + .25 + 2.4; w0 = rng(-Lt / 2 - .3, Lt / 2 + .3, Math.max) + .05; lo = f(0, w0 + SW + LB + 1); hi = f(-Lt / 2 + Ls - LA / 2, w0 - 2.6); }
