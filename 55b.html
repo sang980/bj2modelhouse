@@ -3126,7 +3126,7 @@ await yieldIf(); M.rugLoop = await (async () => { const RN = LOWMEM ? 256 : 1024
 await yieldIf(); rug(3.72, 9.65, 0, M.rugLoop);
 await yieldIf(); nestTables(3.75, 9.65); // 사진: 원형 2단 네스팅 테이블
 // 주방 아일랜드(옵션 3-1·3-3, 고정식): 분양 그림처럼 작은 사각 블록(서랍 3단, 싱크 쪽 북면) + 동쪽 면에 붙인 4인 식탁
-await yieldIf(); { const g = item('b3isl', '아일랜드식탁'), x0 = 2.14, x1 = 2.84, z0 = 6.85, z1 = 7.9; // 사진: 소파 벽(x 2.08) 끝에 붙어 벽을 따라 남쪽으로 더 길게(벽 옆 0.65m · 벽 끝 위 0.4m), 폭은 식탁보다 약간 넓게
+await yieldIf(); { const g = item('b3isl', '아일랜드식탁'), x0 = 2.14, x1 = 2.84, z0 = 6.85, z1 = 7.9; g.userData.box = { minX: WX(2.02), maxX: WX(x1), minZ: WZ(z0), maxZ: WZ(z1) }; /* 12-20 사용자 '식탁에 막혀 주방에 못 들어감': 이 묶음의 보이는 상자가 식탁·주방 통로(x 2.02~4.68, z 5.61~7.9)까지 덮어 막고 있었음 → 충돌은 아일랜드 몸통만 */ // 사진: 소파 벽(x 2.08) 끝에 붙어 벽을 따라 남쪽으로 더 길게(벽 옆 0.65m · 벽 끝 위 0.4m), 폭은 식탁보다 약간 넓게
   /* VR: 서쪽은 소파 벽 끝(x 2.02~2.14)에 묻히게 벽 두께 안까지, 주방에서 볼 때 오른쪽 아래(북서 — 세탁실 가는 쪽) 모서리만 조금 깎은 오각형(깎은 면은 비움) */
   /* 주방 쪽(북면): 맨 아래 서랍 1단만 두고 위 2단 자리는 움푹 판 오픈 칸 — 안에 흰 전기밥솥 */
   const xw = 2.02, ch = .12, ny = .38, nd = .42, nx0 = xw + ch + .05, nx1 = x1 - .05; /* 서쪽 끝(벽 속), 깎은 폭, 오픈 칸 바닥 높이·깊이·좌우 */
@@ -3766,7 +3766,7 @@ function visBox(root) {
 }
 function rebuildFurnColliders() {
   furnBoxes = [];
-  const add = g => { if (!g.userData.solid) return; visBox(g); if (tmpBox.max.y < .3) return; furnBoxes.push({ minX: tmpBox.min.x, maxX: tmpBox.max.x, minZ: tmpBox.min.z, maxZ: tmpBox.max.z }); };
+  const add = g => { if (!g.userData.solid) return; if (g.userData.box) { furnBoxes.push({ ...g.userData.box }); return; } visBox(g); if (tmpBox.max.y < .3) return; furnBoxes.push({ minX: tmpBox.min.x, maxX: tmpBox.max.x, minZ: tmpBox.min.z, maxZ: tmpBox.max.z }); };
   // 식탁·테이블·침대·소파 같은 가구(movables)는 충돌 없음 — 뚫고 지나다닐 수 있게(벽·붙박이장·주방·욕실 설비만 막힘)
   fixed.children.forEach(g => { if (g.isGroup && g.userData.solid && g.userData.name !== '주방') add(g); });
   if (typeof OG !== 'undefined') for (const grp of Object.values(OG)) if (visibleDeep(grp)) grp.children.forEach(c => c.isGroup && c.userData.solid && add(c));
