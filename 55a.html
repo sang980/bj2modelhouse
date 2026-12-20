@@ -1546,7 +1546,7 @@ function romanShade(a0, a1, y0, y1, w, alongZ, toRoom, map, nf = 3) { /* 11-22 �
   mesh(RB(L + .01, hR, .045, .006, 2), std(0xf4f3ef, .5), 0, top + hR / 2, .022, g, { cast: false }); { const r = mesh(CY(.005, .005, L - .01, 8), std(0xe9e8e3, .6), 0, y0 + .006, .008, g, { cast: false }); r.rotation.z = Math.PI / 2; } return g; }
 function curtainSet(x0, x1, w0, w1) { // 창 양옆: 회색 암막 + 속커튼, 천장 커튼박스
   decorStart('커튼'); /* 11-21 사용자: 커튼·블라인드도 지울 수 있게(창마다 한 묶음, 커튼박스는 천장이라 그대로) */ curtain(x0, w0 + .15, 8.0, 2.27, fixed, M.sheer); curtain(w1 - .15, x1, 8.0, 2.27, fixed, M.sheer);
-  curtain(x0, x0 + .42, 7.92, 2.27, fixed, M.curtainGrey, 9, .045); curtain(x1 - .42, x1, 7.92, 2.27, fixed, M.curtainGrey, 9, .045);
+  const gL = curtain(x0, x0 + .42, 7.92, 2.27, fixed, M.curtainGrey, 9, .045), gR = curtain(x1 - .42, x1, 7.92, 2.27, fixed, M.curtainGrey, 9, .045); if (x0 === 5.25) window.__livCurt = [gL, gR, x0, x1, 7.92];
   decorEnd(); pbox(x0 - .02, x1 + .02, 2.3, H, 7.85, 8.11, M.ceil, fixed, { cast: false });
 }
 function artCanvas2(kind) {
@@ -2683,6 +2683,14 @@ await yieldIf(); { const S = 512, c = mkCanvas(S, S), x = c.getContext('2d'); x.
   dm.rotation.x = -Math.PI / 2; }
 // 실외기실 천장 LED 등 + 드레스룸 쪽 벽(문 옆) 조명 스위치 — 스위치 아이콘/클릭/E로 켜고 끔
 const switches = [];
+const curtainToggle = (L, R, x0, x1, z) => { if (!L || !R) return; /* 12-20 사용자: 거실 커튼 — 문처럼 '커튼 닫기/커튼 열기'(E·클릭), 회색 암막 두 폭이 양옆에서 가운데로 스르륵 펼쳐지며 닫히고 다시 접혀 열림(1.4초, 부드러운 가감속) */
+  const mid = (x0 + x1) / 2, cw = (L.geometry.computeBoundingBox(), L.geometry.boundingBox.max.x - L.geometry.boundingBox.min.x), sMax = (mid - x0 + .03) / cw, dL = WX((x0 + mid + .03) / 2) - L.position.x, dR = WX((mid - .03 + x1) / 2) - R.position.x; let oL = 0, oR = 0; L.userData.keep = R.userData.keep = true; /* 합치기(mergeStatic)에서 빼야 움직임; 가구 묶음에 들어가도 되게 위치는 변화량만 더함 */
+  const sw = { isSwitch: true, isCurtain: true, name: '거실 커튼', on: false, k: 0, run: 0, cx: WX(mid), cz: WZ(z - .7), y: 1.1,
+    apply() { const k = this.k, e = k * k * (3 - 2 * k), s = 1 + (sMax - 1) * e; L.scale.x = R.scale.x = s; L.position.x += dL * e - oL; oL = dL * e; R.position.x += dR * e - oR; oR = dR * e; renderer.shadowMap.needsUpdate = true; },
+    toggle() { this.on = !this.on; const id = ++this.run, t0 = performance.now(), k0 = this.k, k1 = this.on ? 1 : 0, dur = Math.max(1, 1400 * Math.abs(k1 - k0));
+      const step = () => { if (id !== this.run) return; const u = Math.min(1, (performance.now() - t0) / dur); this.k = k0 + (k1 - k0) * u; this.apply(); if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); } };
+  for (const m of [L, R]) { m.userData.door = sw; doorMeshes.push(m); } switches.push(sw); window.__curtain = sw; };
+if (window.__livCurt) curtainToggle(...window.__livCurt);
 await yieldIf(); { const lx = 9.875, lz = .75;
   const panelOn = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6e8, emissiveIntensity: 1.6 }), panelOff = std(0xe9e9e6, .5);
   const panel = mesh(BX(.34, .015, .34), panelOn, WX(lx), H - .008, WZ(lz), ceilingGroup, { cast: false, recv: false });
@@ -3413,7 +3421,7 @@ function doorSets() { // 같은 개구부(box)를 공유하는 문짝끼리 묶�
 }
 let DOOR_SETS = null;
 function toggleSet(set) { if (set.isFront) { set.go(); return; } if (set.isSwitch) { set.toggle(); return; } const open = !set.leaves.some(d => d.open); for (const d of set.leaves) { if (open && doorBlocked(d)) continue; d.open = open; d.target = open ? d.thetaO : d.thetaC; } } /* 의자에 막힌 수납장 문은 열지 않음 */
-const doorHintSvg = doorHint.querySelector('svg'), SVG_DOOR = doorHintSvg.innerHTML,
+const SVG_CURT = '<path d="M3 3h18"/><path d="M5 3v18c2-3 3-9 3-18"/><path d="M19 3v18c-2-3-3-9-3-18"/>'; const doorHintSvg = doorHint.querySelector('svg'), SVG_DOOR = doorHintSvg.innerHTML,
   SVG_BULB = '<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>';
 function updateDoorHint() {
   if (++hintFrame % 3) return;
@@ -3422,7 +3430,7 @@ function updateDoorHint() {
   if (mode !== 'doll') {
     camera.getWorldDirection(_cf);
     // 거리 + 바라보는 방향으로 점수 → 문과 스위치가 가까이 있어도 보고 있는 쪽을 고름
-    const cands = DOOR_SETS.filter(s => s.leaves.some(d => visibleDeep(d.pivot)) && !s.leaves.every(d => !d.open && doorBlocked(d))).map(s => [s, 2.2]).concat(switches.map(s => [s, 1.8]), window.__frontSet ? [[window.__frontSet, 2.4]] : []); /* 12-07 사용자: 현관문도 안내(열고 나가기) */
+    const cands = DOOR_SETS.filter(s => s.leaves.some(d => visibleDeep(d.pivot)) && !s.leaves.every(d => !d.open && doorBlocked(d))).map(s => [s, 2.2]).concat(switches.map(s => [s, s.isCurtain ? 3.4 : 1.8]), window.__frontSet ? [[window.__frontSet, 2.4]] : []); /* 12-07 사용자: 현관문도 안내(열고 나가기) */
     for (const [s, maxD] of cands) {
       const dx = s.cx - player.x, dz = s.cz - player.z, dist = Math.hypot(dx, dz);
       if (dist > maxD) continue;
@@ -3436,9 +3444,9 @@ function updateDoorHint() {
   if (_hp.z > 1 || Math.abs(_hp.x) > 1.05 || Math.abs(_hp.y) > 1.05) { doorHint.style.display = 'none'; hintSet = null; return; }
   const r = canvas.getBoundingClientRect(), x = Math.min(r.width - 60, Math.max(60, (_hp.x + 1) / 2 * r.width)), y = Math.min(r.height - 40, Math.max(40, (1 - _hp.y) / 2 * r.height));
   doorHint.style.left = (r.left + x) + 'px'; doorHint.style.top = (r.top + y) + 'px';
-  const open = best.isSwitch ? best.on : best.leaves.some(d => d.open), key = (best.isFront ? 'f' : best.isSwitch ? 's' : 'd') + (open ? 'c' : 'o') + (isTouch ? 't' : 'k');
-  if (key !== hintKey) { hintKey = key; doorHintSvg.innerHTML = best.isSwitch ? SVG_BULB : SVG_DOOR;
-    doorHintLbl.innerHTML = (best.isFront ? '현관문 열고 나가기' : best.isSwitch ? (open ? '조명 끄기' : '조명 켜기') : (open ? '문 닫기' : '문 열기')) + (isTouch ? '' : ' <kbd>E</kbd>'); }
+  const open = best.isSwitch ? best.on : best.leaves.some(d => d.open), key = (best.isFront ? 'f' : best.isCurtain ? 'u' : best.isSwitch ? 's' : 'd') + (open ? 'c' : 'o') + (isTouch ? 't' : 'k');
+  if (key !== hintKey) { hintKey = key; doorHintSvg.innerHTML = best.isCurtain ? SVG_CURT : best.isSwitch ? SVG_BULB : SVG_DOOR;
+    doorHintLbl.innerHTML = (best.isFront ? '현관문 열고 나가기' : best.isCurtain ? (open ? '커튼 열기' : '커튼 닫기') : best.isSwitch ? (open ? '조명 끄기' : '조명 켜기') : (open ? '문 닫기' : '문 열기')) + (isTouch ? '' : ' <kbd>E</kbd>'); }
   if (!hintSet) doorHint.style.display = 'flex';
   hintSet = best;
 }
