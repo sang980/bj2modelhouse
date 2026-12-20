@@ -13,6 +13,7 @@ export class Town extends DurableObject {
     const path = new URL(req.url).pathname, ip = req.headers.get('CF-Connecting-IP') || '0';
     if (path === '/ws') { const [a, b] = Object.values(new WebSocketPair()); await this.room.connect(b, ip); return new Response(null, { status: 101, webSocket: a }); }
     if (path === '/info') return Response.json(await this.room.info());
+    if (path === '/notes') return Response.json(await this.room.notes(6));
     if (path === '/admin/api') { let d = {}; try { d = await req.json(); } catch (e) { } return Response.json(await this.room.admin(safe(req.headers.get('X-Key')), d || {}, ip)); }
     return new Response('not found', { status: 404 });
   }
@@ -73,6 +74,7 @@ export default {
     const url = new URL(req.url), town = () => env.TOWN.get(env.TOWN.idFromName('bj2'), { locationHint: 'apac' });
     if (url.pathname === '/ws') { if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 }); if (!okOrigin(req, env)) return new Response('forbidden', { status: 403 }); return town().fetch(req); }
     if (url.pathname === '/info') { const o = okOrigin(req, env), r = await town().fetch(req), h = new Headers(r.headers); h.set('Cache-Control', 'no-store'); h.set('Vary', 'Origin'); if (o) h.set('Access-Control-Allow-Origin', o); return new Response(r.body, { headers: h }); }
+    if (url.pathname === '/notes') { const o = apiOrigin(req, env), r = await town().fetch(req), h = new Headers(r.headers); h.set('Cache-Control', 'public, max-age=30'); h.set('Vary', 'Origin'); if (o) h.set('Access-Control-Allow-Origin', o); return new Response(r.body, { headers: h }); } /* 12-19 입주민 게시판 공지(누구나 읽기) */
     if (url.pathname === '/admin/api') { if (req.method !== 'POST' || (req.headers.get('Origin') && req.headers.get('Origin') !== url.origin)) return new Response('forbidden', { status: 403 }); return town().fetch(req); }
     if (url.pathname.startsWith('/auth/') || url.pathname === '/me' || url.pathname === '/hd' || url.pathname === '/inv' || url.pathname.startsWith('/inv/') || url.pathname === '/logout') return auth(req, env, url);
     if (url.pathname === '/admin') return new Response(ADMIN, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Robots-Tag': 'noindex' } });
