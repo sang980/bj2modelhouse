@@ -59,7 +59,9 @@ h2{font:600 18px/1.3 var(--display);margin:0 0 4px;letter-spacing:-.01em}
 .d-s{font-size:13px;opacity:.85;line-height:1.5}
 .d-go{flex:none;font:600 13px var(--body);padding:8px 14px;border-radius:999px;background:var(--panel);color:var(--accent)}
 @media (max-width:520px){.danji{flex-direction:column;align-items:flex-start}}
-footer{margin-top:28px;font-size:12px;color:var(--muted);line-height:1.6}
+footer{margin-top:28px;font-size:12px;color:var(--muted);line-height:1.6;display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+#admGear{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:#9a9890;font-size:17px;line-height:30px;cursor:pointer;opacity:.7;padding:0}#admGear:hover{opacity:1;background:#e7e5df}
+#admDlg{border:0;border-radius:14px;padding:20px 20px 16px;width:min(320px,88vw);box-shadow:0 18px 50px rgba(0,0,0,.25);font:15px/1.5 system-ui,'Malgun Gothic',sans-serif}#admDlg::backdrop{background:rgba(20,22,26,.45)}#admDlg h3{margin:0 0 10px;font-size:17px}#admDlg input{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border:1px solid #cfccc4;border-radius:9px}#admDlg .r{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}#admDlg button{font:600 14px/1 inherit;border:0;border-radius:9px;padding:10px 14px;cursor:pointer;background:#e7e5df}#admDlg button.p{background:#35577d;color:#fff}#admMsg{min-height:20px;font-size:13px;color:#a5392f;margin-top:8px}
 </style>
 </head>
 <body>
@@ -107,9 +109,21 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);line-height:1.6}
       <span class="d-go">둘러보기 →</span>
     </a>
   </section>
-  <footer>평면도 치수 기반의 데모입니다. 동·호수별 타입은 분양 홈페이지 동·호배치도 기준이며 실제 시공과 다를 수 있습니다.</footer>
+  <footer><span>평면도 치수 기반의 데모입니다. 동·호수별 타입은 분양 홈페이지 동·호배치도 기준이며 실제 시공과 다를 수 있습니다.</span><button type="button" id="admGear" title="관리자" aria-label="관리자">⚙</button></footer>
+  <dialog id="admDlg"><form id="admForm"><h3>관리자</h3><input id="admKey" type="password" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호" autocomplete="current-password"><div id="admMsg" role="status"></div><div class="r"><button type="button" id="admNo">닫기</button><button class="p">들어가기</button></div></form></dialog>
 </main>
 <script type="module">import { initLogin } from './login.js'; initLogin();</script>
+<script type="module">
+/* 12-20 관리자 톱니바퀴: 비밀번호는 서버(ADMIN_KEY)에서만 확인, 맞으면 이 창(탭)에만 잠깐 기억하고 게시판 관리로 */
+import { SERVER } from './meet-config.js';
+const $ = i => document.getElementById(i), dlg = $('admDlg'), ERR = { off: '서버에 관리자 비밀번호가 아직 없어요.', key: '비밀번호가 맞지 않아요.', wait: '여러 번 틀려 1시간 동안 잠겼어요.' };
+$('admGear').onclick = () => { $('admMsg').textContent = ''; $('admKey').value = ''; dlg.showModal(); $('admKey').focus(); };
+$('admNo').onclick = () => dlg.close();
+$('admForm').onsubmit = async e => { e.preventDefault(); const k = $('admKey').value; if (!k) return; $('admMsg').textContent = '확인하는 중…';
+  try { const r = await (await fetch(SERVER + '/board/api', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Key': encodeURIComponent(k) }, body: '{}' })).json();
+    if (r.err) { $('admMsg').textContent = (ERR[r.err] || r.err) + (r.left > 0 ? ' (' + r.left + '번 더 틀리면 잠겨요)' : ''); return; }
+    sessionStorage.setItem('bjAdm', k); location.href = 'board-admin.html'; } catch (er) { $('admMsg').textContent = '서버에 연결하지 못했어요.'; } };
+</script>
 <script type="module">
 import { UNITS, PAGE } from './homes.js';
 const $ = id => document.getElementById(id), dongSel = $('dong'), flSel = $('fl'), hoSel = $('ho'), go = $('goHome'), info = $('homeInfo');

@@ -172,15 +172,18 @@ export class Room {
     if (d.op === 'ban' && id) { const days = Math.max(1, Math.min(365, +d.days || 7)), v = { n: String(d.n || '').slice(0, 12), until: now + days * DAY }; await this.st.put('ban:' + id, v); let iph = ''; for (const [ws, a] of this.people) if (a.id === id) { iph = a.iph; this.gone(ws); this.no(ws, 'ban'); } if (d.ip) { if (!iph) for (const q of (await this.st.list({ prefix: 'rep:' + id + ':' })).values()) iph = q.iph || iph; if (iph) await this.st.put('ban:ip:' + iph, v); } await this.wake(); }
     if (d.op === 'free' && typeof d.k === 'string' && /^(ban|mute):/.test(d.k)) await this.st.delete(d.k);
     /* 12-19 사용자: 입주민 게시판 공지(관리자가 올리면 동 1층 게시판에 한 장씩 붙음, 최대 30개 보관·게시판엔 최근 6개) */
-    if (d.op === 'note') { const t = String(d.t || '').replace(/\s+/g, ' ').trim().slice(0, 24), b = String(d.b || '').replace(/\r/g, '').trim().slice(0, 300); if (t) { await this.st.put('note:' + stamp(now), { id: stamp(now), t, b, c: Math.max(0, Math.min(5, +d.c || 0)), at: now }); const all = [...(await this.st.list({ prefix: 'note:' })).keys()]; if (all.length > 30) await this.st.delete(all.slice(0, all.length - 30)); } }
+    if (d.op === 'note') { const t = String(d.t || '').replace(/\s+/g, ' ').trim().slice(0, 24), b = String(d.b || '').replace(/\r/g, '').trim().slice(0, 300), p = Number.isFinite(+d.p) && +d.p > 0 ? Math.min(+d.p, now + 400 * DAY) : now, nid = /^\d{14}$/.test(d.nid || '') ? d.nid : stamp(now);
+      if (t) { await this.st.put('note:' + nid, { id: nid, t, b, c: Math.max(0, Math.min(5, +d.c || 0)), p, at: now }); const all = [...(await this.st.list({ prefix: 'note:' })).keys()]; if (all.length > 60) await this.st.delete(all.slice(0, all.length - 60)); } }
     if (d.op === 'unnote' && /^\d{14}$/.test(d.nid || '')) await this.st.delete('note:' + d.nid);
+    if (d.only === 'notes') return { notes: await this.notes(60, true), now };
     if (d.op === 'done' && id) await this.st.delete([...(await this.st.list({ prefix: 'rep:' + id + ':' })).keys()].slice(0, 128));
     const off = []; for (const pre of ['mute:', 'ban:']) for (const [k, v] of await this.st.list({ prefix: pre })) if (v.until > now) off.push({ k, ...v });
     return { n: this.people.length, max: MAX, code: c.code, now: this.people.map(([, a]) => ({ id: a.id, n: a.n })), off,
       rep: [...(await this.st.list({ prefix: 'rep:', limit: 500 })).values()].map(({ id, n, why, at, log }) => ({ id, n, why, at, log })).sort((a, b) => b.at - a.at),
-      chat: [...(await this.st.list({ prefix: 'chat:', reverse: true, limit: 100 })).values()], notes: await this.notes(30) };
+      chat: [...(await this.st.list({ prefix: 'chat:', reverse: true, limit: 100 })).values()], notes: await this.notes(60, true) };
   }
-  async notes(n = 6) { return [...(await this.st.list({ prefix: 'note:', reverse: true, limit: n })).values()];
+  /* 게시 시각(p)이 된 공지만 게시판에, 최근 것부터 */
+  async notes(n = 6, all = false) { const now = Date.now(); return [...(await this.st.list({ prefix: 'note:' })).values()].map(q => ({ ...q, p: q.p || q.at })).filter(q => all || q.p <= now).sort((a, b) => b.p - a.p).slice(0, n);
   }
 }
 const plainCode = s => String(s || '').trim().slice(0, 20);

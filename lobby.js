@@ -264,7 +264,7 @@ export function initLobby(o) {
             q.textAlign = 'center'; q.fillStyle = '#26282c'; let fs = cols > 2 ? 30 : 36; q.font = `bold ${fs}px system-ui`; while (fs > 18 && q.measureText(m.t).width > w - 24) { fs -= 2; q.font = `bold ${fs}px system-ui`; } q.fillText(wrap(m.t, w - 24, 1)[0] || '', 0, -h / 2 + 62);
             if (m.b) { q.font = `${cols > 2 ? 22 : 26}px system-ui`; q.textAlign = 'left'; q.fillStyle = '#3b3e44'; const lh = cols > 2 ? 29 : 33, mx = Math.max(1, Math.floor((h - 118) / lh)); wrap(m.b, w - 36, mx).forEach((ln, r) => q.fillText(ln, -w / 2 + 18, -h / 2 + 100 + r * lh)); }
             else { q.fillStyle = '#9a9a9a'; for (let r = 0; r < 3; r++) q.fillRect(-w / 2 + 30, -h / 2 + 92 + r * 26, w - 60 - r * 50, 8); }
-            if (m.at) { q.textAlign = 'right'; q.fillStyle = '#80838a'; q.font = '20px system-ui'; q.fillText(new Date(m.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }), w / 2 - 14, h / 2 - 14); }
+            if (m.p || m.at) { q.textAlign = 'right'; q.fillStyle = '#80838a'; q.font = '20px system-ui'; q.fillText(new Date(m.p || m.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }), w / 2 - 14, h / 2 - 14); }
             q.restore(); }); t.needsUpdate = true; };
         draw(null);
         import('./meet-config.js').then(m => m.SERVER && fetch(m.SERVER + '/notes').then(r => r.json())).then(L => { if (Array.isArray(L) && L.length) draw(L); }).catch(() => { });
