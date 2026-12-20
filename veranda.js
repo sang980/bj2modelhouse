@@ -166,7 +166,11 @@ export function initVeranda(o) {
           const pd = new T.Mesh(pedG, stemM); pd.position.set(bx, by, 0); pd.scale.set(1, pl, 1); pd.rotation.x = side * .5; tr.add(pd);
           const f = new T.Group(); f.position.set(bx, by - Math.cos(.5) * pl - .019, side * Math.sin(.5) * pl); f.scale.setScalar(.85 + r() * .25); const fr = new T.Mesh(tg, FM[Math.min(5, Math.max(0, Math.round(i * 5 / (n - 1)) - c + 1))]); f.add(fr);
           const ca = new T.Mesh(cal, calM); ca.position.y = .016; ca.rotation.y = r() * 6.28; f.add(ca); tr.add(f); extra.fr.push(f); } } }
-    else if (k === 'lettuce') for (let i = 0; i < 16; i++) leaf(leafGeo(.13, .17, .35, .25), P, [0, .005, 0], i * 2.4, .25 + i / 16 * 1.0, .7 + (16 - i) / 16 * .6, (r() - .5) * .4);
+    else if (k === 'lettuce') { /* 12-20 루프 9(화분 식물): 상추 — 납작한 판 16장 → 주름 상추 포기: 잎 가장자리가 잘게 물결치며 주름지고(가장자리로 갈수록 세게), 안쪽은 오목, 바깥 잎은 넓게 눕고 속잎은 작게 서서 모임, 22장 */
+      const LG = new Map(), lg = (w, l, f) => { const key = w + ',' + l + ',' + f; if (LG.has(key)) return LG.get(key); const g = new T.PlaneGeometry(w, l, LITE ? 8 : 16, LITE ? 10 : 22); g.translate(0, l / 2, 0); const pa = g.attributes.position;
+        for (let q = 0; q < pa.count; q++) { const x = pa.getX(q), y = pa.getY(q), u = x / (w / 2), v = y / l, e = Math.pow(Math.abs(u), 2.4) * Math.min(1, v * 3), rf = Math.sin(v * (26 + f * 6) + u * 3) * .5 + Math.sin(v * 47 + f) * .25;
+          pa.setXYZ(q, x * (1 + .08 * rf * e), y, u * u * w * .3 - v * v * l * .22 + rf * e * w * .16); } g.computeVertexNormals(); LG.set(key, g); return g; };
+      for (let i = 0; i < 22; i++) { const t = i / 21, sz = 1.25 - t * .55; leaf(lg(.13, .16, i % 3), P, [0, .004 + t * .012, 0], i * 2.4 + r() * .2, .35 + (1 - t) * 1.0, sz, (r() - .5) * .35); } }
     else if (k === 'basil') { /* 12-20 루프 7(화분 식물): 바질 — 줄기 6개, 마디마다 마주난 잎 2장이 90°씩 돌아가며(십자 마주나기) 아래는 크고 위로 작아짐, 잎자루, 끝에 작은 새순 4장, 다 자라면 줄기 끝에 흰 꽃이삭(층층 꽃 돌림) */
       const fwM = new T.MeshStandardMaterial({ color: 0xf2efe6, roughness: .6 }), fwG = new T.SphereGeometry(.0035, 6, 4), fcM = new T.MeshStandardMaterial({ color: 0x6a8a3a, roughness: .7 });
       for (let s = 0; s < 6; s++) { const a = s * 1.05 + r() * .4, h = .15 + r() * .09, lean = .025 + r() * .02, st = tube([[0, 0, 0], [Math.sin(a) * lean * .6, h * .5, Math.cos(a) * lean * .6], [Math.sin(a) * lean, h, Math.cos(a) * lean]], .0042, .0026, stemM); P.add(st); const cv = st.userData.curve;
