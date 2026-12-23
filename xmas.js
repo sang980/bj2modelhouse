@@ -78,11 +78,13 @@ export function initXmas({ THREE: T, D }) {
         if (best) { G.position.set(best[0], D.levelAt(best[0], best[1]) + .1, best[1]); spots[trees.indexOf(G)] = best; } } return true; };
     { const iv = setInterval(() => { if (fix()) clearInterval(iv); }, 2000); }
     /* 정문 문주: 지붕 아래 앞·뒤 가장자리에 처지는 전구 줄(초록 가랜드 + 전구) — 문주 지붕 중심 = 회전교차로에서 진입로 따라 22m + 2.67m 옆 */
-    { const Rr = [-92.8, 47.1], d = [.867, -.498], A = [.498, .867], g = [Rr[0] - d[0] * 22 + A[0] * 2.67, Rr[1] - d[1] * 22 + A[1] * 2.67], gy = 110 - 121, yb = gy + 4.98, P = [], C = [], gm = new T.MeshStandardMaterial({ color: 0x23502f, roughness: .9 }), sw = 10, half = 11.2;
+    { const Rr = [-92.8, 47.1], d = [.867, -.498], A = [.498, .867], g = [Rr[0] - d[0] * 22 + A[0] * 2.67, Rr[1] - d[1] * 22 + A[1] * 2.67], gy = 110 - 121, yb = gy + 4.98, P = [], C = [], gm = new T.MeshStandardMaterial({ color: 0x23502f, roughness: .9 }), sw = 10, half = 11.2, TB = []; /* 12-23 루프 R6 perf: 처지는 가랜드 관 20개를 따로 그리던 것 → 한 덩어리 */
       for (const sd of [-1, 1]) { const o = [g[0] + d[0] * 2.25 * sd, g[1] + d[1] * 2.25 * sd];
         for (let k = 0; k < sw; k++) { const pts = []; for (let j = 0; j <= 16; j++) { const u = j / 16, t = -half + (k + u) * 2 * half / sw, dr = Math.sin(u * Math.PI) * .42; pts.push(new T.Vector3(o[0] + A[0] * t, yb - dr, o[1] + A[1] * t)); }
-          if (!PHONE) D.scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, .055, 6), gm));
+          if (!PHONE) TB.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, .055, 6));
           for (let j = 0; j < 12; j++) { const q = pts[Math.round(j / 12 * 16)]; P.push(q.x, q.y - .05, q.z); C.push(...PAL[(j + k) % PAL.length]); } } }
+      if (TB.length) { const P2 = [], N2 = [], I2 = []; let o2 = 0; for (const t of TB) { const p = t.attributes.position.array, n = t.attributes.normal.array, ix = t.index.array; for (let i = 0; i < p.length; i++) { P2.push(p[i]); N2.push(n[i]); } for (let i = 0; i < ix.length; i++) I2.push(ix[i] + o2); o2 += p.length / 3; t.dispose(); }
+        const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(P2, 3)); mg.setAttribute('normal', new T.Float32BufferAttribute(N2, 3)); mg.setIndex(I2); D.scene.add(new T.Mesh(mg, gm)); }
       D.scene.add(bulbs(P, C, .16)); window.__xmasGate = g; }
     /* 단지 나무 전구: 우리 단지 안 나무마다 나선으로 감은 작은 전구(침엽수 원뿔 / 활엽수 둥근 수관) — 저녁 6시~아침 9시만 */
     { await wait(() => window.__treePts, 60); const TP = (window.__treePts || []).filter(t => inS(t[0], t[2])), per = PHONE ? 16 : 44, P = [], C = [];
