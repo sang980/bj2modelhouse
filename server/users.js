@@ -20,8 +20,11 @@ export class Users extends DurableObject {
     /* 12-19 사용자 '우리 집 초대하기': 초대 코드(7일, 쓸 때마다 연장) · 방명록 */
     this.sql.exec('CREATE TABLE IF NOT EXISTS inv(code TEXT PRIMARY KEY, uid TEXT, home TEXT, exp INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS book(code TEXT, nick TEXT, txt TEXT, t INTEGER)'); this.sql.exec('CREATE INDEX IF NOT EXISTS book_c ON book(code)');
+    /* 12-24 사용자 '방문객 수를 날짜, 시간별로 그래프': 한 시간 칸마다 방문자 수(v, 그날 처음 온 브라우저)와 페이지 수(p)만 셈. 누구인지는 저장 안 함 */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS vis(h INTEGER PRIMARY KEY, v INTEGER, p INTEGER)');
     this.pres = new Map(); this.chat = new Map();
   }
+  hit(nw) { const h = Math.floor(Date.now() / 36e5) * 36e5; this.sql.exec('INSERT INTO vis VALUES(?,?,1) ON CONFLICT(h) DO UPDATE SET v = v + excluded.v, p = p + 1', h, nw ? 1 : 0); if (Math.random() < .01) this.sql.exec('DELETE FROM vis WHERE h < ?', h - 400 * DAY); return true; }
   one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
   /* 12-20 사용자: 관리자 페이지 입주 현황 — 우리 집(동·호)을 등록한 서로 다른 세대 수와 회원 수만 셈(누가 어느 집인지는 내보내지 않음) */
   stats() { const a = this.one("SELECT COUNT(DISTINCT home) AS n FROM users WHERE home IS NOT NULL AND home != ''"), b = this.one('SELECT COUNT(*) AS n FROM users'); return { homes: Math.min(892, (a && a.n) | 0), members: (b && b.n) | 0, total: 892, mem: this.memStats() }; }
@@ -33,6 +36,9 @@ export class Users extends DurableObject {
     for (let i = 13; i >= 0; i--) { const s = d0 - i * DAY; r.day.push([s, n('SELECT COUNT(*) AS n FROM users WHERE ct >= ? AND ct < ?', s, s + DAY)]); }
     for (const q of this.sql.exec("SELECT substr(home, 1, 3) AS d, COUNT(*) AS m, COUNT(DISTINCT home) AS h FROM users WHERE home IS NOT NULL AND home != '' GROUP BY d ORDER BY d").toArray()) r.dong.push([q.d, q.m | 0, q.h | 0]);
     for (const q of this.sql.exec('SELECT nick, ct, seen, (home IS NOT NULL AND home != \'\') AS hm FROM users ORDER BY ct DESC LIMIT 10000').toArray()) r.recent.push([q.nick || '', q.ct ? +q.ct : 0, q.seen ? +q.seen : 0, q.hm ? 1 : 0]);
+    r.vd = []; r.vh = []; const vs = (a, b) => this.one('SELECT COALESCE(SUM(v),0) AS v, COALESCE(SUM(p),0) AS p FROM vis WHERE h >= ? AND h < ?', a, b) || { v: 0, p: 0 };
+    for (let i = 13; i >= 0; i--) { const s = d0 - i * DAY, q = vs(s, s + DAY); r.vd.push([s, q.v | 0, q.p | 0]); }
+    const h0 = Math.floor(now / 36e5) * 36e5; for (let i = 47; i >= 0; i--) { const s = h0 - i * 36e5, q = vs(s, s + 36e5); r.vh.push([s, q.v | 0, q.p | 0]); }
     return r; }
   /* 로그인 시작: 10분짜리 확인값(state) */
   newState(s, p, r) { const now = Date.now(); this.sql.exec('DELETE FROM st WHERE exp < ?', now); this.sql.exec('DELETE FROM sess WHERE exp < ?', now); this.sql.exec('INSERT INTO st VALUES(?,?,?,?)', s, p, r, now + 10 * 60e3); return true; }

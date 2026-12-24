@@ -83,6 +83,7 @@ export default {
       /* 12-20 사용자: 입주 현황(우리 집 등록 세대·회원 수)은 관리자 페이지에서만 — 비밀번호가 맞은 답에만 붙임 */
       if (r.ok) { let j = null; try { j = await r.clone().json(); } catch (e) { } if (j && !j.err) { try { j.st = await env.USERS.get(env.USERS.idFromName('users')).stats(); } catch (e) { } return Response.json(j, { headers: H }); } }
       return new Response(r.body, { status: r.status, headers: { ...H, 'Content-Type': 'application/json' } }); }
+    if (url.pathname === '/hit') { /* 12-24 방문객 세기: 우리 사이트에서 보낸 것만, 본문은 '1'(오늘 처음) 또는 '0' */ if (req.method !== 'POST' || !apiOrigin(req, env)) return new Response(null, { status: 204 }); let b = ''; try { b = (await req.text()).slice(0, 2); } catch (e) { } try { await env.USERS.get(env.USERS.idFromName('users')).hit(b === '1'); } catch (e) { } return new Response(null, { status: 204, headers: cors(apiOrigin(req, env)) }); }
     if (url.pathname === '/admin/api') { if (req.method !== 'POST' || (req.headers.get('Origin') && req.headers.get('Origin') !== url.origin)) return new Response('forbidden', { status: 403 }); return town().fetch(req); }
     if (url.pathname.startsWith('/auth/') || url.pathname === '/me' || url.pathname === '/hd' || url.pathname === '/inv' || url.pathname.startsWith('/inv/') || url.pathname === '/logout') return auth(req, env, url);
     if (url.pathname === '/admin') return new Response(ADMIN, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Robots-Tag': 'noindex' } });

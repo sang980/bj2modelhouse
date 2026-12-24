@@ -12182,5 +12182,6 @@ async function capHome(spec) { const LO1 = /[?&]lo=1/.test(location.search); /* 
 import { homeInfo } from './homes.js';
 const b = document.getElementById('goMyHome'); if (b) b.addEventListener('click', e => { e.preventDefault(); let v = ''; try { v = localStorage.getItem('mh:home') || ''; } catch (er) { } const h = homeInfo(v); location.href = h ? h.url : 'index.html?my=1'; });
 </script>
+<script type="module" src="hit.js"></script>
 </body>
 </html>

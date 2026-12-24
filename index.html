@@ -175,5 +175,6 @@ addEventListener('bj-account', e => paintMy(e.detail));
 paintMy(null);
 addEventListener('bj-account', e => { const h = e.detail && e.detail.home, k = h && h.match(/^(1\d\d)-(T?\d{3,4})$/); if (k && UNITS[k[1]]) { dongSel.value = k[1]; fillFl(k[2]); } });
 </script>
+<script type="module" src="hit.js"></script>
 </body>
 </html>

@@ -59,6 +59,7 @@ nav.side a:hover{background:#f1f0eb}nav.side a.on{background:var(--blue);color:#
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.card small{display:block;color:var(--muted);font-size:12px}.card b{display:block;font-size:24px;color:var(--blue);margin-top:2px}.card i{font-style:normal;font-size:12px;color:var(--muted)}
 .bars{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:18px}.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.bars.thin{gap:2px}.bars.thin small{font-size:9px}.bars.thin em{font-size:9px}
 .bars span{display:block;width:100%;max-width:30px;background:var(--blue);border-radius:5px 5px 0 0;min-height:2px}.bars em{font-style:normal;font-size:11px;color:var(--ink);margin-bottom:3px}.bars small{font-size:10px;color:var(--muted);margin-top:4px;white-space:nowrap}
 table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td{text-align:left;padding:8px 6px;border-bottom:1px solid #eeece6}table.t th{font-size:12px;color:var(--muted);font-weight:600}table.t td.n{text-align:right;font-variant-numeric:tabular-nums}table.t th.n{text-align:right}
 .dbar{height:7px;background:#e3ebf3;border-radius:9px;overflow:hidden;min-width:60px}.dbar i{display:block;height:100%;background:var(--blue);border-radius:9px}
@@ -88,6 +89,8 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
    <div class="pane" id="p-mem" hidden>
     <div class="cards" id="memC"></div>
     <section class="c"><h2>최근 14일 가입</h2><div class="bars" id="memD" role="img" aria-label="최근 14일 날마다 새로 가입한 회원 수"></div></section>
+    <section class="c mt"><h2>최근 14일 방문객 <small id="visS" style="font-weight:400;color:var(--muted);font-size:12px"></small></h2><div class="bars" id="visD" role="img" aria-label="최근 14일 날마다 방문객 수"></div></section>
+    <section class="c mt"><h2>최근 48시간 시간별 방문객</h2><div class="bars thin" id="visH" role="img" aria-label="최근 48시간 한 시간마다 방문객 수"></div><p class="hint">방문객 = 그날 처음 들어온 브라우저 수(같은 사람이 하루에 여러 번 와도 1명). 막대에 마우스를 올리면 본 페이지 수도 나와요. 12월 24일부터 세기 시작했어요.</p></section>
     <section class="c mt"><h2>전체 회원 <span id="memN"></span></h2><div style="max-height:520px;overflow:auto"><table class="t"><thead><tr><th>별명</th><th>가입</th><th>마지막 접속</th><th>우리 집</th></tr></thead><tbody id="memT"></tbody></table></div><p class="hint">로그인한 회사·이메일·실명은 서버에 없어서 보이지 않아요. 1분마다 새로 고침.</p></section>
    </div>
    <div class="pane" id="p-board" hidden>
@@ -152,6 +155,10 @@ function mem(m) { const C = $('memC'); C.replaceChildren(); const pc = (a, b) =>
     const c = el('div', null, 'card'); c.append(el('small', k), el('b', (v | 0).toLocaleString() + '명'), el('i', sub)); C.append(c); }
   const D = $('memD'); D.replaceChildren(); const mx = Math.max(1, ...(m.day || []).map(x => x[1]));
   for (const [t, n] of m.day || []) { const d = new Date(t), w = el('div'), b = el('span'); b.style.height = (n / mx * 100) + '%'; w.title = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + n + '명'; w.append(el('em', n ? n : ''), b, el('small', (d.getMonth() + 1) + '/' + d.getDate())); D.append(w); }
+  const vb = (id, a, lab, tip) => { const D = $(id); D.replaceChildren(); const mx = Math.max(1, ...a.map(x => x[1])); a.forEach(([t, v, p], i) => { const d = new Date(t), w = el('div'), b = el('span'); b.style.height = (v / mx * 100) + '%'; w.title = tip(d) + ' 방문객 ' + v + '명 · 페이지 ' + p + '번'; w.append(el('em', v ? v : ''), b, el('small', lab(d, i))); D.append(w); }); };
+  const vd = m.vd || [], vh = m.vh || []; vb('visD', vd, d => (d.getMonth() + 1) + '/' + d.getDate(), d => (d.getMonth() + 1) + '월 ' + d.getDate() + '일');
+  vb('visH', vh, (d, i) => d.getHours() % 6 ? '' : (d.getHours() ? d.getHours() + '시' : (d.getMonth() + 1) + '/' + d.getDate()), d => (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + d.getHours() + '시');
+  { const t = vd.length ? vd[vd.length - 1] : [0, 0, 0], s7 = vd.slice(-7).reduce((a, x) => a + x[1], 0); $('visS').textContent = '오늘 ' + t[1] + '명 · 최근 7일 ' + s7 + '명'; }
   const T = $('memT'); T.replaceChildren(); $('memN').textContent = '(' + ((m.recent || []).length).toLocaleString() + '명, 최근 가입순)'; if (!(m.recent || []).length) { const r = el('tr'), td = el('td', '아직 회원이 없어요.'); td.colSpan = 4; r.append(td); T.append(r); }
   for (const [nk, ct, sn, hm2] of m.recent || []) { const r = el('tr'); r.append(el('td', nk || '(별명 정하는 중)'), el('td', fmtD(ct)), el('td', ago(sn)), el('td', hm2 ? '등록' : '-')); T.append(r); }
   const G = $('dongT'); G.replaceChildren(); const dm = new Map((m.dong || []).map(x => [x[0], x])), hx = Math.max(1, ...(m.dong || []).map(x => x[2]));
