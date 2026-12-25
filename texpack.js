@@ -38,5 +38,6 @@ void main() { ivec2 sz = textureSize(T, L), b = ivec2(gl_FragCoord.xy) * 4; vec4
     lev.forEach(([lw, lh, bw, bh, o], l) => gl.compressedTexSubImage2D(gl.TEXTURE_2D, l, 0, 0, lw, lh, cf, bw * bh * 16, o)); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.deleteBuffer(pb); if (first && gl.getError()) ok = false; first = false; renderer.resetState(); if (!ok) { gl.deleteTexture(nt); console.warn('texPack: 압축 그림 올리기 실패 — 그대로 둠'); return; }
     if ([...ts].some(t => PR.get(t).__webglTexture !== h)) { gl.deleteTexture(nt); continue; } for (const t of ts) PR.get(t).__webglTexture = nt; RP.set(h, nt); gl.deleteTexture(h); st.n++; st.MB += w * ht * 4 * 1.333 * .75 / 1048576; const d1 = performance.now() - q1; st.ms += d1; st.mx = Math.max(st.mx || 0, d1); }
   gl.deleteProgram(pg); gl.deleteVertexArray(va); st.done = Math.round(performance.now()); }
-window.__TP = { hook, pack: o => run || (run = pack(o).catch(e => console.warn('texPack', e)).finally(() => { run = null; })) };
+/* 12-25 사용자: 우리 집에 들어가면 소파·커튼 등에 다른 그림(글씨·잎 무늬)이 씌워지던 원인 — 압축해 바꿔 끼운 그림 번호가 나중에 새로 만든 그림과 엇갈림. 새로 고침하면 돌아오던 현상. 압축을 끔(?pack=1로만 켜짐) */
+window.__TP = { hook, pack: o => /[?&]pack=1/.test(location.search) ? (run || (run = pack(o).catch(e => console.warn('texPack', e)).finally(() => { run = null; }))) : Promise.resolve() };
 })();
